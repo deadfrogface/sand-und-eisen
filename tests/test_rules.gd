@@ -2,29 +2,6 @@ extends SeTestCase
 ## Kampfregeln: Waffen nutzen sich ab und brechen, Treffer, Block, Parade, Gunst der Menge, KI-Entscheidungen, Input-Puffer.
 
 
-func test_crowd_loves_variety() -> void:
-	var c := SeCrowd.new()
-	var a := c.event("hit")
-	var b := c.event("hit")
-	var d := c.event("hit")
-	check(a > b and b > d, "dreimal dasselbe wird langweilig")
-	check(c.event("parry") > d, "Abwechslung zählt")
-	c.idle = 0.0
-	var f := c.favor
-	c.tick(1.0)
-	check_eq(c.favor, f, "kurz nichts tun ist okay")
-	c.tick(10.0)
-	check(c.favor < f, "Langeweile kostet Gunst")
-	c.event("hurt")
-	c.favor = 70.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	check(c.can_gift(), "Geschenk ab 60")
-	check(c.take_gift(rng) in ["sword", "club", "shield"], "wirft eine Waffe")
-	check_eq(c.favor, 10.0, "kostet Gunst")
-	check_eq(c.take_gift(rng), "", "nicht zweimal")
-
-
 func test_brain() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2

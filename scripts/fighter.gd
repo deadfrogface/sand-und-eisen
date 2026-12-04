@@ -280,7 +280,7 @@ func appeal() -> bool:
 		return false
 	state = IDLE
 	attack_kind = "appeal"
-	_enter(RECOVER, float(SeConfig.rules()["crowd"]["appealTime"]))
+	_enter(RECOVER, float(SeCrowd.cfg()["appealTime"]))
 	return true
 
 

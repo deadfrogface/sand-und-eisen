@@ -14,7 +14,10 @@ var player: SeFighter
 var enemies: Array[SeFighter] = []
 var pickups: Array[Dictionary] = []  # {weapon, pos, from, fly, node}
 var throws: Array[Dictionary] = []  # fliegende Würfe {weapon, pos, vel, owner, node, crowd}
-var crowd := SeCrowd.new()
+var stands := SeCrowdStage.new()  # Gunst der Menge (addons/se_crowd)
+var crowd: SeCrowd:
+	get:
+		return stands.crowd
 var buffer := SeInputBuffer.new()
 var token_holder: SeFighter = null
 var cooldowns: Dictionary = {}  # Gegner → Sekunden bis zum nächsten Angriff
@@ -48,6 +51,7 @@ func start(p_visual: bool) -> void:
 		rng.randomize()
 	else:
 		rng.seed = seed_value
+	_wire()
 	if visual:
 		SeInput.setup()
 		world = SeWorld.new()
@@ -72,6 +76,24 @@ func start(p_visual: bool) -> void:
 		if not autoplay:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		_log("start", "seed=%d" % rng.seed)
+
+
+## Systeme einhängen und über Signale verbinden (die Arena selbst entscheidet nichts davon).
+func _wire() -> void:
+	stands.name = "Menge"
+	stands.rng = rng
+	add_child(stands)
+	stands.cheered.connect(func() -> void: _sfx("cheer"))
+	stands.appealed.connect(func(gift: String) -> void:
+		_log("appeal", gift)
+		_sfx("cheer"))
+	stands.appeal_ignored.connect(func() -> void: _say(tr("MSG_APPEAL_NONE")))
+	stands.gift_thrown.connect(_gift_drop)
+	stands.caught.connect(func(_id: String, excited: bool) -> void:
+		stats["crowdThrows"] = int(stats.get("crowdThrows", 0)) + 1
+		_sfx("cheer")
+		if excited:
+			_say(tr("MSG_CROWD_CATCH")))
 
 
 func _spawn() -> void:
@@ -161,7 +183,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func step(delta: float) -> void:
 	time += delta
 	if result == "":
-		crowd.tick(delta)
+		stands.tick(delta)
 		if autoplay or not visual:
 			_bot_player(delta)
 		else:
@@ -581,10 +603,7 @@ func _hit_fx(a: SeFighter, t: SeFighter, res: Dictionary, broke_a: Array[String]
 
 
 func _crowd(kind: String) -> void:
-	var before := crowd.mood()
-	crowd.event(kind)
-	if crowd.mood() > before:
-		_sfx("cheer")
+	stands.event(kind)
 
 
 # --- Waffen am Boden und Geschenke der Menge -------------------------------------------
@@ -663,15 +682,9 @@ func _pickups(delta: float) -> void:
 ## Spieler feuert die Menge an (Regeln in SeCrowd.appeal): volle Gunst bringt eine Waffe und doppelte Gunst für kurze
 ## Zeit, halbwegs gute Laune vielleicht Brot. Die Pose macht kurz verwundbar.
 func appeal() -> bool:
-	if result != "" or crowd.appeal_cd > 0.0 or not player.appeal():
+	if result != "" or not stands.can_appeal() or not player.appeal():
 		return false
-	var r := crowd.appeal(rng)
-	_log("appeal", String(r["gift"]))
-	_sfx("cheer")
-	if String(r["gift"]) != "":
-		_gift_drop(String(r["gift"]))
-	else:
-		_say(tr("MSG_APPEAL_NONE"))
+	stands.appeal()  # Signale: appealed → Ton/Protokoll, gift_thrown → _gift_drop, appeal_ignored → Meldung
 	return true
 
 
@@ -819,14 +832,7 @@ func _into_crowd(owner: SeFighter, w: SeWeapon) -> void:
 	_log("crowdthrow", "%s %s" % [owner.name, w.id])
 	if owner != player:
 		return
-	var before := crowd.mood()
-	var reward := crowd.catch_item(w.id, rng)
-	stats["crowdThrows"] = int(stats.get("crowdThrows", 0)) + 1
-	_sfx("cheer")
-	if crowd.mood() > before or w.id in ["limb", "head"]:
-		_say(tr("MSG_CROWD_CATCH"))
-	if reward != "":
-		_gift_drop(reward)
+	stands.catch_item(w.id)  # Signale: caught → Zähler/Ton/Meldung, gift_thrown → _gift_drop
 
 
 # --- Ordnung, Ende ---------------------------------------------------------------------

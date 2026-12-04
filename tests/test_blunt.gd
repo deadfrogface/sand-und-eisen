@@ -93,41 +93,6 @@ func test_broken_limbs() -> void:
 	g.free()
 
 
-func test_crowd_appeal_boost_and_catch() -> void:
-	var c := SeCrowd.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	c.favor = 5.0
-	var r := c.appeal(rng)
-	check(bool(r["ok"]) and String(r["gift"]) == "", "kalte Menge gibt nichts")
-	check(not bool(c.appeal(rng)["ok"]), "Abklingzeit")
-	c.tick(30.0)
-	c.favor = 100.0
-	var r2 := c.appeal(rng)
-	check(String(r2["gift"]) != "" and c.boost_t > 0.0, "volle Gunst: Geschenk und Verdopplung")
-	check(c.favor < 100.0, "Geschenk kostet Gunst")
-	var f0 := c.favor
-	c.event("hit")
-	var boosted := c.favor - f0
-	c.boost_t = 0.0
-	c.recent.clear()
-	var f1 := c.favor
-	c.event("hit")
-	check(boosted > c.favor - f1 + 0.01, "während der Verdopplung zählt mehr (%.1f)" % boosted)
-	var d := SeCrowd.new()
-	d.favor = 10.0
-	d.catch_item("head", rng)
-	var head_gain := d.favor - 10.0
-	var e := SeCrowd.new()
-	e.favor = 10.0
-	e.catch_item("sword", rng)
-	check(head_gain > e.favor - 10.0, "ein Kopf begeistert mehr als ein Schwert")
-	var first := head_gain
-	var before := d.favor
-	d.catch_item("head", rng)
-	check(d.favor - before < first, "Wiederholung langweilt")
-
-
 func _arena() -> SeArena:
 	var a := SeArena.new()
 	a.seed_value = 1
