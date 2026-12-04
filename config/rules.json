@@ -5,7 +5,6 @@
   "dodge": { "speed": 10.0, "time": 0.3, "iframes": 0.24, "cooldown": 0.45 },
   "ai": { "attackCooldown": [0.6, 1.4], "blockChanceShield": 0.4, "blockChanceWeapon": 0.15, "heavyChance": 0.25, "fetchRange": 8.0, "keepAway": 3.0, "circleFrom": 5.0, "tokens": 1 },
   "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25 },
-  "pickupRange": 1.7,
   "gore": { "enabled": true,
     "chance": { "sword": { "light": 0.1, "heavy": 0.4 }, "limb": { "light": 0.0, "heavy": 0.0 }, "club": { "light": 0.0, "heavy": 0.0 }, "fists": { "light": 0.0, "heavy": 0.0 } },
     "lethalBonus": 0.45, "lowHp": 0.35, "lowHpBonus": 0.2,

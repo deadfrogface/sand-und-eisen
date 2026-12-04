@@ -4,15 +4,16 @@ extends Node3D
 ## Boden, die Gunst der Menge und das Ende. Alles Spielrelevante läuft in step(delta) – ohne Fenster testbar
 ## (tests/test_arena.gd). Bild, Ton, Kamera und HUD kommen nur dazu, wenn start(true) läuft.
 
-const PICKUP_FLY := 0.9
-
 @export var autoplay := false  # Spieler spielt sich selbst (Prüfbilder, Rauchtest)
 var seed_value := 0
 var rng := RandomNumberGenerator.new()
 var visual := false
 var player: SeFighter
 var enemies: Array[SeFighter] = []
-var pickups: Array[Dictionary] = []  # {weapon, pos, from, fly, node}
+var field := SePickups.new()  # Aufheben: was am Boden liegt (addons/se_pickup)
+var pickups: Array[Dictionary]:  # {weapon, pos, from, fly, node}
+	get:
+		return field.items
 var throws: Array[Dictionary] = []  # fliegende Würfe {weapon, pos, vel, owner, node, crowd}
 var stands := SeCrowdStage.new()  # Gunst der Menge (addons/se_crowd)
 var crowd: SeCrowd:
@@ -80,6 +81,11 @@ func start(p_visual: bool) -> void:
 
 ## Systeme einhängen und über Signale verbinden (die Arena selbst entscheidet nichts davon).
 func _wire() -> void:
+	field.name = "Boden"
+	field.visual = visual
+	field.bounds = _clamped
+	field.make_node = _pickup_node
+	add_child(field)
 	stands.name = "Menge"
 	stands.rng = rng
 	add_child(stands)
@@ -197,7 +203,7 @@ func step(delta: float) -> void:
 	_separate()
 	if result == "":
 		_resolve_hits()
-		_pickups(delta)
+		field.step(delta)
 		_throws(delta)
 		_check_end()
 	_keep_lock()
@@ -259,7 +265,7 @@ func _bot_player(_delta: float) -> void:
 		if p >= 0 and pickups[p]["pos"].distance_to(player.position) < 6.0:
 			var tp: Vector3 = pickups[p]["pos"]
 			player.set_move((tp - player.position).normalized())
-			if tp.distance_to(player.position) < float(SeConfig.rules()["pickupRange"]):
+			if tp.distance_to(player.position) < float(SePickups.cfg()["range"]):
 				try_pickup()
 			return
 	var block := false
@@ -608,34 +614,18 @@ func _crowd(kind: String) -> void:
 
 # --- Waffen am Boden und Geschenke der Menge -------------------------------------------
 
-func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF, node: Node3D = null, fly: float = PICKUP_FLY, arc: float = 4.0) -> void:
-	if w == null or w.is_fists() or w.broken():
-		return
-	var at2 := _clamped(at)
-	var p := {"weapon": w, "pos": at2, "from": from if from != Vector3.INF else at2, "fly": fly if from != Vector3.INF else 0.0,
-		"fly_max": fly, "arc": arc, "node": null}
-	if visual:
-		p["node"] = node if node != null else _pickup_node(w.id)
-		add_child(p["node"])
-	pickups.append(p)
+func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF, node: Node3D = null, fly: float = -1.0, arc: float = -1.0) -> void:
+	field.drop(w, at, from, node, fly, arc)
 
 
 func _nearest_pickup(at: Vector3, who: SeFighter = null) -> int:
-	var best := -1
-	for i in pickups.size():
-		if float(pickups[i]["fly"]) > 0.0:
-			continue
-		if who != null and not who.can_hold((pickups[i]["weapon"] as SeWeapon).id):
-			continue
-		if best < 0 or (pickups[i]["pos"] as Vector3).distance_to(at) < (pickups[best]["pos"] as Vector3).distance_to(at):
-			best = i
-	return best
+	return field.nearest(at, who.can_hold if who != null else Callable())
 
 
 ## Spieler hebt die nächste Waffe auf (tauscht, die alte bleibt liegen).
 func try_pickup() -> bool:
-	var p := _nearest_pickup(player.position, player)
-	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
+	var p := field.in_reach(player.position, player.can_hold)
+	if p < 0:
 		return false
 	_take_pickup(player, p)
 	_sfx("block")
@@ -643,12 +633,8 @@ func try_pickup() -> bool:
 
 
 func _take_pickup(f: SeFighter, i: int) -> void:
-	var p: Dictionary = pickups[i]
-	pickups.remove_at(i)
-	if p["node"] != null:
-		(p["node"] as Node3D).queue_free()
-	var w: SeWeapon = p["weapon"]
-	if w.def().has("heal"):
+	var w := field.take(i)
+	if SePickups.is_consumable(w):
 		f.hp = minf(f.max_hp, f.hp + float(w.def()["heal"]))  # Brot: sofort gegessen
 		_log("heal", f.name)
 		return
@@ -659,24 +645,8 @@ func _take_pickup(f: SeFighter, i: int) -> void:
 
 ## Hilfe für die Oberfläche: Waffe in Reichweite des Spielers (oder "").
 func pickup_here() -> String:
-	var p := _nearest_pickup(player.position, player)
-	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
-		return ""
-	return (pickups[p]["weapon"] as SeWeapon).id
-
-
-func _pickups(delta: float) -> void:
-	for p: Dictionary in pickups:
-		if float(p["fly"]) > 0.0:
-			p["fly"] = maxf(0.0, float(p["fly"]) - delta)
-		var n: Node3D = p["node"]
-		if n == null:
-			continue
-		var k := 1.0 - float(p["fly"]) / maxf(0.01, float(p.get("fly_max", PICKUP_FLY)))
-		var pos: Vector3 = (p["from"] as Vector3).lerp(p["pos"], k)
-		pos.y = 0.15 + sin(k * PI) * float(p.get("arc", 4.0)) if float(p["fly"]) > 0.0 else 0.15
-		n.position = pos
-		n.rotation.y += delta * (8.0 if float(p["fly"]) > 0.0 else 0.8)
+	var p := field.in_reach(player.position, player.can_hold)
+	return "" if p < 0 else field.weapon(p).id
 
 
 ## Spieler feuert die Menge an (Regeln in SeCrowd.appeal): volle Gunst bringt eine Waffe und doppelte Gunst für kurze
