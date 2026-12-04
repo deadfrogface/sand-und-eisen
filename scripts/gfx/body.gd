@@ -265,6 +265,29 @@ func animate(delta: float, c: Dictionary) -> void:
 			p["kneeR"] = Vector3(-45, 0, 0)
 			shield_pos = Vector3(-0.5, -0.1, -0.15)
 			shield_rot = Vector3(0, 70, 0)
+		"grab":
+			# linke Hand am Nacken des Gegners, rechte Waffe zurückgezogen
+			p["chest"] = Vector3(14, -6, 0)
+			p["shoulderL"] = Vector3(85, 0, 5)
+			p["elbowL"] = Vector3(20, 0, 10)
+			p["shoulderR"] = Vector3(40, 0, 40)
+			p["elbowR"] = Vector3(100, 0, 0)
+			p["kneeR"] = Vector3(-35, 0, 0)
+			p["kneeL"] = Vector3(-30, 0, 0)
+			hip_y = 0.9
+		"held":
+			# vornübergebeugt, Arme hängen, auf den Knien
+			p["spine"] = Vector3(30, 0, 0)
+			p["chest"] = Vector3(20, 0, 0)
+			p["head"] = Vector3(25, 0, 0)
+			p["shoulderR"] = Vector3(10, 0, 20)
+			p["shoulderL"] = Vector3(10, 0, -20)
+			p["hipR"] = Vector3(70, 0, 8)
+			p["kneeR"] = Vector3(-90, 0, 0)
+			p["hipL"] = Vector3(70, 0, -8)
+			p["kneeL"] = Vector3(-90, 0, 0)
+			shield_pos = Vector3(-0.5, -0.2, 0.0)
+			hip_y = 0.6
 		"dead":
 			p["spine"] = Vector3(-10, 0, 0)
 			p["head"] = Vector3(-30, 20, 0)

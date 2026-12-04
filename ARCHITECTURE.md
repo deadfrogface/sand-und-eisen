@@ -31,6 +31,7 @@ Godot 4.7.2, GDScript (streng typisiert), 3D im Stil „Tusche und Bronze“ (do
 | Werfen | `addons/se_throw` | `SeThrows` (Knoten) | `throw.json` | `tests/test_throws.gd` |
 | Verletzungen | `addons/se_gore` | `SeGore` (+ `SeWounds`) | `gore.json` | `tests/test_gore_rules.gd` |
 | Gunst der Menge | `addons/se_crowd` | `SeCrowdStage` (Knoten, + `SeCrowd`) | `crowd.json` | `tests/test_crowd.gd` |
+| Packen/Finisher | `addons/se_grab` | `SeGrab` | `grab.json` | `tests/test_grab.gd` |
 | KI | `addons/se_brain` | `SeBrain` (+ `SeTokens`) | `brain.json` | `tests/test_brain.gd` |
 
 Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in ein anderes Spiel: docs/systeme.md.
@@ -53,7 +54,8 @@ Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in 
 config/rules.json     Spielwerte: Arena-Radius, Spieler, Gegner, Ausweichen, Spielgefühl (Hitstop, Shake, Input-Puffer)
 scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Kombos)
 scripts/flow/         hit_flow.gd (SeHitFlow: Schläge, Würfe, Verletzungen → Signale),
-                      enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale)
+                      enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale),
+                      grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale)
 scripts/
   arena.gd            SeArena: hängt die Systeme ein (_wire), Spieler (Eingabe/Bot), Besiegt, Ende.
                       step(delta) ist ohne Fenster lauffähig (Rauchtest).
@@ -69,6 +71,6 @@ tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests)
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
 ```
 
-Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → Verbluten →
+Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → `SeGrabFlow.step` → Verbluten →
 Abstand halten → `SeHitFlow.resolve` → `SePickups.step` → `SeThrows.step` → Ende prüfen.
 Hitstop über `Engine.time_scale`, Trefferauswertung je Schwung einmal pro Ziel.

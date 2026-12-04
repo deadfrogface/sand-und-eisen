@@ -1,0 +1,23 @@
+{
+  "range": 1.6,
+  "front": 120,
+  "lowHp": 0.35,
+  "holdTime": 2.6,
+  "holderSlow": 0.45,
+  "heldOffset": 1.0,
+  "escapeBase": 0.9,
+  "escapeMin": 0.05,
+  "escapeHeldBroken": 0.5,
+  "finisherHp": 0.5,
+  "finisherTime": 0.55,
+  "strikeDamage": 12,
+  "strikeTime": 0.35,
+  "throwSpeed": 9.0,
+  "throwDamage": 10,
+  "throwHitDamage": 14,
+  "throwStagger": 0.9,
+  "throwRadius": 1.1,
+  "cooldown": 1.0,
+  "escapedStagger": 0.5,
+  "kinds": { "blade": "behead", "blunt": "crush", "none": "neck" }
+}

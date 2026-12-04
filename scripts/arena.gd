@@ -35,6 +35,7 @@ var cam: SeCameraRig
 var hud: SeHud
 var view: SeArenaView  # Bild (nur mit Fenster)
 var hits := SeHitFlow.new()  # Treffer und Verletzungen, scripts/flow
+var grabs := SeGrabFlow.new()  # Packen, Finisher, Gegner werfen (addons/se_grab), scripts/flow
 var _down: Dictionary = {}  # gezählte besiegte Gegner
 var _idle_t := 0.0
 var _ended := false
@@ -105,6 +106,20 @@ func _wire() -> void:
 	hits.shake.connect(_shake)
 	hits.drop_requested.connect(_drop)
 	hits.downed.connect(_enemy_down)
+	grabs.name = "Griffe"
+	grabs.hits = hits
+	grabs.rng = rng
+	grabs.targets = fighters
+	grabs.bounds = _clamped
+	add_child(grabs)
+	grabs.crowd_event.connect(_crowd)
+	grabs.said.connect(_say)
+	grabs.sound.connect(_sfx)
+	grabs.logged.connect(_log)
+	grabs.counted.connect(func(key: String, amount: Variant) -> void: stats[key] = stats.get(key, 0) + amount)
+	grabs.hitstop.connect(_hitstop)
+	grabs.shake.connect(_shake)
+	grabs.downed.connect(_enemy_down)
 	if view != null:
 		view.listen(hits, flight)
 	director.name = "Regie"
@@ -158,6 +173,7 @@ func _spawn() -> void:
 	player.facing = Vector3.FORWARD
 	director.player = player
 	hits.player = player
+	grabs.player = player
 
 
 func fighters() -> Array[SeFighter]:
@@ -212,6 +228,7 @@ func step(delta: float) -> void:
 		director.step(delta)
 	for f in fighters():
 		f.step(delta)
+	grabs.step(delta)
 	for e in enemies:
 		if e.bled_out:
 			_enemy_down(e, "%s verblutet" % e.name, false)
@@ -241,6 +258,8 @@ func _input_player(delta: float) -> void:
 		toggle_lock()
 	if Input.is_action_just_pressed("pickup"):
 		try_pickup()
+	if Input.is_action_just_pressed("grab"):
+		grab()
 	if Input.is_action_just_pressed("throw"):
 		throw_item(player)
 	if Input.is_action_just_pressed("appeal"):
@@ -261,6 +280,18 @@ func _bot_player(_delta: float) -> void:
 	for e in alive_enemies():
 		if e.state == SeFighter.WINDUP and e.position.distance_to(player.position) < 3.0:
 			threatened = true
+	# Packen: Schwache greift er, im Griff Finisher, sonst Schlag oder in andere werfen
+	if grabs.holding(player) != null:
+		player.set_move(Vector3.ZERO)
+		var held := grabs.holding(player)
+		if not SeGrab.can_finish(held.hp / held.max_hp) and alive_enemies().size() > 1 and rng.randf() < 0.02:
+			throw_item(player)
+		else:
+			grabs.finish(player)
+		return
+	if grabs.grabbable(player, alive_enemies()) != null and rng.randf() < 0.4:
+		grab()
+		return
 	# Showkämpfer: Menge anfeuern, wenn sie voll ist; Abgetrenntes in die Ränge oder auf Gegner werfen
 	var near := to.length()
 	if player.free_to_act() and near > 4.0:
@@ -308,6 +339,10 @@ func _drive_player(dir: Vector3, block: bool) -> void:
 			_sfx("swing")
 		return
 	player.set_block(block)
+	if grabs.holding(player) != null:
+		if buffer.take("light", time, w) or buffer.take("heavy", time, w):
+			grabs.finish(player)
+		return
 	if player.free_to_act():
 		if player.state == SeFighter.BLOCK and player.shield != null and buffer.take("light", time, w):
 			player.try_attack(SeCombat.BASH)
@@ -384,6 +419,21 @@ func pickup_here() -> String:
 	return "" if p < 0 else field.weapon(p).id
 
 
+## Spieler packt den nächsten Gegner, der wankt, schwer verletzt ist oder ein gebrochenes Bein hat (Regeln: SeGrab).
+func grab() -> bool:
+	if result != "":
+		return false
+	return grabs.try_grab(player, alive_enemies()) != null
+
+
+## Hilfe für die Oberfläche: "" | "grab" (packen möglich) | "hold" (hält jemanden) | "finish" (Finisher möglich).
+func grab_here() -> String:
+	var held := grabs.holding(player)
+	if held != null:
+		return "finish" if SeGrab.can_finish(held.hp / held.max_hp) else "hold"
+	return "grab" if grabs.grabbable(player, alive_enemies()) != null else ""
+
+
 ## Spieler feuert die Menge an (Regeln in SeCrowd.appeal): volle Gunst bringt eine Waffe und doppelte Gunst für kurze
 ## Zeit, halbwegs gute Laune vielleicht Brot. Die Pose macht kurz verwundbar.
 func appeal() -> bool:
@@ -415,6 +465,8 @@ func throw_item(f: SeFighter, at_target: SeFighter = null, into_crowd: bool = fa
 			target = lock
 		else:
 			target = SeThrows.pick_target(f.position, f.facing, alive_enemies())
+	if grabs.holding(f) != null:
+		return grabs.throw_held(f)
 	var w := f.throw_item()
 	if w == null:
 		return false
