@@ -33,11 +33,9 @@ var message := ""
 var message_t := 0.0
 var cam: SeCameraRig
 var hud: SeHud
-var world: SeWorld
-var fx: SeFx
-var _seen_state: Dictionary = {}
+var view: SeArenaView  # Bild (nur mit Fenster)
+var hits := SeHitFlow.new()  # Treffer und Verletzungen, scripts/flow
 var _down: Dictionary = {}  # gezählte besiegte Gegner
-var _marker: MeshInstance3D
 var _idle_t := 0.0
 var _ended := false
 
@@ -52,14 +50,14 @@ func start(p_visual: bool) -> void:
 		rng.randomize()
 	else:
 		rng.seed = seed_value
-	_wire()
 	if visual:
 		SeInput.setup()
-		world = SeWorld.new()
-		add_child(world)
-		world.build()
-		fx = SeFx.new()
-		add_child(fx)
+		view = SeArenaView.new()
+		view.name = "Bild"
+		view.arena = self
+		add_child(view)
+		view.build()
+	_wire()
 	_spawn()
 	if visual:
 		cam = SeCameraRig.new()
@@ -69,11 +67,7 @@ func start(p_visual: bool) -> void:
 		hud = SeHud.new()
 		hud.arena = self
 		add_child(hud)
-		# Ziel-Marke: kleine Bronzespitze mit Tuschekontur
-		_marker = MeshInstance3D.new()
-		_marker.mesh = SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.1, 0.22), Vector2(0.12, 0.26), Vector2(0.0, 0.3)]), 4)
-		_marker.material_override = SeLook.mat(Color("e8b04a"), 0.8, 2.0, true, 1.0)
-		add_child(_marker)
+		view.add_marker()
 		if not autoplay:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		_log("start", "seed=%d" % rng.seed)
@@ -84,22 +78,35 @@ func _wire() -> void:
 	field.name = "Boden"
 	field.visual = visual
 	field.bounds = _clamped
-	field.make_node = _pickup_node
+	if view != null:
+		field.make_node = view.pickup_node
 	add_child(field)
 	flight.name = "Wuerfe"
 	flight.visual = visual
 	flight.rng = rng
 	flight.radius = float(SeConfig.rules()["arenaRadius"])
-	flight.make_node = func(id: String) -> Node3D: return _pickup_node(id, false)
+	if view != null:
+		flight.make_node = func(id: String) -> Node3D: return view.pickup_node(id, false)
 	flight.targets = fighters
 	flight.can_hit = func(owner: SeFighter, t: SeFighter) -> bool: return t.alive() and t.team != owner.team and t.iframes <= 0.0
 	add_child(flight)
-	flight.hit.connect(_throw_hit)
+	flight.hit.connect(hits.throw_hit)
 	flight.into_stands.connect(_into_crowd)
 	flight.landed.connect(func(w: SeWeapon, at: Vector3) -> void: _drop(w, at))
-	flight.shattered.connect(func(w: SeWeapon, at: Vector3) -> void:
-		if fx != null:
-			fx.shatter(at + Vector3(0, 0.3, 0), w.id == "sword"))
+	hits.name = "Treffer"
+	hits.rng = rng
+	add_child(hits)
+	hits.crowd_event.connect(_crowd)
+	hits.said.connect(_say)
+	hits.sound.connect(_sfx)
+	hits.logged.connect(_log)
+	hits.counted.connect(func(key: String, amount: Variant) -> void: stats[key] = stats.get(key, 0) + amount)
+	hits.hitstop.connect(_hitstop)
+	hits.shake.connect(_shake)
+	hits.drop_requested.connect(_drop)
+	hits.downed.connect(_enemy_down)
+	if view != null:
+		view.listen(hits, flight)
 	director.name = "Regie"
 	director.rng = rng
 	director.alive = alive_enemies
@@ -150,6 +157,7 @@ func _spawn() -> void:
 		director.add(e, i)
 	player.facing = Vector3.FORWARD
 	director.player = player
+	hits.player = player
 
 
 func fighters() -> Array[SeFighter]:
@@ -175,21 +183,7 @@ func _process(delta: float) -> void:
 	if not visual:
 		return
 	message_t = maxf(0.0, message_t - delta)
-	if world != null:
-		world.animate(crowd.mood(), time)
-	if fx != null:
-		fx.update_trails(delta, fighters())
-		for f in fighters():
-			var before: String = _seen_state.get(f, "")
-			if f.state != before:
-				if f.state == SeFighter.DODGE:
-					fx.dust(f.position, 0.3)
-				elif f.state == SeFighter.DEAD:
-					fx.dust(f.position, 1.0)
-				_seen_state[f] = f.state
-	_marker.visible = lock != null and lock.alive()
-	if _marker.visible:
-		_marker.position = lock.position + Vector3(0, 2.4 + sin(time * 5.0) * 0.08, 0)
+	view.update(delta)
 	if result != "" and Input.is_action_just_pressed("restart"):
 		Engine.time_scale = 1.0
 		get_tree().reload_current_scene()
@@ -223,7 +217,7 @@ func step(delta: float) -> void:
 			_enemy_down(e, "%s verblutet" % e.name, false)
 	_separate()
 	if result == "":
-		_resolve_hits()
+		hits.resolve(fighters(), alive_enemies())
 		field.step(delta)
 		flight.step(delta)
 		_check_end()
@@ -334,98 +328,6 @@ func _keep_lock() -> void:
 		cam.lock = lock
 
 
-# --- Treffer -------------------------------------------------------------------------
-
-func _resolve_hits() -> void:
-	for a in fighters():
-		if not a.alive() or a.state != SeFighter.ACTIVE:
-			continue
-		var targets: Array[SeFighter] = [player]
-		if a == player:
-			targets = alive_enemies()
-		var rc := SeCombat.reach_of(a.weapon, a.attack_kind)
-		for t in targets:
-			if not t.alive() or t in a.swing_hits or t.iframes > 0.0:
-				continue
-			if SeCombat.in_arc(a.position, a.facing, t.position, rc.x + 0.35, rc.y):
-				a.swing_hits.append(t)
-				_hit(a, t)
-
-
-func _hit(a: SeFighter, t: SeFighter) -> void:
-	var used := a.weapon.id if a.attack_kind != SeCombat.BASH else "shield"
-	var d := t.defense()
-	d["front"] = t.block_front(a.position)
-	var res := SeCombat.resolve(a.weapon, a.attack_kind, d)
-	# Trefferort: jeder echte Treffer trifft einen Körperteil; am Kopf fängt der Helm ab
-	var part := ""
-	if float(res["damage"]) > 0.0 and not bool(res["blocked"]):
-		part = SeGore.pick_part(a.attack_kind if a.attack_kind != SeCombat.BASH else SeCombat.LIGHT, t.missing, rng)
-		if part == SeGore.HEAD:
-			res["damage"] = t.helmet_absorb(used, float(res["damage"]))
-	if a.attack_kind == SeCombat.BASH and a.shield != null:
-		a.shield.wear(float(res["attacker_wear"]))
-	else:
-		a.weapon.wear(float(res["attacker_wear"]))
-	if res["defender_item"] == "shield" and t.shield != null:
-		t.shield.wear(float(res["defender_wear"]))
-	elif res["defender_item"] == "weapon":
-		t.weapon.wear(float(res["defender_wear"]))
-	var heavy := a.attack_kind == SeCombat.HEAVY
-	var died := t.take_hit(res, a.position)
-	if t.helmet_broke:
-		_helmet_broke(a, t)
-	if res["parried"]:
-		a.stagger(float(res["attacker_stagger"]))
-	var broke_a := a.drop_broken()
-	var broke_t := t.drop_broken()
-	if fx != null:
-		_hit_fx(a, t, res, broke_a, broke_t)
-	var feel: Dictionary = SeConfig.rules()["feel"]
-	_hitstop(float(feel["hitstopHeavy"]) if heavy or died else float(feel["hitstop"]))
-	if a == player or t == player:
-		_shake(float(feel["shakeHeavy"]) if heavy or died else float(feel["shake"]))
-	_sfx("parry" if res["parried"] else ("block" if res["blocked"] else "hit"))
-	if t == player and res["parried"]:
-		stats["parries"] = int(stats["parries"]) + 1
-		_crowd("parry")
-		_say(tr("MSG_PARRY"))
-	if a == player and not res["blocked"]:
-		stats["hits"] = int(stats["hits"]) + 1
-		_crowd("heavy" if heavy else "hit")
-	if t == player and float(res["damage"]) > 0.0:
-		stats["taken"] = float(stats["taken"]) + float(res["damage"])
-		_crowd("hurt")
-	for pair: Array in [[a, broke_a], [t, broke_t]]:
-		var who: SeFighter = pair[0]
-		for id: String in pair[1]:
-			stats["breaks"] = int(stats["breaks"]) + 1
-			_sfx("break")
-			_log("break", "%s %s" % [who.name, id])
-			if who == player:
-				_say(tr("MSG_BROKE_OWN") % tr(String(SeWeapons.def(id)["name"])))
-			elif a == player or t == player:
-				_crowd("break")
-	# Verletzung (Regeln in SeGore): Klinge trennt ab, Wucht bricht und zertrümmert
-	if part != "":
-		var kind := a.attack_kind if a.attack_kind != SeCombat.BASH else SeCombat.LIGHT
-		var hurt := SeGore.trauma(used, kind, part, {"hp_ratio": t.hp / t.max_hp, "lethal": died, "look": t.look,
-			"helmet": t.helmet, "broken": t.broken}, rng)
-		match hurt:
-			SeGore.SEVER:
-				died = _sever(a, t, part) or died
-			SeGore.BREAK:
-				died = _fracture(a, t, part) or died
-			SeGore.CRUSH:
-				died = _crush(a, t) or died
-	if a == player and used in ["limb", "head"] and not bool(res["blocked"]):
-		_crowd("limbKill" if died else "limbHit")
-	if died and t != player:
-		_enemy_down(t, "%s %s" % [t.name, used], not broke_a.is_empty())
-	elif died:
-		_log("death", "%s" % a.name)
-
-
 ## Gegner besiegt (Schlag oder verblutet): zählen, Menge, Waffen fallen.
 func _enemy_down(t: SeFighter, detail: String, broke: bool) -> void:
 	if _down.has(t):
@@ -439,121 +341,6 @@ func _enemy_down(t: SeFighter, detail: String, broke: bool) -> void:
 		_drop(t.shield, t.position + Vector3(-0.6, 0, 0.3))
 	t.weapon = SeWeapon.fists()
 	t.shield = null
-
-
-## Körperteil ab: Folgen am Kämpfer, gehaltene Waffen fallen, Arm/Bein fliegt und bleibt als Waffe liegen.
-## Rückgabe: true, wenn der Treffer dadurch tödlich wurde.
-func _sever(a: SeFighter, t: SeFighter, part: String) -> bool:
-	var r := t.sever(part)
-	if r.is_empty():
-		return false
-	var away := t.position - a.position
-	away.y = 0.0
-	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
-	for w: SeWeapon in r["dropped"]:
-		_drop(w, t.position + away.rotated(Vector3.UP, rng.randf_range(-1.2, 1.2)) * 0.9)
-	var node: Node3D = null
-	if visual and t.body != null:
-		var piece := t.body.detach(part)
-		if piece != null:
-			node = Node3D.new()
-			node.add_child(piece)
-			piece.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0, -0.3)) if SeGore.is_limb(part) else Transform3D.IDENTITY
-	if SeGore.is_limb(part):
-		var land := t.position + away.rotated(Vector3.UP, rng.randf_range(-0.8, 0.8)) * rng.randf_range(1.4, 2.4)
-		_drop(SeWeapon.new("limb"), land, t.position + Vector3(0, 1.2, 0), node, float(SeGore.cfg()["limbFly"]), 1.6)
-	else:
-		# Kopf rollt weg und liegt als Gegenstand im Sand (werfen, schwingen)
-		if node != null:
-			(node.get_child(0) as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, -0.05, 0))
-		_drop(SeWeapon.new("head"), t.position + away * rng.randf_range(1.5, 2.5), t.position + Vector3(0, 1.6, 0), node, 0.7, 1.2)
-	if fx != null:
-		fx.sever(t.position + Vector3(0, 1.3 if part.begins_with("arm") else (1.7 if part == "head" else 0.6), 0), away, t)
-	stats["severs"] = int(stats.get("severs", 0)) + 1
-	_log("sever", "%s %s" % [t.name, part])
-	_sfx("break")
-	if t == player:
-		_crowd("lostLimb")
-		_say(tr("MSG_LOST_" + part.to_upper()))
-	else:
-		_crowd("behead" if part == "head" else "sever")
-		if a == player:
-			_say(tr("MSG_SEVER_" + part.to_upper()))
-	return bool(r["dead"])
-
-
-## Wucht bricht Arm oder Bein: Gehaltenes fällt, Hinken; Knacken und Splitter. Rückgabe: tödlich (beide Hände nutzlos).
-func _fracture(a: SeFighter, t: SeFighter, part: String) -> bool:
-	var r := t.injure(part, SeGore.BREAK)
-	_drop_all(r["dropped"], t, a)
-	if fx != null:
-		fx.bone(t.position + Vector3(0, 1.2 if part.begins_with("arm") else 0.5, 0))
-	stats["fractures"] = int(stats.get("fractures", 0)) + 1
-	_log("fracture", "%s %s" % [t.name, part])
-	_sfx("break")
-	if t == player:
-		_crowd("lostLimb")
-		_say(tr("MSG_BROKEN_OWN_" + part.left(3).to_upper()))
-	else:
-		_crowd("fracture")
-		if a == player:
-			_say(tr("MSG_FRACTURE"))
-	return bool(r["dead"])
-
-
-## Wucht zertrümmert den ungeschützten Kopf (nur tödlich oder bei wenig Leben, Helm muss weg sein).
-func _crush(a: SeFighter, t: SeFighter) -> bool:
-	var r := t.injure(SeGore.HEAD, SeGore.CRUSH)
-	_drop_all(r["dropped"], t, a)
-	if fx != null:
-		fx.crush(t.position + Vector3(0, 1.7, 0), (t.position - a.position).normalized())
-	stats["crushes"] = int(stats.get("crushes", 0)) + 1
-	_log("crush", t.name)
-	_sfx("break")
-	_shake(0.8)
-	if t != player:
-		_crowd("crush")
-		if a == player:
-			_say(tr("MSG_CRUSH"))
-	return bool(r["dead"]) or not t.alive()
-
-
-func _helmet_broke(a: SeFighter, t: SeFighter) -> void:
-	_log("helmet", t.name)
-	_sfx("break")
-	if fx != null:
-		fx.shatter(t.position + Vector3(0, 1.75, 0), true)
-	if t == player:
-		_say(tr("MSG_HELMET_OWN"))
-	elif a == player:
-		_crowd("helmetBreak")
-		_say(tr("MSG_HELMET"))
-
-
-func _drop_all(items: Array, t: SeFighter, a: SeFighter) -> void:
-	var away := t.position - a.position
-	away.y = 0.0
-	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
-	for w: SeWeapon in items:
-		_drop(w, t.position + away.rotated(Vector3.UP, rng.randf_range(-1.2, 1.2)) * 0.9)
-
-
-## Sichtbare Folgen eines Treffers (Spritzer, Funken, Splitter).
-func _hit_fx(a: SeFighter, t: SeFighter, res: Dictionary, broke_a: Array[String], broke_t: Array[String]) -> void:
-	var dir := t.position - a.position
-	dir.y = 0.0
-	dir = dir.normalized() + Vector3(0, 0.35, 0)
-	var at := t.position + Vector3(0, 1.15, 0) - dir * 0.25
-	if res["parried"] or res["blocked"]:
-		if a.weapon.id == "club" and res["defender_item"] == "shield":
-			fx.splinters(at, -dir)
-		else:
-			fx.sparks(at, -dir + Vector3(0, 0.5, 0), bool(res["parried"]))
-	if float(res["damage"]) > 0.0:
-		fx.blood(at, dir, float(res["damage"]) / 30.0)
-	for pair: Array in [[a, broke_a], [t, broke_t]]:
-		for id: String in pair[1]:
-			fx.shatter((pair[0] as SeFighter).position + Vector3(0, 1.1, 0), id == "sword")
 
 
 func _crowd(kind: String) -> void:
@@ -635,32 +422,6 @@ func throw_item(f: SeFighter, at_target: SeFighter = null, into_crowd: bool = fa
 	_log("throw", "%s %s %s" % [f.name, w.id, target.name if target != null else "Menge"])
 	_sfx("swing")
 	return true
-
-
-func _throw_hit(a: SeFighter, t: SeFighter, w: SeWeapon) -> void:
-	var blocked := t.state == SeFighter.BLOCK and t.block_front(a.position)
-	var res := SeThrows.resolve_hit(w, blocked)
-	var dmg := float(res["damage"])
-	if blocked and t.shield != null:
-		t.shield.wear(float(res["shield_wear"]))
-	var died := t.take_hit(res, a.position)
-	if fx != null:
-		if blocked:
-			fx.sparks(t.position + Vector3(0, 1.2, 0), Vector3.UP, false)
-		elif dmg > 0.0:
-			fx.blood(t.position + Vector3(0, 1.2, 0), (t.position - a.position).normalized(), dmg / 30.0)
-	_sfx("block" if blocked else "hit")
-	_hitstop(float(SeConfig.rules()["feel"]["hitstop"]))
-	_log("throwhit", "%s %s %s" % [a.name, w.id, t.name])
-	if a == player and not blocked:
-		stats["hits"] = int(stats["hits"]) + 1
-		_crowd("throwKill" if died else "throwHit")
-	if t == player and dmg > 0.0:
-		stats["taken"] = float(stats["taken"]) + dmg
-		_crowd("hurt")
-	var broke := t.drop_broken()
-	if died and t != player:
-		_enemy_down(t, "%s Wurf %s" % [t.name, w.id], not broke.is_empty())
 
 
 ## In die Ränge geworfen: die Menge fängt es, Abgetrenntes begeistert, manchmal fliegt etwas zurück.
@@ -752,26 +513,3 @@ func _log(event: String, detail: String) -> void:
 	var t := get_node_or_null("/root/Telemetry")
 	if t != null:
 		t.call("log_event", event, detail, time)
-
-
-func _pickup_node(id: String, ring_on: bool = true) -> Node3D:
-	## Liegende Waffe im Stil der Figuren, mit goldenem Schimmerring darunter (nicht im Flug).
-	var n := Node3D.new()
-	var metal := SeLook.mat(SeLook.IRON, 0.9)
-	var wood := SeLook.mat(SeLook.WOOD, 0.0)
-	var leather := SeLook.mat(SeLook.LEATHER, 0.0)
-	var g: Node3D
-	if id == "shield":
-		g = SeGear.shield(wood, SeLook.mat(SeLook.BRONZE, 0.85), SeLook.mat(SeLook.BLOOD_RED, 0.0))
-		g.position.y = 0.04
-	else:
-		g = SeGear.weapon(id, metal, wood, leather)
-		g.rotation_degrees = Vector3(0, 30, 90)
-		g.position = Vector3(-0.4, 0.09, 0)
-	n.add_child(g)
-	if not ring_on:
-		g.position = Vector3.ZERO
-		return n
-	var ring := SeMesh.ring(SeMesh.p([Vector2(0.55, 0.012), Vector2(0.7, 0.012)]), 32)
-	SeMesh.inst(ring, SeLook.mat(Color("e8b04a"), 0.0, 0.0, true, 1.5), n)
-	return n

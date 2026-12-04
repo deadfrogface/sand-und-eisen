@@ -71,11 +71,11 @@ func _staged() -> void:
 	es[2].position = Vector3(0, 0, -7)
 	for e in es:
 		e.stagger(6.0)
-	b._fracture(p, es[0], "armR")
-	b._fracture(p, es[0], "legL")
+	b.hits.fracture(p, es[0], "armR")
+	b.hits.fracture(p, es[0], "legL")
 	es[1].helmet = 0.0
 	es[1].body.break_helmet()
-	b._crush(p, es[1])
+	b.hits.crush(p, es[1])
 	es[0].stagger(6.0)
 	es[2].stagger(6.0)
 	var c := Camera3D.new()

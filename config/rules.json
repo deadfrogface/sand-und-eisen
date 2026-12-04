@@ -3,5 +3,5 @@
   "player": { "hp": 120, "speed": 5.5, "weapon": "sword", "shield": true },
   "enemy": { "hp": 80, "speed": 3.8, "count": 3, "weapons": ["sword", "club", "club"], "shieldChance": 0.34 },
   "dodge": { "speed": 10.0, "time": 0.3, "iframes": 0.24, "cooldown": 0.45 },
-  "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25 }
+  "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25, "shakeCrush": 0.8 }
 }
