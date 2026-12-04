@@ -1,5 +1,5 @@
 extends SeTestCase
-## Kampfregeln: Waffen nutzen sich ab und brechen, Treffer, Block, Parade, Gunst der Menge, KI-Entscheidungen, Input-Puffer.
+## Spiel-Regeln außerhalb der Systeme: Input-Puffer.
 
 
 func test_input_buffer() -> void:

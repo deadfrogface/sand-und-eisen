@@ -1,5 +1,5 @@
 extends SeTestCase
-## Wucht, Helme, Werfen und Anfeuern: Regeln (SeGore, SeCrowd), Folgen am Kämpfer, Würfe in der Arena.
+## Wucht, Helme und Werfen im Spiel: Folgen am Kämpfer, Würfe in der Arena (Regeln selbst: addons/se_gore, se_throw).
 
 
 func _with(changes: Dictionary, body: Callable) -> void:

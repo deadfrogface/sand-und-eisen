@@ -1,5 +1,5 @@
 extends SeTestCase
-## Zerstückelung: Regeln (SeGore), Folgen am Kämpfer, abgetrennte Glieder als Waffe, Menge, Verbluten.
+## Zerstückelung im Spiel: Folgen am Kämpfer, abgetrennte Glieder als Waffe, Verbluten (Regeln selbst: addons/se_gore).
 
 
 func _with_gore(changes: Dictionary, body: Callable) -> void:
