@@ -1,0 +1,597 @@
+class_name SeArena
+extends Node3D
+## Eine Arena, ein Kämpfer, drei Gegner (Kampf-Prototyp). Steuert Spieler und Gegner, wertet Treffer aus, verwaltet Waffen am
+## Boden, die Gunst der Menge und das Ende. Alles Spielrelevante läuft in step(delta) – ohne Fenster testbar
+## (tests/test_arena.gd). Bild, Ton, Kamera und HUD kommen nur dazu, wenn start(true) läuft.
+
+const PICKUP_FLY := 0.9
+
+@export var autoplay := false  # Spieler spielt sich selbst (Prüfbilder, Rauchtest)
+var seed_value := 0
+var rng := RandomNumberGenerator.new()
+var visual := false
+var player: SeFighter
+var enemies: Array[SeFighter] = []
+var pickups: Array[Dictionary] = []  # {weapon, pos, from, fly, node}
+var crowd := SeCrowd.new()
+var buffer := SeInputBuffer.new()
+var token_holder: SeFighter = null
+var cooldowns: Dictionary = {}  # Gegner → Sekunden bis zum nächsten Angriff
+var think: Dictionary = {}  # Gegner → {t, action, side}
+var swung: Dictionary = {}  # Gegner → hat mit Token schon zugeschlagen
+var lock: SeFighter = null
+var result := ""  # "" | "won" | "lost"
+var time := 0.0
+var kills := 0
+var stats := {"hits": 0, "taken": 0.0, "parries": 0, "breaks": 0, "gifts": 0, "dodges": 0}
+var message := ""
+var message_t := 0.0
+var cam: SeCameraRig
+var hud: SeHud
+var world: SeWorld
+var _marker: MeshInstance3D
+var _idle_t := 0.0
+var _ended := false
+
+
+func _ready() -> void:
+	start(true)
+
+
+func start(p_visual: bool) -> void:
+	visual = p_visual
+	if seed_value == 0:
+		rng.randomize()
+	else:
+		rng.seed = seed_value
+	if visual:
+		SeInput.setup()
+		world = SeWorld.new()
+		add_child(world)
+		world.build()
+	_spawn()
+	if visual:
+		cam = SeCameraRig.new()
+		add_child(cam)
+		cam.target = player
+		cam.position = player.position
+		hud = SeHud.new()
+		hud.arena = self
+		add_child(hud)
+		_marker = MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.3, 0.3, 0.1)
+		_marker.mesh = pm
+		_marker.rotation_degrees.z = 180.0
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color("e8b04a")
+		mm.emission_enabled = true
+		mm.emission = Color("e8b04a")
+		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_marker.material_override = mm
+		add_child(_marker)
+		if not autoplay:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_log("start", "seed=%d" % rng.seed)
+
+
+func _spawn() -> void:
+	var r := SeConfig.rules()
+	var pr: Dictionary = r["player"]
+	player = SeFighter.new()
+	player.name = "Spieler"
+	add_child(player)
+	player.setup("player", float(pr["hp"]), float(pr["speed"]), String(pr["weapon"]), bool(pr["shield"]), Color("a8743a"))
+	player.position = Vector3(0, 0, 6)
+	var er: Dictionary = r["enemy"]
+	var ws: Array = er["weapons"]
+	var colors: Array[Color] = [Color("6e2a22"), Color("4f4236"), Color("7a2f2a"), Color("5a3324")]
+	for i in int(er["count"]):
+		var e := SeFighter.new()
+		e.name = "Gegner%d" % (i + 1)
+		add_child(e)
+		e.setup("enemy", float(er["hp"]), float(er["speed"]), String(ws[i % ws.size()]), rng.randf() < float(er["shieldChance"]), colors[i % colors.size()])
+		var a := lerpf(-0.6, 0.6, float(i) / maxf(1.0, float(er["count"]) - 1.0))
+		e.position = Vector3(sin(a) * 6.0, 0, -cos(a) * 6.0)
+		e.facing = (player.position - e.position).normalized()
+		enemies.append(e)
+		cooldowns[e] = 0.5 + i * 0.6
+		think[e] = {"t": 0.0, "action": SeBrain.CIRCLE, "side": 1.0 if i % 2 == 0 else -1.0}
+	player.facing = Vector3.FORWARD
+
+
+func fighters() -> Array[SeFighter]:
+	var out: Array[SeFighter] = [player]
+	out.append_array(enemies)
+	return out
+
+
+func alive_enemies() -> Array[SeFighter]:
+	var out: Array[SeFighter] = []
+	for e in enemies:
+		if e.alive():
+			out.append(e)
+	return out
+
+
+func _physics_process(delta: float) -> void:
+	if visual:
+		step(delta)
+
+
+func _process(delta: float) -> void:
+	if not visual:
+		return
+	message_t = maxf(0.0, message_t - delta)
+	if world != null:
+		world.animate(crowd.mood(), time)
+	_marker.visible = lock != null and lock.alive()
+	if _marker.visible:
+		_marker.position = lock.position + Vector3(0, 2.4 + sin(time * 5.0) * 0.08, 0)
+	if result != "" and Input.is_action_just_pressed("restart"):
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not visual or autoplay:
+		return
+	if e.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+
+
+# --- Ablauf ------------------------------------------------------------------------
+
+func step(delta: float) -> void:
+	time += delta
+	if result == "":
+		crowd.tick(delta)
+		if autoplay or not visual:
+			_bot_player(delta)
+		else:
+			_input_player(delta)
+		_enemies(delta)
+	for f in fighters():
+		f.step(delta)
+	_separate()
+	if result == "":
+		_resolve_hits()
+		_pickups(delta)
+		_gift()
+		_check_end()
+	_keep_lock()
+
+
+## Spieler über Tastatur, Maus oder Controller.
+func _input_player(delta: float) -> void:
+	var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw if cam != null else 0.0)
+	for a: String in ["light", "heavy", "dodge"]:
+		if Input.is_action_just_pressed(a):
+			buffer.press(a, time)
+	if mv.length() > 0.1 or Input.is_anything_pressed():
+		_idle_t = 0.0
+	else:
+		_idle_t += delta
+		if _idle_t > 10.0 and _idle_t - delta <= 10.0:
+			_log("idle", "")
+	if Input.is_action_just_pressed("lock"):
+		toggle_lock()
+	if Input.is_action_just_pressed("pickup"):
+		try_pickup()
+	_drive_player(dir, Input.is_action_pressed("block"))
+
+
+## Selbstspieler: dieselben Regeln wie die Gegner, immer mit Token.
+func _bot_player(_delta: float) -> void:
+	var target := _nearest(player.position, alive_enemies())
+	if target == null:
+		player.set_move(Vector3.ZERO)
+		return
+	lock = target
+	var to := target.position - player.position
+	to.y = 0.0
+	var threatened := false
+	for e in alive_enemies():
+		if e.state == SeFighter.WINDUP and e.position.distance_to(player.position) < 3.0:
+			threatened = true
+	if player.weapon.is_fists():
+		var p := _nearest_pickup(player.position)
+		if p >= 0 and pickups[p]["pos"].distance_to(player.position) < 6.0:
+			var tp: Vector3 = pickups[p]["pos"]
+			player.set_move((tp - player.position).normalized())
+			if tp.distance_to(player.position) < float(SeConfig.rules()["pickupRange"]):
+				try_pickup()
+			return
+	var block := false
+	if threatened and player.shield != null and rng.randf() < 0.5:
+		block = true
+	elif threatened and rng.randf() < 0.1:
+		buffer.press("dodge", time)
+	elif to.length() <= player.reach().x and rng.randf() < 0.3:
+		buffer.press("heavy" if rng.randf() < 0.2 else "light", time)
+	var dir := to.normalized() if to.length() > player.reach().x * 0.8 else Vector3.ZERO
+	_drive_player(dir, block)
+
+
+func _drive_player(dir: Vector3, block: bool) -> void:
+	var w := float(SeConfig.rules()["feel"]["inputBuffer"])
+	player.set_move(dir)
+	player.face_target = (lock.position - player.position) if lock != null and lock.alive() else Vector3.ZERO
+	if player.can_dodge() and buffer.take("dodge", time, w):
+		if player.try_dodge(dir if dir != Vector3.ZERO else -player.facing):
+			stats["dodges"] = int(stats["dodges"]) + 1
+			for e in alive_enemies():
+				if (e.state == SeFighter.WINDUP or e.state == SeFighter.ACTIVE) and e.position.distance_to(player.position) < 3.0:
+					_crowd("dodge")
+					break
+			_sfx("swing")
+		return
+	player.set_block(block)
+	if player.free_to_act():
+		if player.state == SeFighter.BLOCK and player.shield != null and buffer.take("light", time, w):
+			player.try_attack(SeCombat.BASH)
+		elif player.state == SeFighter.IDLE and buffer.take("heavy", time, w):
+			player.try_attack(SeCombat.HEAVY)
+		elif player.state == SeFighter.IDLE and buffer.take("light", time, w):
+			player.try_attack(SeCombat.LIGHT)
+
+
+func toggle_lock() -> void:
+	lock = null if lock != null else _nearest(player.position, alive_enemies())
+
+
+func _keep_lock() -> void:
+	if lock != null and not lock.alive():
+		lock = _nearest(player.position, alive_enemies())
+	if cam != null:
+		cam.lock = lock
+
+
+# --- Gegner ------------------------------------------------------------------------
+
+func _enemies(delta: float) -> void:
+	var ai: Dictionary = SeConfig.rules()["ai"]
+	if token_holder != null and (not token_holder.alive() or (bool(swung.get(token_holder, false)) and token_holder.state == SeFighter.IDLE)):
+		var cd: Array = ai["attackCooldown"]
+		cooldowns[token_holder] = rng.randf_range(float(cd[0]), float(cd[1]))
+		swung.erase(token_holder)
+		token_holder = null
+	for e in alive_enemies():
+		cooldowns[e] = maxf(0.0, float(cooldowns.get(e, 0.0)) - delta)
+	if token_holder == null:
+		var best: SeFighter = null
+		for e in alive_enemies():
+			if float(cooldowns[e]) <= 0.0 and not e.weapon.is_fists() and (best == null or e.position.distance_to(player.position) < best.position.distance_to(player.position)):
+				best = e
+		token_holder = best
+	for e in alive_enemies():
+		_enemy(e, delta)
+
+
+func _enemy(e: SeFighter, delta: float) -> void:
+	var th: Dictionary = think[e]
+	var to := player.position - e.position
+	to.y = 0.0
+	var dist := to.length()
+	th["t"] = float(th["t"]) - delta
+	if float(th["t"]) <= 0.0 or e == token_holder and String(th["action"]) in [SeBrain.CIRCLE, SeBrain.RETREAT]:
+		var threatened := player.state == SeFighter.WINDUP and SeCombat.in_arc(player.position, player.facing, e.position, player.reach().x + 0.6, player.reach().y + 30.0)
+		var p := _nearest_pickup(e.position)
+		var s := {"dist": dist, "reach": e.reach().x, "has_token": e == token_holder, "ready": e.free_to_act(), "threatened": threatened,
+			"has_shield": e.shield != null, "fists": e.weapon.is_fists(), "pickup_dist": pickups[p]["pos"].distance_to(e.position) if p >= 0 else INF}
+		th["action"] = SeBrain.decide(s, rng)
+		th["t"] = 0.6 if th["action"] == SeBrain.BLOCK else 0.25
+	var act := String(th["action"])
+	e.face_target = to
+	if act != SeBrain.BLOCK:
+		e.set_block(false)
+	match act:
+		SeBrain.APPROACH:
+			e.set_move(to.normalized() if dist > e.reach().x * 0.8 else Vector3.ZERO)
+		SeBrain.CIRCLE:
+			var side := float(th["side"])
+			var tangent := to.normalized().cross(Vector3.UP) * side
+			var radial := to.normalized() * clampf((dist - 4.5) * 0.5, -0.6, 0.6)
+			e.set_move((tangent * 0.6 + radial).limit_length(0.7))
+		SeBrain.RETREAT:
+			e.set_move(-to.normalized() * 0.8)
+		SeBrain.ATTACK, SeBrain.HEAVY:
+			e.set_move(Vector3.ZERO)
+			if e.try_attack(SeCombat.HEAVY if act == SeBrain.HEAVY else SeCombat.LIGHT):
+				swung[e] = true
+				th["t"] = 0.0
+		SeBrain.BLOCK:
+			e.set_move(Vector3.ZERO)
+			e.set_block(true)
+		SeBrain.FETCH:
+			var p := _nearest_pickup(e.position)
+			if p < 0:
+				th["t"] = 0.0
+				return
+			var tp: Vector3 = pickups[p]["pos"]
+			e.face_target = tp - e.position
+			e.set_move((tp - e.position).normalized())
+			if tp.distance_to(e.position) < 1.2:
+				_take_pickup(e, p)
+				th["t"] = 0.0
+
+
+# --- Treffer -------------------------------------------------------------------------
+
+func _resolve_hits() -> void:
+	for a in fighters():
+		if not a.alive() or a.state != SeFighter.ACTIVE:
+			continue
+		var targets: Array[SeFighter] = [player]
+		if a == player:
+			targets = alive_enemies()
+		var rc := SeCombat.reach_of(a.weapon, a.attack_kind)
+		for t in targets:
+			if not t.alive() or t in a.swing_hits or t.iframes > 0.0:
+				continue
+			if SeCombat.in_arc(a.position, a.facing, t.position, rc.x + 0.35, rc.y):
+				a.swing_hits.append(t)
+				_hit(a, t)
+
+
+func _hit(a: SeFighter, t: SeFighter) -> void:
+	var d := t.defense()
+	d["front"] = t.block_front(a.position)
+	var res := SeCombat.resolve(a.weapon, a.attack_kind, d)
+	if a.attack_kind == SeCombat.BASH and a.shield != null:
+		a.shield.wear(float(res["attacker_wear"]))
+	else:
+		a.weapon.wear(float(res["attacker_wear"]))
+	if res["defender_item"] == "shield" and t.shield != null:
+		t.shield.wear(float(res["defender_wear"]))
+	elif res["defender_item"] == "weapon":
+		t.weapon.wear(float(res["defender_wear"]))
+	var heavy := a.attack_kind == SeCombat.HEAVY
+	var died := t.take_hit(res, a.position)
+	if res["parried"]:
+		a.stagger(float(res["attacker_stagger"]))
+	var broke_a := a.drop_broken()
+	var broke_t := t.drop_broken()
+	var feel: Dictionary = SeConfig.rules()["feel"]
+	_hitstop(float(feel["hitstopHeavy"]) if heavy or died else float(feel["hitstop"]))
+	if a == player or t == player:
+		_shake(float(feel["shakeHeavy"]) if heavy or died else float(feel["shake"]))
+	_sfx("parry" if res["parried"] else ("block" if res["blocked"] else "hit"))
+	if t == player and res["parried"]:
+		stats["parries"] = int(stats["parries"]) + 1
+		_crowd("parry")
+		_say(tr("MSG_PARRY"))
+	if a == player and not res["blocked"]:
+		stats["hits"] = int(stats["hits"]) + 1
+		_crowd("heavy" if heavy else "hit")
+	if t == player and float(res["damage"]) > 0.0:
+		stats["taken"] = float(stats["taken"]) + float(res["damage"])
+		_crowd("hurt")
+	for pair: Array in [[a, broke_a], [t, broke_t]]:
+		var who: SeFighter = pair[0]
+		for id: String in pair[1]:
+			stats["breaks"] = int(stats["breaks"]) + 1
+			_sfx("break")
+			_log("break", "%s %s" % [who.name, id])
+			if who == player:
+				_say(tr("MSG_BROKE_OWN") % tr(String(SeConfig.weapon(id)["name"])))
+			elif a == player or t == player:
+				_crowd("break")
+	if died and t != player:
+		kills += 1
+		_crowd("killBreak" if not broke_a.is_empty() else "kill")
+		_log("kill", "%s %s" % [t.name, a.weapon.id])
+		_drop(t.weapon, t.position + Vector3(0.6, 0, 0))
+		if t.shield != null:
+			_drop(t.shield, t.position + Vector3(-0.6, 0, 0.3))
+		t.weapon = SeWeapon.fists()
+		t.shield = null
+	elif died:
+		_log("death", "%s" % a.name)
+
+
+func _crowd(kind: String) -> void:
+	var before := crowd.mood()
+	crowd.event(kind)
+	if crowd.mood() > before:
+		_sfx("cheer")
+
+
+# --- Waffen am Boden und Geschenke der Menge -------------------------------------------
+
+func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF) -> void:
+	if w == null or w.is_fists() or w.broken():
+		return
+	var at2 := _clamped(at)
+	var p := {"weapon": w, "pos": at2, "from": from if from != Vector3.INF else at2, "fly": PICKUP_FLY if from != Vector3.INF else 0.0, "node": null}
+	if visual:
+		p["node"] = _pickup_node(w.id)
+		add_child(p["node"])
+	pickups.append(p)
+
+
+func _nearest_pickup(at: Vector3) -> int:
+	var best := -1
+	for i in pickups.size():
+		if float(pickups[i]["fly"]) > 0.0:
+			continue
+		if best < 0 or (pickups[i]["pos"] as Vector3).distance_to(at) < (pickups[best]["pos"] as Vector3).distance_to(at):
+			best = i
+	return best
+
+
+## Spieler hebt die nächste Waffe auf (tauscht, die alte bleibt liegen).
+func try_pickup() -> bool:
+	var p := _nearest_pickup(player.position)
+	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
+		return false
+	_take_pickup(player, p)
+	_sfx("block")
+	return true
+
+
+func _take_pickup(f: SeFighter, i: int) -> void:
+	var p: Dictionary = pickups[i]
+	pickups.remove_at(i)
+	if p["node"] != null:
+		(p["node"] as Node3D).queue_free()
+	var old := f.equip(p["weapon"])
+	if old != null:
+		_drop(old, f.position + Vector3(0.5, 0, 0.5))
+
+
+## Hilfe für die Oberfläche: Waffe in Reichweite des Spielers (oder "").
+func pickup_here() -> String:
+	var p := _nearest_pickup(player.position)
+	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
+		return ""
+	return (pickups[p]["weapon"] as SeWeapon).id
+
+
+func _pickups(delta: float) -> void:
+	for p: Dictionary in pickups:
+		if float(p["fly"]) > 0.0:
+			p["fly"] = maxf(0.0, float(p["fly"]) - delta)
+		var n: Node3D = p["node"]
+		if n == null:
+			continue
+		var k := 1.0 - float(p["fly"]) / PICKUP_FLY
+		var pos: Vector3 = (p["from"] as Vector3).lerp(p["pos"], k)
+		pos.y = 0.15 + sin(k * PI) * 4.0 if float(p["fly"]) > 0.0 else 0.15
+		n.position = pos
+		n.rotation.y += delta * (8.0 if float(p["fly"]) > 0.0 else 0.8)
+
+
+func _gift() -> void:
+	if not crowd.can_gift():
+		return
+	var id := crowd.take_gift(rng)
+	var off := Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized() * 2.0
+	var at := player.position + off
+	var from := at.normalized() * (float(SeConfig.rules()["arenaRadius"]) + 2.0) if at.length() > 0.1 else Vector3(0, 0, 15)
+	_drop(SeWeapon.new(id), at, from)
+	stats["gifts"] = int(stats["gifts"]) + 1
+	_say(tr("MSG_GIFT") % tr(String(SeConfig.weapon(id)["name"])))
+	_sfx("cheer")
+	_log("gift", id)
+
+
+# --- Ordnung, Ende ---------------------------------------------------------------------
+
+func _separate() -> void:
+	var all := fighters()
+	for i in all.size():
+		for j in range(i + 1, all.size()):
+			var a := all[i]
+			var b := all[j]
+			if not a.alive() or not b.alive():
+				continue
+			var d := b.position - a.position
+			d.y = 0.0
+			var l := d.length()
+			if l < 0.9:
+				var push := (d.normalized() if l > 0.001 else Vector3.RIGHT) * (0.9 - l) * 0.5
+				a.position -= push
+				b.position += push
+	for f in all:
+		f.position = _clamped(f.position)
+
+
+func _clamped(p: Vector3) -> Vector3:
+	var r := float(SeConfig.rules()["arenaRadius"]) - 0.5
+	var flat := Vector3(p.x, 0, p.z)
+	return flat.limit_length(r)
+
+
+func _check_end() -> void:
+	if not player.alive():
+		result = "lost"
+	elif alive_enemies().is_empty():
+		result = "won"
+	if result != "" and not _ended:
+		_ended = true
+		player.set_move(Vector3.ZERO)
+		_sfx("cheer")
+		_log("end", "%s t=%.1f kills=%d hits=%d taken=%.0f parries=%d breaks=%d gifts=%d" % [result, time, kills,
+			int(stats["hits"]), float(stats["taken"]), int(stats["parries"]), int(stats["breaks"]), int(stats["gifts"])])
+
+
+func _nearest(at: Vector3, list: Array[SeFighter]) -> SeFighter:
+	var best: SeFighter = null
+	for f in list:
+		if best == null or f.position.distance_to(at) < best.position.distance_to(at):
+			best = f
+	return best
+
+
+# --- Bild und Ton (nur mit Fenster) ------------------------------------------------------
+
+func _say(text: String) -> void:
+	message = text
+	message_t = 2.5
+
+
+func _hitstop(t: float) -> void:
+	if not visual or not is_inside_tree():
+		return
+	Engine.time_scale = 0.05
+	get_tree().create_timer(t, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+
+
+func _shake(amount: float) -> void:
+	if cam != null:
+		cam.add_trauma(amount)
+
+
+func _sfx(id: String) -> void:
+	if not visual or not is_inside_tree():
+		return
+	var s := get_node_or_null("/root/Sfx")
+	if s != null:
+		s.call("play", id)
+
+
+func _log(event: String, detail: String) -> void:
+	if not visual or not is_inside_tree():
+		return
+	var t := get_node_or_null("/root/Telemetry")
+	if t != null:
+		t.call("log_event", event, detail, time)
+
+
+func _pickup_node(id: String) -> Node3D:
+	var n := Node3D.new()
+	var m := MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	match id:
+		"sword":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.1, 0.06, 0.1)
+			m.mesh = b
+			mat.albedo_color = Color("c9c2b0")
+			mat.metallic = 0.8
+		"club":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.06
+			c.bottom_radius = 0.14
+			c.height = 1.0
+			m.mesh = c
+			m.rotation_degrees.z = 90.0
+			mat.albedo_color = Color("5e3b1e")
+		_:
+			var s := CylinderMesh.new()
+			s.top_radius = 0.42
+			s.bottom_radius = 0.42
+			s.height = 0.07
+			m.mesh = s
+			mat.albedo_color = Color("7a4b26")
+	mat.emission_enabled = true
+	mat.emission = Color("e8b04a")
+	mat.emission_energy_multiplier = 0.25
+	m.material_override = mat
+	n.add_child(m)
+	return n
