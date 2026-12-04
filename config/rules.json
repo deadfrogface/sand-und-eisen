@@ -15,6 +15,5 @@
     "bleed": 1.6, "legSpeed": 0.45, "limbFly": 0.6,
     "blunt": { "break": { "light": 0.06, "heavy": 0.3 }, "crush": { "light": 0.0, "heavy": 0.7 }, "lethalBonus": 0.4, "armorAgainstBreak": 0.5 },
     "brokenLegSpeed": 0.65,
-    "helmet": { "galea": 10, "secutor": 14, "murmillo": 12, "thraex": 12 }, "helmetReduce": 0.35, "bluntHelmetWear": 3.5 },
-  "throw": { "speed": 15.0, "range": 11.0, "arc": 70, "gravity": 14.0, "hitRadius": 0.65, "recover": 0.35, "aiChance": 0.25, "aiRange": [3.5, 9.0] }
+    "helmet": { "galea": 10, "secutor": 14, "murmillo": 12, "thraex": 12 }, "helmetReduce": 0.35, "bluntHelmetWear": 3.5 }
 }

@@ -269,7 +269,7 @@ func throw_item() -> SeWeapon:
 		return null
 	state = IDLE
 	attack_kind = "throw"
-	_enter(RECOVER, float(SeConfig.rules()["throw"]["recover"]))
+	_enter(RECOVER, float(SeThrows.cfg()["recover"]))
 	_refresh_gear()
 	return w
 
