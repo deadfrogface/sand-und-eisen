@@ -1,6 +1,7 @@
 class_name SeGore
 extends RefCounted
-## Verletzungen als reine Regel (testbar, ohne Szene). Werte in config/rules.json → "gore".
+## Einstieg des Systems „Verletzungen“ (addons/se_gore): reine Regel (testbar, ohne Szene). Werte in gore.json.
+## Zustand eines Körpers: SeWounds. Hängt an se_shared und se_weapons (Waffenprofil aus weapons.json).
 ##
 ## Jeder Treffer trifft einen Körperteil (pick_part, gewichtet nach Schlagart). Was passiert, hängt vom Waffenprofil ab:
 ## - Klinge („blade“): kann abtrennen (sever). Arme, Beine, Kopf; den Kopf nur bei tödlichem Treffer oder wenig Leben.
@@ -19,8 +20,11 @@ const CRUSH := "crush"
 const PARTS := ["head", "armR", "armL", "legR", "legL"]
 
 
+const CONFIG := "res://addons/se_gore/gore.json"
+
+
 static func cfg() -> Dictionary:
-	return SeConfig.rules()["gore"]
+	return SeData.load_json(CONFIG)
 
 
 static func enabled() -> bool:
@@ -121,7 +125,7 @@ static func helmet_hit(weapon_id: String, damage: float, helmet: float) -> Vecto
 	if helmet <= 0.0:
 		return Vector2(damage, 0.0)
 	var c: Dictionary = cfg()
-	var wear := damage / 8.0 * (float(c["bluntHelmetWear"]) if profile(weapon_id) == "blunt" else 1.0)
+	var wear := damage / float(c["helmetWearPer"]) * (float(c["bluntHelmetWear"]) if profile(weapon_id) == "blunt" else 1.0)
 	return Vector2(damage * (1.0 - float(c["helmetReduce"])), wear)
 
 

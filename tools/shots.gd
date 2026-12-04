@@ -8,7 +8,7 @@ const OUT := "res://tools/.out/"
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# Für die Bilder öfter abtrennen, damit Stümpfe und Glieder im Sand zu sehen sind (Spielwerte bleiben in config/)
-	SeConfig.rules()["gore"]["chance"]["sword"] = {"light": 0.6, "heavy": 1.0}
+	SeGore.cfg()["chance"]["sword"] = {"light": 0.6, "heavy": 1.0}
 	SeConfig.rules()["enemy"]["weapons"] = ["club", "club", "club"]
 	SeConfig.rules()["player"]["hp"] = 400
 	var a := SeArena.new()

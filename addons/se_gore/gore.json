@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "chance": { "sword": { "light": 0.1, "heavy": 0.4 }, "limb": { "light": 0.0, "heavy": 0.0 }, "club": { "light": 0.0, "heavy": 0.0 }, "fists": { "light": 0.0, "heavy": 0.0 } },
+  "lethalBonus": 0.45, "lowHp": 0.35, "lowHpBonus": 0.2,
+  "targets": { "light": { "armR": 3, "armL": 3, "legR": 2, "legL": 2 }, "heavy": { "head": 3, "armR": 2, "armL": 2, "legR": 1, "legL": 1 } },
+  "headNeeds": "lethalOrLow",
+  "armor": { "galea": { "head": 0.5, "armR": 0.6, "legL": 0.6 }, "secutor": { "head": 0.7, "armR": 0.4, "legL": 0.6 },
+    "murmillo": { "head": 0.6, "armR": 0.6, "legL": 0.6 }, "thraex": { "head": 0.6, "armR": 0.6, "legL": 0.6, "legR": 0.6 } },
+  "bleed": 1.6, "legSpeed": 0.45, "limbFly": 0.6,
+  "blunt": { "break": { "light": 0.06, "heavy": 0.3 }, "crush": { "light": 0.0, "heavy": 0.7 }, "lethalBonus": 0.4, "armorAgainstBreak": 0.5 },
+  "brokenLegSpeed": 0.65,
+  "helmet": { "galea": 10, "secutor": 14, "murmillo": 12, "thraex": 12 }, "helmetReduce": 0.35, "bluntHelmetWear": 3.5,
+  "staggerSever": 0.7, "staggerBreak": 0.5, "helmetWearPer": 8.0 }
