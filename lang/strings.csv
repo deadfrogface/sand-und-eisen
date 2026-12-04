@@ -1,0 +1,54 @@
+keys,de,en
+END_LOST,Niederlage,Defeat
+END_STATS,"Besiegt: %d · Treffer: %d · Paraden: %d · Brüche: %d · Geschenke: %d
+
+R: Nochmal","Defeated: %d · Hits: %d · Parries: %d · Breaks: %d · Gifts: %d
+
+R: Again"
+END_WON,Sieg!,Victory!
+HUD_FAVOR,Gunst der Menge,Crowd favour
+HUD_HELP,"WASD laufen · Maus Kamera
+Links leicht · Rechts schwer
+Shift blocken (+ Links: Schildstoß)
+Leertaste ausweichen · Tab Ziel fixieren
+E aufheben · G werfen (ohne Ziel: in die Menge)
+Q Menge anfeuern","WASD move · Mouse camera
+Left light · Right heavy
+Shift block (+ Left: shield bash)
+Space dodge · Tab lock on
+E pick up · G throw (no target: into the crowd)
+Q rouse the crowd"
+HUD_LEFT,Gegner: %d,Enemies: %d
+HUD_LIFE,Leben,Life
+HUD_PICKUP,E: %s aufheben,E: pick up %s
+MSG_BROKE_OWN,%s zerbrochen!,%s broke!
+MSG_GIFT,Die Menge wirft dir etwas zu: %s,The crowd throws you something: %s
+MSG_PARRY,Pariert!,Parried!
+WEAPON_CLUB,Keule,Club
+WEAPON_FISTS,Fäuste,Fists
+WEAPON_SHIELD,Schild,Shield
+WEAPON_SWORD,Schwert,Sword
+MSG_LOST_ARMR,Dein Schwertarm ist ab!,Your sword arm is gone!
+MSG_LOST_ARML,Dein Schildarm ist ab!,Your shield arm is gone!
+MSG_LOST_LEGR,Dein Bein ist ab!,Your leg is gone!
+MSG_LOST_LEGL,Dein Bein ist ab!,Your leg is gone!
+MSG_LOST_HEAD,Kopf ab.,Head off.
+MSG_SEVER_ARMR,Arm ab!,Arm off!
+MSG_SEVER_ARML,Arm ab!,Arm off!
+MSG_SEVER_LEGR,Bein ab!,Leg off!
+MSG_SEVER_LEGL,Bein ab!,Leg off!
+MSG_SEVER_HEAD,Kopf ab!,Head off!
+WEAPON_LIMB,Abgetrenntes Glied,Severed limb
+MSG_BROKEN_OWN_ARM,Dein Arm ist gebrochen!,Your arm is broken!
+MSG_BROKEN_OWN_LEG,Dein Bein ist gebrochen!,Your leg is broken!
+MSG_FRACTURE,Knochen gebrochen!,Bone broken!
+MSG_CRUSH,Schädel eingeschlagen!,Skull smashed!
+MSG_HELMET,Helm zerschlagen!,Helmet smashed!
+MSG_HELMET_OWN,Dein Helm ist hin!,Your helmet is gone!
+MSG_APPEAL_NONE,Die Menge will mehr sehen.,The crowd wants more.
+MSG_CROWD_CATCH,Die Menge fängt es – und tobt!,The crowd catches it – and roars!
+WEAPON_HEAD,Abgeschlagener Kopf,Severed head
+ITEM_BREAD,Brot,Bread
+HUD_APPEAL,Q: Menge anfeuern,Q: Rouse the crowd
+HUD_BOOST,Gunst ×2,Favor ×2
+HUD_HELMET,Helm,Helmet

@@ -21,6 +21,14 @@ Die Nische ist echt: Shadow of Rome hat bis heute treue Fans und keinen Nachfolg
 - Nicht zu nah am Vorbild: kein Name, keine Figuren, keine Begriffe wie SALVO von Capcom
 - Umfang: Wagenrennen und Koop verdoppeln die Arbeit
 
+## Prototyp spielen
+
+Godot 4.7.2 öffnen, Projekt importieren, F5. Steuerung: WASD laufen, Maus Kamera, Links leicht, Rechts schwer,
+Shift blocken (+ Links: Schildstoß), Leertaste ausweichen, Tab Ziel fixieren, E Waffe aufheben, R nochmal. Controller geht auch.
+
+Tests: `godot --headless --path . -s res://tests/run_tests.gd` · Prüfbilder: `godot --path . --resolution 1280x720 res://tools/shots.tscn`
+Spieltest: [docs/spieltest.md](docs/spieltest.md) · Aufbau: [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## Erste Schritte
 
 - Eine Arena, ein Kämpfer, drei Waffen (Schwert, Keule, Schild) mit Haltbarkeit

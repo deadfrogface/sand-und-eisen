@@ -1,0 +1,81 @@
+extends SeTestCase
+## Rauchtest ohne Fenster: Die Arena spielt sich selbst (Bot gegen 3 Gegner) mit festem Seed und muss sauber ausgehen.
+
+
+func _run(seed: int, seconds: float = 240.0) -> SeArena:
+	var a := SeArena.new()
+	a.seed_value = seed
+	a.start(false)
+	var t := 0.0
+	while t < seconds and a.result == "":
+		a.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+	return a
+
+
+func _free(a: SeArena) -> void:
+	for c in a.get_children():
+		c.free()
+	a.free()
+
+
+func test_fight_ends() -> void:
+	var won := 0
+	var lost := 0
+	var gifts := 0
+	var breaks := 0
+	for s in range(1, 9):
+		var a := _run(s)
+		check(a.result != "", "Kampf %d endet (Zeit %.0f s)" % [s, a.time])
+		if a.result == "won":
+			won += 1
+			check(a.alive_enemies().is_empty(), "Sieg heißt alle besiegt")
+			check_eq(a.kills, 3, "drei Gegner")
+		elif a.result == "lost":
+			lost += 1
+			check(not a.player.alive(), "Niederlage heißt Spieler liegt")
+		gifts += int(a.stats["gifts"])
+		breaks += int(a.stats["breaks"])
+		for f in a.fighters():
+			check(Vector3(f.position.x, 0, f.position.z).length() <= float(SeConfig.rules()["arenaRadius"]), "%s bleibt in der Arena" % f.name)
+		_free(a)
+	check(won > 0 and lost > 0, "beides möglich (Siege %d, Niederlagen %d)" % [won, lost])
+	check(gifts > 0, "die Menge wirft Waffen (%d)" % gifts)
+	check(breaks > 0, "Waffen brechen (%d)" % breaks)
+
+
+func test_dropped_weapons_get_used() -> void:
+	var a := SeArena.new()
+	a.seed_value = 5
+	a.start(false)
+	var e := a.enemies[0]
+	e.weapon = SeWeapon.fists()
+	a._drop(SeWeapon.new("club"), e.position + Vector3(2, 0, 0))
+	for i in 240:
+		a.step(1.0 / 60.0)
+	check_eq(e.weapon.id, "club", "Gegner ohne Waffe holt sich die Keule")
+	a._drop(SeWeapon.new("sword", 5.0), a.player.position + Vector3(0.5, 0, 0))
+	var old := a.player.weapon.id
+	check(a.try_pickup(), "Spieler hebt auf")
+	check_eq(a.player.weapon.id, "sword", "neue Waffe in der Hand")
+	check_eq(a.player.weapon.durability, 5.0, "abgenutzt bleibt abgenutzt")
+	check(a.pickups.any(func(p: Dictionary) -> bool: return (p["weapon"] as SeWeapon).id == old), "alte Waffe liegt am Boden")
+	_free(a)
+
+
+func test_one_attacker_at_a_time() -> void:
+	var a := SeArena.new()
+	a.seed_value = 9
+	a.start(false)
+	var worst := 0
+	for i in 1200:
+		a.step(1.0 / 60.0)
+		var n := 0
+		for e in a.alive_enemies():
+			if e.acting() and e.attack_kind != "":
+				n += 1
+		worst = maxi(worst, n)
+		if a.result != "":
+			break
+	check(worst <= 1, "höchstens ein Gegner greift gleichzeitig an (%d)" % worst)
+	_free(a)

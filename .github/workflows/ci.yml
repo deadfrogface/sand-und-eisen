@@ -1,0 +1,25 @@
+name: CI
+# Godot-Tests (Kampfregeln, Rauchtest der Arena) bei Push auf main und in PRs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  godot:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 4.7.2
+        env:
+          GV: "4.7.2"
+        run: |
+          set -e
+          cd /tmp
+          curl -sSL -o g.zip "https://github.com/godotengine/godot-builds/releases/download/${GV}-stable/Godot_v${GV}-stable_linux.x86_64.zip"
+          unzip -q g.zip && sudo mv "Godot_v${GV}-stable_linux.x86_64" /usr/local/bin/godot
+      - name: Import
+        run: godot --headless --import --path . || true
+      - name: Tests (run_tests.gd)
+        run: godot --headless --path . -s res://tests/run_tests.gd

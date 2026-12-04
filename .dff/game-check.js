@@ -108,7 +108,7 @@ function check(dir) {
     const tests = files.filter(f => /(^|\/)(test|tests|spec)\/.*\.(gd|js|ts|mjs|py)$|\.(test|spec)\.(js|jsx|ts|tsx|mjs)$|^addons\/(gut|gdUnit4)\//i.test(f.rel));
     const fw = fs.existsSync(path.join(dir, 'addons', 'gut')) ? 'GUT' : fs.existsSync(path.join(dir, 'addons', 'gdUnit4')) ? 'GdUnit4' : '';
     const ci = files.filter(f => /^\.github\/workflows\//.test(f.rel)).map(f => read(f.abs)).join('\n');
-    const ciTests = /(gut|gdunit|npm (run )?test|node --test|pytest|vitest|jest)/i.test(ci);
+    const ciTests = /(gut|gdunit|run_tests\.gd|npm (run )?test|node --test|pytest|vitest|jest)/i.test(ci);
     const smoke = /smoke|qa\.gd|--headless/i.test(ci + files.filter(f => /build\.sh$/.test(f.rel)).map(f => read(f.abs)).join('\n'));
     A.push(item('tests', 'Kernlogik mit automatischen Tests (in CI, Testanzahl > 0)', tests.length && ciTests ? 'ok' : tests.length || smoke ? 'warn' : 'bad',
       tests.length ? tests.length + ' Testdateien' + (fw ? ' (' + fw + ')' : '') + (ciTests ? ', laufen in CI – Anzahl im Log prüfen' : ', aber nicht in CI') : smoke ? 'nur Smoke-Test beim Build, keine Unit-Tests' : 'keine Tests gefunden'));
