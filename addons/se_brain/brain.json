@@ -1,0 +1,8 @@
+{
+  "attackCooldown": [0.6, 1.4], "startCooldown": 0.5, "startCooldownStep": 0.6, "tokens": 1,
+  "blockChanceShield": 0.4, "blockChanceWeapon": 0.15, "blockRange": 3.0, "heavyChance": 0.25, "reachSlack": 0.2,
+  "fetchRange": 8.0, "keepAway": 3.0, "circleFrom": 5.0,
+  "thinkTime": 0.25, "blockHold": 0.6,
+  "steer": { "approachStop": 0.8, "circleDist": 4.5, "circleGain": 0.5, "circleRadial": 0.6, "circleTangent": 0.6, "circleMax": 0.7,
+    "retreat": 0.8, "fetchReach": 1.2, "threatReach": 0.6, "threatArc": 30.0 }
+}

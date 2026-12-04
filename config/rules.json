@@ -3,6 +3,5 @@
   "player": { "hp": 120, "speed": 5.5, "weapon": "sword", "shield": true },
   "enemy": { "hp": 80, "speed": 3.8, "count": 3, "weapons": ["sword", "club", "club"], "shieldChance": 0.34 },
   "dodge": { "speed": 10.0, "time": 0.3, "iframes": 0.24, "cooldown": 0.45 },
-  "ai": { "attackCooldown": [0.6, 1.4], "blockChanceShield": 0.4, "blockChanceWeapon": 0.15, "heavyChance": 0.25, "fetchRange": 8.0, "keepAway": 3.0, "circleFrom": 5.0, "tokens": 1 },
   "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25 }
 }

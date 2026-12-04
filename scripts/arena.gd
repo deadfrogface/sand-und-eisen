@@ -23,10 +23,7 @@ var crowd: SeCrowd:
 	get:
 		return stands.crowd
 var buffer := SeInputBuffer.new()
-var token_holder: SeFighter = null
-var cooldowns: Dictionary = {}  # Gegner → Sekunden bis zum nächsten Angriff
-var think: Dictionary = {}  # Gegner → {t, action, side}
-var swung: Dictionary = {}  # Gegner → hat mit Token schon zugeschlagen
+var director := SeEnemyDirector.new()  # Gegner-KI (Token, SeBrain), scripts/flow
 var lock: SeFighter = null
 var result := ""  # "" | "won" | "lost"
 var time := 0.0
@@ -103,6 +100,13 @@ func _wire() -> void:
 	flight.shattered.connect(func(w: SeWeapon, at: Vector3) -> void:
 		if fx != null:
 			fx.shatter(at + Vector3(0, 0.3, 0), w.id == "sword"))
+	director.name = "Regie"
+	director.rng = rng
+	director.alive = alive_enemies
+	director.field = field
+	add_child(director)
+	director.wants_throw.connect(func(e: SeFighter, t: SeFighter) -> void: throw_item(e, t))
+	director.wants_pickup.connect(_take_pickup)
 	stands.name = "Menge"
 	stands.rng = rng
 	add_child(stands)
@@ -143,9 +147,9 @@ func _spawn() -> void:
 		e.position = Vector3(sin(a) * 6.0, 0, -cos(a) * 6.0)
 		e.facing = (player.position - e.position).normalized()
 		enemies.append(e)
-		cooldowns[e] = 0.5 + i * 0.6
-		think[e] = {"t": 0.0, "action": SeBrain.CIRCLE, "side": 1.0 if i % 2 == 0 else -1.0}
+		director.add(e, i)
 	player.facing = Vector3.FORWARD
+	director.player = player
 
 
 func fighters() -> Array[SeFighter]:
@@ -211,7 +215,7 @@ func step(delta: float) -> void:
 			_bot_player(delta)
 		else:
 			_input_player(delta)
-		_enemies(delta)
+		director.step(delta)
 	for f in fighters():
 		f.step(delta)
 	for e in enemies:
@@ -328,79 +332,6 @@ func _keep_lock() -> void:
 		lock = _nearest(player.position, alive_enemies())
 	if cam != null:
 		cam.lock = lock
-
-
-# --- Gegner ------------------------------------------------------------------------
-
-func _enemies(delta: float) -> void:
-	var ai: Dictionary = SeConfig.rules()["ai"]
-	if token_holder != null and (not token_holder.alive() or (bool(swung.get(token_holder, false)) and token_holder.state == SeFighter.IDLE)):
-		var cd: Array = ai["attackCooldown"]
-		cooldowns[token_holder] = rng.randf_range(float(cd[0]), float(cd[1]))
-		swung.erase(token_holder)
-		token_holder = null
-	for e in alive_enemies():
-		cooldowns[e] = maxf(0.0, float(cooldowns.get(e, 0.0)) - delta)
-	if token_holder == null:
-		var best: SeFighter = null
-		for e in alive_enemies():
-			if float(cooldowns[e]) <= 0.0 and not e.weapon.is_fists() and (best == null or e.position.distance_to(player.position) < best.position.distance_to(player.position)):
-				best = e
-		token_holder = best
-	for e in alive_enemies():
-		_enemy(e, delta)
-
-
-func _enemy(e: SeFighter, delta: float) -> void:
-	var th: Dictionary = think[e]
-	var to := player.position - e.position
-	to.y = 0.0
-	var dist := to.length()
-	th["t"] = float(th["t"]) - delta
-	if float(th["t"]) <= 0.0 or e == token_holder and String(th["action"]) in [SeBrain.CIRCLE, SeBrain.RETREAT]:
-		var threatened := player.state == SeFighter.WINDUP and SeCombat.in_arc(player.position, player.facing, e.position, player.reach().x + 0.6, player.reach().y + 30.0)
-		var p := _nearest_pickup(e.position, e)
-		var s := {"dist": dist, "reach": e.reach().x, "has_token": e == token_holder, "ready": e.free_to_act(), "threatened": threatened,
-			"has_shield": e.shield != null, "fists": e.weapon.is_fists(), "pickup_dist": pickups[p]["pos"].distance_to(e.position) if p >= 0 else INF}
-		var tw: Dictionary = SeThrows.cfg()
-		var rng_ai: Array = tw["aiRange"]
-		if e.weapon.id in ["limb", "head"] and e.free_to_act() and dist > float(rng_ai[0]) and dist < float(rng_ai[1]) and rng.randf() < float(tw["aiChance"]):
-			throw_item(e, player)
-		th["action"] = SeBrain.decide(s, rng)
-		th["t"] = 0.6 if th["action"] == SeBrain.BLOCK else 0.25
-	var act := String(th["action"])
-	e.face_target = to
-	if act != SeBrain.BLOCK:
-		e.set_block(false)
-	match act:
-		SeBrain.APPROACH:
-			e.set_move(to.normalized() if dist > e.reach().x * 0.8 else Vector3.ZERO)
-		SeBrain.CIRCLE:
-			var side := float(th["side"])
-			var tangent := to.normalized().cross(Vector3.UP) * side
-			var radial := to.normalized() * clampf((dist - 4.5) * 0.5, -0.6, 0.6)
-			e.set_move((tangent * 0.6 + radial).limit_length(0.7))
-		SeBrain.RETREAT:
-			e.set_move(-to.normalized() * 0.8)
-		SeBrain.ATTACK, SeBrain.HEAVY:
-			e.set_move(Vector3.ZERO)
-			if e.try_attack(SeCombat.HEAVY if act == SeBrain.HEAVY else SeCombat.LIGHT):
-				swung[e] = true
-				th["t"] = 0.0
-		SeBrain.BLOCK:
-			e.set_move(Vector3.ZERO)
-			e.set_block(true)
-		SeBrain.FETCH:
-			var p := _nearest_pickup(e.position, e)
-			if p < 0:
-				th["t"] = 0.0
-				return
-			var tp: Vector3 = pickups[p]["pos"]
-			e.face_target = tp - e.position
-			e.set_move((tp - e.position).normalized())
-			if tp.distance_to(e.position) < 1.2:
-				_take_pickup(e, p)
-				th["t"] = 0.0
 
 
 # --- Treffer -------------------------------------------------------------------------
