@@ -28,7 +28,7 @@ static func enabled() -> bool:
 
 
 static func profile(weapon_id: String) -> String:
-	return String(SeConfig.weapon(weapon_id).get("profile", "none"))
+	return String(SeWeapons.def(weapon_id).get("profile", "none"))
 
 
 ## Getroffenen Körperteil auswählen (gewichtet nach Schlagart), fehlende Teile zählen nicht.

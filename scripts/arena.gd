@@ -427,7 +427,7 @@ func _hit(a: SeFighter, t: SeFighter) -> void:
 			_sfx("break")
 			_log("break", "%s %s" % [who.name, id])
 			if who == player:
-				_say(tr("MSG_BROKE_OWN") % tr(String(SeConfig.weapon(id)["name"])))
+				_say(tr("MSG_BROKE_OWN") % tr(String(SeWeapons.def(id)["name"])))
 			elif a == player or t == player:
 				_crowd("break")
 	# Verletzung (Regeln in SeGore): Klinge trennt ab, Wucht bricht und zertrümmert
@@ -682,7 +682,7 @@ func _gift_drop(id: String) -> void:
 	var from := at.normalized() * (float(SeConfig.rules()["arenaRadius"]) + 2.0) if at.length() > 0.1 else Vector3(0, 0, 15)
 	_drop(SeWeapon.new(id), at, from)
 	stats["gifts"] = int(stats["gifts"]) + 1
-	_say(tr("MSG_GIFT") % tr(String(SeConfig.weapon(id)["name"])))
+	_say(tr("MSG_GIFT") % tr(String(SeWeapons.def(id)["name"])))
 	_log("gift", id)
 
 

@@ -154,7 +154,7 @@ func block_front(from: Vector3) -> bool:
 	to.y = 0.0
 	if to.length() < 0.001:
 		return true
-	return rad_to_deg(facing.angle_to(to.normalized())) <= float(SeConfig.rules()["block"]["front"]) * 0.5
+	return rad_to_deg(facing.angle_to(to.normalized())) <= float(SeWeapons.cfg()["block"]["front"]) * 0.5
 
 
 func defense() -> Dictionary:

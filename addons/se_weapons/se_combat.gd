@@ -1,6 +1,6 @@
 class_name SeCombat
 extends RefCounted
-## Kampfregeln, rein rechnend: Trefferzone, Schaden, Blocken (Schild, Waffe, Fäuste), Parieren, Abnutzung.
+## Kampfregeln, rein rechnend (Werte: SeWeapons.cfg(), combat.json): Trefferzone, Schaden, Blocken (Schild, Waffe, Fäuste), Parieren, Abnutzung.
 
 const LIGHT := "light"
 const HEAVY := "heavy"
@@ -24,17 +24,17 @@ static func in_arc(from: Vector3, facing: Vector3, to: Vector3, reach: float, ar
 ## Zeiten eines Angriffs: [Ausholen, Treffen, Erholen].
 static func timings(weapon: SeWeapon, kind: String) -> Array[float]:
 	if kind == BASH:
-		var s := SeConfig.weapon("shield")
+		var s := SeWeapons.def("shield")
 		return [float(s["bashWindup"]), float(s["bashActive"]), float(s["bashRecover"])]
 	var w := weapon.def()
 	var wind := float(w["heavyWindup"]) if kind == HEAVY else float(w["windup"])
-	var rec := float(w["recover"]) * (1.4 if kind == HEAVY else 1.0)
+	var rec := float(w["recover"]) * (float(SeWeapons.cfg()["heavyRecover"]) if kind == HEAVY else 1.0)
 	return [wind, float(w["active"]), rec]
 
 
 ## Reichweite und Winkel eines Angriffs.
 static func reach_of(weapon: SeWeapon, kind: String) -> Vector2:
-	var w := SeConfig.weapon("shield") if kind == BASH else weapon.def()
+	var w := SeWeapons.def("shield") if kind == BASH else weapon.def()
 	return Vector2(float(w["range"]), float(w["arc"]))
 
 
@@ -44,16 +44,17 @@ static func reach_of(weapon: SeWeapon, kind: String) -> Vector2:
 ## Ergebnis: damage, stagger, knock, blocked, parried, attacker_stagger, attacker_wear (an Waffe bzw. Schild beim Stoß),
 ## defender_wear, defender_item ("shield" | "weapon" | "").
 static func resolve(weapon: SeWeapon, kind: String, defense: Dictionary) -> Dictionary:
-	var r: Dictionary = SeConfig.rules()["block"]
+	var c := SeWeapons.cfg()
+	var r: Dictionary = c["block"]
 	var dmg: float
 	var stagger: float
 	var knock: float
 	var wear: float
 	if kind == BASH:
-		var s := SeConfig.weapon("shield")
+		var s := SeWeapons.def("shield")
 		dmg = float(s["bashDmg"])
 		stagger = float(s["bashStagger"])
-		knock = 2.5
+		knock = float(c["bashKnock"])
 		wear = float(s["bashCost"])
 	else:
 		var w := weapon.def()
@@ -61,7 +62,7 @@ static func resolve(weapon: SeWeapon, kind: String, defense: Dictionary) -> Dict
 		dmg = float(w["heavy"] if heavy else w["dmg"])
 		stagger = float(w["heavyStagger"] if heavy else w["stagger"])
 		knock = float(w["heavyKnock"] if heavy else w["knock"])
-		wear = float(w["cost"]) * (2.0 if heavy else 1.0)
+		wear = float(w["cost"]) * (float(c["heavyWear"]) if heavy else 1.0)
 	var out := {"damage": dmg, "stagger": stagger, "knock": knock, "blocked": false, "parried": false,
 		"attacker_stagger": 0.0, "attacker_wear": wear, "defender_wear": 0.0, "defender_item": ""}
 	if not bool(defense.get("blocking", false)) or not bool(defense.get("front", false)):
@@ -71,16 +72,16 @@ static func resolve(weapon: SeWeapon, kind: String, defense: Dictionary) -> Dict
 		out["parried"] = true
 		out["damage"] = 0.0
 		out["stagger"] = 0.0
-		out["knock"] = 0.5
+		out["knock"] = float(c["parryKnock"])
 		out["attacker_stagger"] = float(r["parryStagger"])
 		return out
 	var shield: SeWeapon = defense.get("shield", null)
 	var own: SeWeapon = defense.get("weapon", null)
 	var reduce: float
 	if shield != null and not shield.broken():
-		reduce = float(SeConfig.weapon("shield")["blockReduce"])
+		reduce = float(SeWeapons.def("shield")["blockReduce"])
 		out["defender_item"] = "shield"
-		out["defender_wear"] = ceilf(dmg / 8.0)
+		out["defender_wear"] = ceilf(dmg / float(c["shieldWearPer"]))
 	elif own != null and not own.is_fists():
 		reduce = float(r["weaponReduce"])
 		out["defender_item"] = "weapon"
@@ -88,7 +89,7 @@ static func resolve(weapon: SeWeapon, kind: String, defense: Dictionary) -> Dict
 	else:
 		reduce = float(r["fistReduce"])
 	out["damage"] = dmg * (1.0 - reduce)
-	out["knock"] = knock * 0.4
+	out["knock"] = knock * float(c["blockKnock"])
 	# Schwere Schläge durchbrechen die Deckung ein Stück (Taumeln), leichte kaum.
 	out["stagger"] = float(r["heavyGuardStagger"]) if kind == HEAVY else 0.0
 	return out

@@ -3,7 +3,6 @@
   "player": { "hp": 120, "speed": 5.5, "weapon": "sword", "shield": true },
   "enemy": { "hp": 80, "speed": 3.8, "count": 3, "weapons": ["sword", "club", "club"], "shieldChance": 0.34 },
   "dodge": { "speed": 10.0, "time": 0.3, "iframes": 0.24, "cooldown": 0.45 },
-  "block": { "front": 140, "parryWindow": 0.15, "parryStagger": 0.9, "weaponReduce": 0.45, "fistReduce": 0.25, "weaponWear": 2, "heavyGuardStagger": 0.5 },
   "ai": { "attackCooldown": [0.6, 1.4], "blockChanceShield": 0.4, "blockChanceWeapon": 0.15, "heavyChance": 0.25, "fetchRange": 8.0, "keepAway": 3.0, "circleFrom": 5.0, "tokens": 1 },
   "crowd": { "gains": { "hit": 3, "heavy": 5, "parry": 12, "kill": 15, "killBreak": 22, "dodge": 6, "break": 4, "hurt": -4,
       "sever": 12, "behead": 20, "limbHit": 8, "limbKill": 28, "lostLimb": -6,
