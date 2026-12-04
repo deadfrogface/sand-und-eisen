@@ -1,19 +1,24 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T11:08:34Z",
-  "version": "0.4.0",
-  "now": "Systeme getrennt: Waffen, Aufheben, Werfen, Verletzungen, Menge und KI liegen als eigene Addons (addons/se_*) mit Einstieg, JSON-Werten, Tests und README; die Arena verdrahtet nur noch (PR auf claude/issue-1).",
+  "updated": "2026-12-04T22:58:40Z",
+  "version": "0.5.0",
+  "now": "Packen und Finisher: Wankende oder Schwerverletzte packen (F), im Griff hinrichten (Klinge Kopf ab, Wucht Schädel, Faust Genick), zuschlagen oder in andere schleudern; Gegner reißen sich je nach Leben los. Neues Addon se_grab (PR auf claude/systeme-trennen).",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "PR „Systeme trennen“ prüfen und nach PR #2 mergen",
-    "Selbst spielen: Bruch-/Schädel-Chancen und Wurfgefühl in addons/se_gore/gore.json bzw. se_throw/throw.json nachstellen",
+    "PRs der Reihe nach mergen: #2 (0.3/0.4) → #3 (Systeme trennen) → Packen und Finisher",
+    "Selbst spielen: Griff-Werte in addons/se_grab/grab.json nachstellen (Losreißen, Finisher-Schwelle)",
+    "Gegner packen auch den Spieler (Losreißen per Tastenhämmern)",
     "Spieltest mit 5 Leuten (docs/spieltest.md)",
-    "Echte Klänge (OGG) für Knochen, Schädel, Menge",
-    "Einstellungsmenü mit Schalter „Zerstückelung“ und Haltbarkeit an/aus"
+    "Echte Klänge (OGG) für Knochen, Schädel, Menge"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-04",
+      "summary": "0.5.0: Packen und Finisher (addons/se_grab + SeGrabFlow): drei Finisher je Waffenart, Schlag aus dem Griff, Gegner werfen, Losreißen; Selbstspieler nutzt es; Prüfbilder 13/14; 48 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-04",
       "summary": "Systeme getrennt: 7 Addons (se_shared, se_weapons, se_pickup, se_throw, se_gore, se_crowd, se_brain), Abläufe SeHitFlow/SeEnemyDirector, Bild SeArenaView, Abhängigkeits-Test; arena.gd 936 → 515 Zeilen; 39 Tests, Verhalten gleich.",

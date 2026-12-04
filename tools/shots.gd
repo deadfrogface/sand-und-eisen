@@ -98,3 +98,38 @@ func _staged() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OUT + "12_menge.png")
 	print("STAGED: crowdThrows=%d Gunst=%.0f" % [int(b.stats.get("crowdThrows", 0)), b.crowd.favor])
+	b.queue_free()
+	await get_tree().process_frame
+	await _grab()
+
+
+## Gestellt: Griff und Finisher.
+func _grab() -> void:
+	var g := SeArena.new()
+	g.seed_value = 11
+	add_child(g)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	var p := g.player
+	p.position = Vector3.ZERO
+	p.facing = Vector3(0, 0, 1)
+	var es := g.alive_enemies()
+	es[0].position = Vector3(0, 0, 1.0)
+	es[0].hp = es[0].max_hp * 0.3
+	for i in es.size():
+		if i > 0:
+			es[i].position = Vector3(6.0 * i - 9.0, 0, -8)
+		es[i].stagger(6.0)
+	g.grab()
+	var c := Camera3D.new()
+	c.fov = 45.0
+	add_child(c)
+	c.look_at_from_position(Vector3(3.2, 1.6, 1.4), Vector3(0, 0.9, 0.6))
+	c.make_current()
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "13_griff.png")
+	var kind := g.grabs.finish(p)
+	await get_tree().create_timer(0.5, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "14_finisher.png")
+	print("GRAB: %s, Waffe %s, Gegner tot=%s" % [kind, p.weapon.id, not es[0].alive()])

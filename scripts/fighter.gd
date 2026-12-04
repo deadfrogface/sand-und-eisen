@@ -1,7 +1,7 @@
 class_name SeFighter
 extends Node3D
 ## Ein Kämpfer (Spieler oder Gegner) als Greybox: Körper, Kopf, Waffe rechts, Schild links.
-## Zustände: idle, windup, active, recover, block, dodge, stagger, dead. Bewegung ohne Physik-Engine (flacher Boden,
+## Zustände: idle, windup, active, recover, block, dodge, stagger, grab (hält jemanden), held (wird gehalten), dead. Bewegung ohne Physik-Engine (flacher Boden,
 ## Arena hält alle im Kreis) – dadurch deterministisch und headless testbar. Die Arena ruft step(delta) auf.
 
 const IDLE := "idle"
@@ -11,6 +11,8 @@ const RECOVER := "recover"
 const BLOCK := "block"
 const DODGE := "dodge"
 const STAGGER := "stagger"
+const GRAB := "grab"
+const HELD := "held"
 const DEAD := "dead"
 
 var team := "enemy"
@@ -161,6 +163,36 @@ func take_hit(res: Dictionary, from: Vector3) -> bool:
 func stagger(t: float) -> void:
 	if alive() and t > 0.0:
 		_enter(STAGGER, t)
+
+
+## Packen (Regel und Ablauf: addons/se_grab, scripts/flow/grab_flow.gd): beide hängen fest, bis der Ablauf löst.
+func hold(t: float) -> void:
+	set_block(false)
+	attack_kind = ""
+	_enter(GRAB, t)
+
+
+func be_held(t: float) -> void:
+	attack_kind = ""
+	move_dir = Vector3.ZERO
+	_enter(HELD, t)
+
+
+## Griff löst sich: Halter frei (oder kurz in der Bewegung), Gehaltener wankt kurz oder ist frei.
+func let_go(recover: float = 0.0) -> void:
+	if state == GRAB:
+		if recover > 0.0:
+			_enter(RECOVER, recover)
+		else:
+			_enter(IDLE, 0.0)
+
+
+func break_free(t: float) -> void:
+	if state == HELD:
+		if t > 0.0:
+			_enter(STAGGER, t)
+		else:
+			_enter(IDLE, 0.0)
 
 
 func block_front(from: Vector3) -> bool:
@@ -325,6 +357,8 @@ func step(delta: float) -> void:
 			v = move_dir * speed * 0.35
 		DODGE:
 			v = dodge_dir * float(SeConfig.rules()["dodge"]["speed"])
+		GRAB:
+			v = move_dir * speed * float(SeGrab.cfg()["holderSlow"])
 	position += (v + knock) * delta
 	knock = knock.move_toward(Vector3.ZERO, 14.0 * delta)
 	_t += delta
@@ -333,7 +367,7 @@ func step(delta: float) -> void:
 
 
 func _turn(delta: float, v: Vector3) -> void:
-	if state == DEAD or state == STAGGER or state == ACTIVE:
+	if state == DEAD or state == STAGGER or state == ACTIVE or state == HELD:
 		return
 	var want := face_target
 	if want == Vector3.ZERO and v.length() > 0.1 and state != DODGE:
@@ -357,7 +391,7 @@ func _next() -> void:
 			_enter(ACTIVE, SeCombat.timings(weapon, attack_kind)[1])
 		ACTIVE:
 			_enter(RECOVER, SeCombat.timings(weapon, attack_kind)[2])
-		RECOVER, STAGGER, DODGE:
+		RECOVER, STAGGER, DODGE, GRAB, HELD:
 			attack_kind = ""
 			_enter(IDLE, 0.0)
 		_:
