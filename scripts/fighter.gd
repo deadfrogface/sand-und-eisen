@@ -33,17 +33,18 @@ var iframes := 0.0
 var block_age := 0.0
 var flash := 0.0
 var color := Color("8e2a22")
+var visual := true
 
-var _body: MeshInstance3D
-var _head: MeshInstance3D
-var _hand: Node3D
-var _weapon_mesh: MeshInstance3D
-var _shield_mesh: MeshInstance3D
-var _mat: StandardMaterial3D
-var _weapon_base := Color.WHITE
+var look := "secutor"
+var skin := SeLook.SKIN
+var body: SeBody
+var _t := 0.0
+var _dead_t := 0.0
 
 
-func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_shield: bool, p_color: Color) -> void:
+func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_shield: bool, p_color: Color, p_look: String = "secutor", p_skin: Color = SeLook.SKIN) -> void:
+	look = p_look
+	skin = p_skin
 	team = p_team
 	hp = p_hp
 	max_hp = p_hp
@@ -51,7 +52,8 @@ func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_
 	weapon = SeWeapon.new(weapon_id)
 	shield = SeWeapon.new("shield") if with_shield else null
 	color = p_color
-	_build()
+	if visual:
+		_build()
 
 
 func alive() -> bool:
@@ -200,8 +202,9 @@ func step(delta: float) -> void:
 			v = dodge_dir * float(SeConfig.rules()["dodge"]["speed"])
 	position += (v + knock) * delta
 	knock = knock.move_toward(Vector3.ZERO, 14.0 * delta)
+	_t += delta
 	_turn(delta, v)
-	_animate()
+	_animate(delta, v)
 
 
 func _turn(delta: float, v: Vector3) -> void:
@@ -242,122 +245,42 @@ func _die() -> void:
 	move_dir = Vector3.ZERO
 
 
-# --- Aussehen (Greybox) ------------------------------------------------------------------
+# --- Aussehen ------------------------------------------------------------------------------
 
 func _build() -> void:
 	for c in get_children():
 		c.queue_free()
-	_mat = StandardMaterial3D.new()
-	_mat.albedo_color = color
-	_mat.roughness = 0.8
-	_body = MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.38
-	cap.height = 1.5
-	_body.mesh = cap
-	_body.position.y = 0.75
-	_body.material_override = _mat
-	add_child(_body)
-	_head = MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.22
-	sph.height = 0.44
-	_head.mesh = sph
-	_head.position = Vector3(0, 1.7, 0)
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("c98f63")
-	_head.material_override = skin
-	add_child(_head)
-	var helm := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.18
-	hm.bottom_radius = 0.25
-	hm.height = 0.22
-	helm.mesh = hm
-	helm.position = Vector3(0, 1.84, 0)
-	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color("b07a3a")
-	bronze.metallic = 0.7
-	bronze.roughness = 0.4
-	helm.material_override = bronze
-	add_child(helm)
-	_hand = Node3D.new()
-	_hand.position = Vector3(0.45, 1.1, 0)
-	add_child(_hand)
-	_weapon_mesh = MeshInstance3D.new()
-	_hand.add_child(_weapon_mesh)
-	_shield_mesh = MeshInstance3D.new()
-	var sm := CylinderMesh.new()
-	sm.top_radius = 0.42
-	sm.bottom_radius = 0.42
-	sm.height = 0.07
-	_shield_mesh.mesh = sm
-	_shield_mesh.rotation_degrees = Vector3(90, 0, 0)
-	_shield_mesh.position = Vector3(-0.5, 1.05, -0.15)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("7a4b26")
-	_shield_mesh.material_override = wood
-	add_child(_shield_mesh)
+	body = SeBody.new()
+	add_child(body)
+	body.build(look, color, skin)
 	_refresh_gear()
 
 
 func _refresh_gear() -> void:
-	if _weapon_mesh == null:
+	if body == null:
 		return
-	_shield_mesh.visible = shield != null
-	var m := StandardMaterial3D.new()
-	match weapon.id:
-		"sword":
-			var b := BoxMesh.new()
-			b.size = Vector3(0.08, 0.06, 1.1)
-			_weapon_mesh.mesh = b
-			_weapon_mesh.position = Vector3(0, 0, -0.55)
-			m.albedo_color = Color("c9c2b0")
-			m.metallic = 0.8
-			m.roughness = 0.3
-		"club":
-			var cy := CylinderMesh.new()
-			cy.top_radius = 0.06
-			cy.bottom_radius = 0.14
-			cy.height = 1.0
-			_weapon_mesh.mesh = cy
-			_weapon_mesh.rotation_degrees = Vector3(90, 0, 0)
-			_weapon_mesh.position = Vector3(0, 0, -0.5)
-			m.albedo_color = Color("5e3b1e")
-		_:
-			_weapon_mesh.mesh = null
-	_weapon_base = m.albedo_color
-	_weapon_mesh.material_override = m
+	body.set_weapon(weapon.id)
+	body.set_shield(shield != null)
 
 
-## Abnutzung sichtbar machen, Schwung andeuten, Treffer aufblitzen, Tod umfallen.
-func _animate() -> void:
-	if _mat == null:
+## Pose aus dem Zustand, Aufblitzen bei Treffer, Abnutzung der Waffe, Fallen beim Tod.
+func _animate(delta: float, v: Vector3) -> void:
+	if body == null:
 		return
-	_mat.emission_enabled = flash > 0.0
-	_mat.emission = Color(1, 0.85, 0.6)
-	_mat.emission_energy_multiplier = 2.0
-	if _weapon_mesh.material_override is StandardMaterial3D:
-		var wm := _weapon_mesh.material_override as StandardMaterial3D
-		wm.albedo_color = _weapon_base.lerp(Color("3a2a1c"), 0.0 if weapon.ratio() > 0.5 else (0.5 - weapon.ratio()) * 1.4)
-	var swing := 0.0
 	var total := 1.0
 	match state:
-		WINDUP:
-			total = SeCombat.timings(weapon, attack_kind)[0]
-			swing = -70.0 * (1.0 - state_t / maxf(total, 0.01))
-		ACTIVE:
-			swing = 80.0
-		RECOVER:
-			total = SeCombat.timings(weapon, attack_kind)[2]
-			swing = 80.0 * state_t / maxf(total, 0.01)
-	_hand.rotation_degrees = Vector3(0, swing if attack_kind != SeCombat.BASH else 0.0, 0)
-	if shield != null:
-		_shield_mesh.position = Vector3(-0.25 if state == BLOCK else -0.5, 1.1, -0.45 if state == BLOCK else -0.15)
-		_shield_mesh.rotation_degrees = Vector3(90, 0 if state == BLOCK else 70, 0)
+		WINDUP, ACTIVE, RECOVER:
+			total = SeCombat.timings(weapon, attack_kind)[[WINDUP, ACTIVE, RECOVER].find(state)]
+		STAGGER, DODGE:
+			total = 0.4
+	var k := 1.0 - clampf(state_t / maxf(total, 0.01), 0.0, 1.0)
+	var local := global_transform.basis.inverse() * v if is_inside_tree() else v
+	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x, "t": _t})
+	body.set_flash(clampf(flash / 0.12, 0.0, 1.0))
+	body.set_wear(1.0 - weapon.ratio())
 	if state == DEAD:
-		rotation_degrees.x = move_toward(rotation_degrees.x, -85.0, 6.0)
-	elif state == STAGGER:
-		rotation_degrees.x = 12.0
+		_dead_t += delta
+		rotation_degrees.x = lerpf(rotation_degrees.x, 82.0, clampf(delta * 5.0, 0.0, 1.0))
+		position.y = lerpf(position.y, -0.05, clampf(delta * 3.0, 0.0, 1.0))
 	else:
 		rotation_degrees.x = 0.0

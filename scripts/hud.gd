@@ -35,6 +35,7 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = _theme()
 	add_child(root)
 	var tl := VBoxContainer.new()
 	tl.position = Vector2(24, 20)
@@ -72,7 +73,9 @@ func _ready() -> void:
 	_msg.custom_minimum_size = Vector2(800, 60)
 	_msg.position = Vector2(-400, -200)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg.add_theme_font_size_override("font_size", 30)
+	_msg.add_theme_font_size_override("font_size", 34)
+	_msg.add_theme_color_override("font_color", Color("f0c766"))
+	_msg.add_theme_constant_override("outline_size", 8)
 	root.add_child(_msg)
 	_prompt = _label("")
 	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -93,7 +96,10 @@ func _ready() -> void:
 	var ev := VBoxContainer.new()
 	_end.add_child(ev)
 	_end_title = _label("")
-	_end_title.add_theme_font_size_override("font_size", 44)
+	_end_title.add_theme_font_size_override("font_size", 56)
+	_end_title.add_theme_color_override("font_color", Color("e2b45a"))
+	_end_title.add_theme_constant_override("outline_size", 8)
+	_end.add_theme_stylebox_override("panel", _plate(Color(0.09, 0.05, 0.04, 0.9), 3, 26.0))
 	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ev.add_child(_end_title)
 	_end_text = _label("")
@@ -109,14 +115,62 @@ func _label(t: String) -> Label:
 	return l
 
 
+## Balken als schräger Pinselstrich mit Bronzerahmen und Tuscheschatten.
 func _bar(c: Color) -> ProgressBar:
 	var b := ProgressBar.new()
-	b.custom_minimum_size = Vector2(0, 16)
+	b.custom_minimum_size = Vector2(0, 18)
 	b.show_percentage = false
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = c
+	fill.skew = Vector2(0.35, 0)
+	fill.border_width_top = 3
+	fill.border_color = c.lightened(0.25)
+	fill.border_blend = true
 	b.add_theme_stylebox_override("fill", fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.09, 0.05, 0.04, 0.82)
+	bg.skew = Vector2(0.35, 0)
+	bg.set_border_width_all(2)
+	bg.border_color = SeLook.BRONZE
+	bg.shadow_color = Color(0.05, 0.02, 0.01, 0.6)
+	bg.shadow_size = 3
+	bg.shadow_offset = Vector2(2, 3)
+	bg.expand_margin_left = 2
+	bg.expand_margin_right = 2
+	bg.expand_margin_top = 2
+	bg.expand_margin_bottom = 2
+	b.add_theme_stylebox_override("background", bg)
 	return b
+
+
+## Tafel: dunkle Tusche, doppelter Bronzerand (innen dunkler), leicht abgerundet.
+func _plate(c: Color, border: int, margin: float) -> StyleBoxFlat:
+	var p := StyleBoxFlat.new()
+	p.bg_color = c
+	p.set_border_width_all(border)
+	p.border_color = SeLook.BRONZE
+	p.set_corner_radius_all(3)
+	p.shadow_color = Color(0.05, 0.02, 0.01, 0.55)
+	p.shadow_size = 10
+	p.content_margin_left = margin
+	p.content_margin_right = margin
+	p.content_margin_top = margin * 0.7
+	p.content_margin_bottom = margin * 0.7
+	return p
+
+
+## Schrift mit Serifen (in Windows vorhanden, sonst Ersatz), Rest wie ui/theme.tres.
+func _theme() -> Theme:
+	var th := (load("res://ui/theme.tres") as Theme).duplicate() as Theme
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+	f.font_weight = 600
+	th.default_font = f
+	th.default_font_size = 22
+	th.set_color("font_color", "Label", Color("f1e4c6"))
+	th.set_constant("outline_size", "Label", 6)
+	th.set_stylebox("panel", "PanelContainer", _plate(Color(0.09, 0.05, 0.04, 0.84), 2, 18.0))
+	return th
 
 
 func _process(_delta: float) -> void:

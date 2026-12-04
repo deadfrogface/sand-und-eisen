@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "at": "2026-12-04T00:45:16.456Z",
+  "at": "2026-12-04T01:29:06.058Z",
   "engine": "Godot 4.7",
   "score": 93,
   "auto": [
@@ -20,13 +20,13 @@
       "id": "typed",
       "label": "GDScript streng typisiert",
       "state": "ok",
-      "detail": "100 % der Funktionen mit Rückgabetyp, 100 % der Variablen mit Typ"
+      "detail": "99 % der Funktionen mit Rückgabetyp, 100 % der Variablen mit Typ"
     },
     {
       "id": "tests",
       "label": "Kernlogik mit automatischen Tests (in CI, Testanzahl > 0)",
       "state": "ok",
-      "detail": "4 Testdateien, laufen in CI – Anzahl im Log prüfen"
+      "detail": "5 Testdateien, laufen in CI – Anzahl im Log prüfen"
     },
     {
       "id": "git",

@@ -1,0 +1,83 @@
+class_name SeGear
+extends RefCounted
+## Waffen, Schilde und Helme aus dem Mesh-Baukasten. Waffen: Griff im Ursprung, Klinge entlang −Y.
+## Schild: Scheibe um +Y (Halter dreht sie nach vorn). Helme sitzen auf dem Kopf-Gelenk.
+
+
+static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leather: ShaderMaterial) -> Node3D:
+	var n := Node3D.new()
+	match id:
+		"sword":
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.16), Vector2(0.035, 0.15), Vector2(0.04, 0.12), Vector2(0.0, 0.1)]), 12), metal, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.1), Vector2(0.022, 0.1), Vector2(0.026, 0.0), Vector2(0.022, -0.07), Vector2(0.0, -0.07)]), 10), leather, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, -0.06), Vector2(0.06, -0.065), Vector2(0.075, -0.09), Vector2(0.05, -0.11), Vector2(0.0, -0.11)]), 14, 1.3, 0.6), metal, n)
+			# Gladius: blattförmig, Rautenquerschnitt (4 Segmente, flach gedrückt)
+			var blade := SeMesh.lathe(SeMesh.p([Vector2(0.04, -0.11), Vector2(0.045, -0.3), Vector2(0.052, -0.5), Vector2(0.045, -0.62), Vector2(0.0, -0.74)]), 4, 1.0, 0.22)
+			SeMesh.inst(blade, metal, n, Vector3.ZERO, Vector3(0, 45, 0))
+		"club":
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.14), Vector2(0.05, 0.13), Vector2(0.045, 0.0), Vector2(0.055, -0.25), Vector2(0.085, -0.5),
+				Vector2(0.075, -0.6), Vector2(0.11, -0.75), Vector2(0.1, -0.9), Vector2(0.06, -0.97), Vector2(0.0, -0.99)]), 12, 1.0, 0.9), wood, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.052, 0.1), Vector2(0.056, 0.05), Vector2(0.056, -0.05), Vector2(0.052, -0.1)]), 12), leather, n)
+			var stud := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.05), Vector2(0.03, 0.0), Vector2(0.025, -0.02), Vector2(0.0, -0.02)]), 8)
+			for i in 7:
+				var a := TAU * i / 7.0
+				var y := -0.62 - 0.05 * (i % 3)
+				var s := SeMesh.inst(stud, metal, n, Vector3(sin(a) * 0.1, y - 0.1, cos(a) * 0.1))
+				s.look_at_from_position(s.position, s.position + Vector3(sin(a), 0, cos(a)), Vector3.UP)
+				s.rotate_object_local(Vector3.RIGHT, -PI / 2.0)
+	return n
+
+
+static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMaterial) -> Node3D:
+	var n := Node3D.new()
+	# Parmula: leicht gewölbt, Bronzerand, Buckel in der Mitte, bemalter Ring
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.06), Vector2(0.2, 0.05), Vector2(0.38, 0.02), Vector2(0.42, 0.0), Vector2(0.4, -0.02), Vector2(0.0, -0.02)]), 32), wood, n)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.36, 0.035), Vector2(0.43, 0.012), Vector2(0.44, -0.01), Vector2(0.41, -0.025), Vector2(0.39, 0.0)]), 32), metal, n)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.26, 0.047), Vector2(0.3, 0.04), Vector2(0.3, 0.036), Vector2(0.26, 0.043)]), 32, 1.0, 1.0, 1.0, false), paint, n)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.16), Vector2(0.06, 0.14), Vector2(0.1, 0.09), Vector2(0.12, 0.06), Vector2(0.0, 0.05)]), 16), metal, n)
+	return n
+
+
+## Helmarten: galea (Spieler, Federbusch), secutor (glattes Ei), murmillo (breite Krempe, Fischkamm), thraex (Greifenkamm).
+static func helmet(kind: String, metal: ShaderMaterial, crest: ShaderMaterial, ink: ShaderMaterial) -> Node3D:
+	var n := Node3D.new()
+	match kind:
+		"galea":
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.26), Vector2(0.1, 0.24), Vector2(0.17, 0.17), Vector2(0.2, 0.06), Vector2(0.2, -0.04), Vector2(0.24, -0.06), Vector2(0.24, -0.08), Vector2(0.19, -0.08)]), 24, 1.0, 1.1), metal, n)
+			for side: float in [-1.0, 1.0]:
+				SeMesh.inst(SeMesh.tube([Vector3(side * 0.19, -0.02, -0.05), Vector3(side * 0.17, -0.13, -0.1), Vector3(side * 0.12, -0.2, -0.12)] as Array[Vector3],
+					[0.06, 0.07, 0.04] as Array[float], 10, 0.35, Vector3.FORWARD), metal, n)
+			SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.05, 0.02), 0.22, -40.0, 200.0, 14), [0.02, 0.04, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.045, 0.04, 0.03, 0.01] as Array[float], 8, 0.6), metal, n)
+			SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.1, 0.05), 0.27, -30.0, 215.0, 16), [0.03, 0.06, 0.08, 0.09, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.09, 0.09, 0.08, 0.07, 0.05, 0.02] as Array[float], 10, 0.38), crest, n)
+			_eyes(n, ink, 0.17)
+		"secutor":
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.25), Vector2(0.12, 0.22), Vector2(0.2, 0.12), Vector2(0.215, -0.02), Vector2(0.19, -0.14), Vector2(0.14, -0.2), Vector2(0.0, -0.21)]), 24, 1.0, 1.15, 1.15), metal, n)
+			SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.04, 0.0), 0.25, -20.0, 190.0, 12), [0.01, 0.04, 0.055, 0.06, 0.06, 0.06, 0.06, 0.06, 0.055, 0.05, 0.04, 0.025, 0.01] as Array[float], 8, 0.25), crest, n)
+			for side: float in [-1.0, 1.0]:
+				SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.01), Vector2(0.025, 0.0), Vector2(0.0, -0.01)]), 10), ink, n, Vector3(side * 0.07, 0.02, -0.23), Vector3(90, 0, 0))
+		"murmillo", "thraex":
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.25), Vector2(0.11, 0.23), Vector2(0.18, 0.15), Vector2(0.2, 0.0), Vector2(0.2, -0.06), Vector2(0.33, -0.08), Vector2(0.34, -0.1), Vector2(0.19, -0.1)]), 28, 1.0, 1.05), metal, n)
+			# Gesichtsgitter
+			for i in 5:
+				var x := -0.1 + i * 0.05
+				SeMesh.inst(SeMesh.tube([Vector3(x, 0.08, -0.2), Vector3(x, -0.08, -0.22), Vector3(x * 0.8, -0.22, -0.17)] as Array[Vector3], [0.008, 0.008, 0.008] as Array[float], 6), metal, n)
+			SeMesh.inst(SeMesh.tube([Vector3(-0.12, 0.0, -0.215), Vector3(0, 0.0, -0.235), Vector3(0.12, 0.0, -0.215)] as Array[Vector3], [0.009, 0.009, 0.009] as Array[float], 6), metal, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.1), Vector2(0.13, 0.08), Vector2(0.14, -0.1), Vector2(0.1, -0.2), Vector2(0.0, -0.2)]), 16, 1.0, 0.6, 1.0), ink, n, Vector3(0, -0.02, -0.05))
+			if kind == "murmillo":
+				SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.08, 0.06), 0.3, -10.0, 200.0, 14), [0.01, 0.06, 0.1, 0.12, 0.13, 0.13, 0.13, 0.12, 0.11, 0.1, 0.08, 0.06, 0.05, 0.03, 0.01] as Array[float], 8, 0.15), metal, n)
+				SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.2, 0.06), 0.3, 40.0, 170.0, 8), [0.02, 0.05, 0.06, 0.06, 0.06, 0.06, 0.05, 0.04, 0.02] as Array[float], 8, 0.5), crest, n)
+			else:
+				var pts: Array[Vector3] = []
+				var rad: Array[float] = []
+				for i in 13:
+					var k := float(i) / 12.0
+					pts.append(Vector3(0, 0.22 + sin(k * PI * 1.1) * 0.22, 0.2 - k * 0.42 - pow(k, 3.0) * 0.1))
+					rad.append(0.02 + sin(k * PI) * 0.05)
+				SeMesh.inst(SeMesh.tube(pts, rad, 8, 0.45), metal, n)
+				SeMesh.inst(SeMesh.tube(SeMesh.arc(Vector3(0, 0.05, 0.25), 0.12, 90.0, 260.0, 6), [0.03, 0.06, 0.07, 0.07, 0.06, 0.04, 0.02] as Array[float], 8, 0.5), crest, n)
+	return n
+
+
+static func _eyes(n: Node3D, ink: ShaderMaterial, depth: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.012), Vector2(0.03, 0.0), Vector2(0.0, -0.012)]), 10, 1.2, 1.0), ink, n, Vector3(side * 0.075, 0.0, -depth - 0.03), Vector3(90, 0, 0))

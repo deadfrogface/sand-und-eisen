@@ -29,6 +29,8 @@ var message_t := 0.0
 var cam: SeCameraRig
 var hud: SeHud
 var world: SeWorld
+var fx: SeFx
+var _seen_state: Dictionary = {}
 var _marker: MeshInstance3D
 var _idle_t := 0.0
 var _ended := false
@@ -49,6 +51,8 @@ func start(p_visual: bool) -> void:
 		world = SeWorld.new()
 		add_child(world)
 		world.build()
+		fx = SeFx.new()
+		add_child(fx)
 	_spawn()
 	if visual:
 		cam = SeCameraRig.new()
@@ -58,17 +62,10 @@ func start(p_visual: bool) -> void:
 		hud = SeHud.new()
 		hud.arena = self
 		add_child(hud)
+		# Ziel-Marke: kleine Bronzespitze mit Tuschekontur
 		_marker = MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.3, 0.3, 0.1)
-		_marker.mesh = pm
-		_marker.rotation_degrees.z = 180.0
-		var mm := StandardMaterial3D.new()
-		mm.albedo_color = Color("e8b04a")
-		mm.emission_enabled = true
-		mm.emission = Color("e8b04a")
-		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_marker.material_override = mm
+		_marker.mesh = SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.1, 0.22), Vector2(0.12, 0.26), Vector2(0.0, 0.3)]), 4)
+		_marker.material_override = SeLook.mat(Color("e8b04a"), 0.8, 2.0, true, 1.0)
 		add_child(_marker)
 		if not autoplay:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -81,16 +78,20 @@ func _spawn() -> void:
 	player = SeFighter.new()
 	player.name = "Spieler"
 	add_child(player)
-	player.setup("player", float(pr["hp"]), float(pr["speed"]), String(pr["weapon"]), bool(pr["shield"]), Color("a8743a"))
+	player.visual = visual
+	player.setup("player", float(pr["hp"]), float(pr["speed"]), String(pr["weapon"]), bool(pr["shield"]), SeLook.BLOOD_RED, "galea", SeLook.SKIN)
 	player.position = Vector3(0, 0, 6)
 	var er: Dictionary = r["enemy"]
 	var ws: Array = er["weapons"]
-	var colors: Array[Color] = [Color("6e2a22"), Color("4f4236"), Color("7a2f2a"), Color("5a3324")]
+	var colors: Array[Color] = [Color("b8862e"), Color("4f5a2e"), Color("3a3632"), Color("8a5a2a")]
+	var looks: Array[String] = ["murmillo", "secutor", "thraex"]
+	var skins: Array[Color] = [SeLook.SKIN_DARK, Color("a87650"), Color("d9a47a")]
 	for i in int(er["count"]):
 		var e := SeFighter.new()
 		e.name = "Gegner%d" % (i + 1)
 		add_child(e)
-		e.setup("enemy", float(er["hp"]), float(er["speed"]), String(ws[i % ws.size()]), rng.randf() < float(er["shieldChance"]), colors[i % colors.size()])
+		e.visual = visual
+		e.setup("enemy", float(er["hp"]), float(er["speed"]), String(ws[i % ws.size()]), rng.randf() < float(er["shieldChance"]), colors[i % colors.size()], looks[i % looks.size()], skins[i % skins.size()])
 		var a := lerpf(-0.6, 0.6, float(i) / maxf(1.0, float(er["count"]) - 1.0))
 		e.position = Vector3(sin(a) * 6.0, 0, -cos(a) * 6.0)
 		e.facing = (player.position - e.position).normalized()
@@ -125,6 +126,16 @@ func _process(delta: float) -> void:
 	message_t = maxf(0.0, message_t - delta)
 	if world != null:
 		world.animate(crowd.mood(), time)
+	if fx != null:
+		fx.update_trails(delta, fighters())
+		for f in fighters():
+			var before: String = _seen_state.get(f, "")
+			if f.state != before:
+				if f.state == SeFighter.DODGE:
+					fx.dust(f.position, 0.3)
+				elif f.state == SeFighter.DEAD:
+					fx.dust(f.position, 1.0)
+				_seen_state[f] = f.state
 	_marker.visible = lock != null and lock.alive()
 	if _marker.visible:
 		_marker.position = lock.position + Vector3(0, 2.4 + sin(time * 5.0) * 0.08, 0)
@@ -356,6 +367,8 @@ func _hit(a: SeFighter, t: SeFighter) -> void:
 		a.stagger(float(res["attacker_stagger"]))
 	var broke_a := a.drop_broken()
 	var broke_t := t.drop_broken()
+	if fx != null:
+		_hit_fx(a, t, res, broke_a, broke_t)
 	var feel: Dictionary = SeConfig.rules()["feel"]
 	_hitstop(float(feel["hitstopHeavy"]) if heavy or died else float(feel["hitstop"]))
 	if a == player or t == player:
@@ -392,6 +405,24 @@ func _hit(a: SeFighter, t: SeFighter) -> void:
 		t.shield = null
 	elif died:
 		_log("death", "%s" % a.name)
+
+
+## Sichtbare Folgen eines Treffers (Spritzer, Funken, Splitter).
+func _hit_fx(a: SeFighter, t: SeFighter, res: Dictionary, broke_a: Array[String], broke_t: Array[String]) -> void:
+	var dir := t.position - a.position
+	dir.y = 0.0
+	dir = dir.normalized() + Vector3(0, 0.35, 0)
+	var at := t.position + Vector3(0, 1.15, 0) - dir * 0.25
+	if res["parried"] or res["blocked"]:
+		if a.weapon.id == "club" and res["defender_item"] == "shield":
+			fx.splinters(at, -dir)
+		else:
+			fx.sparks(at, -dir + Vector3(0, 0.5, 0), bool(res["parried"]))
+	if float(res["damage"]) > 0.0:
+		fx.blood(at, dir, float(res["damage"]) / 30.0)
+	for pair: Array in [[a, broke_a], [t, broke_t]]:
+		for id: String in pair[1]:
+			fx.shatter((pair[0] as SeFighter).position + Vector3(0, 1.1, 0), id == "sword")
 
 
 func _crowd(kind: String) -> void:
@@ -564,34 +595,20 @@ func _log(event: String, detail: String) -> void:
 
 
 func _pickup_node(id: String) -> Node3D:
+	## Liegende Waffe im Stil der Figuren, mit goldenem Schimmerring darunter.
 	var n := Node3D.new()
-	var m := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	match id:
-		"sword":
-			var b := BoxMesh.new()
-			b.size = Vector3(1.1, 0.06, 0.1)
-			m.mesh = b
-			mat.albedo_color = Color("c9c2b0")
-			mat.metallic = 0.8
-		"club":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.06
-			c.bottom_radius = 0.14
-			c.height = 1.0
-			m.mesh = c
-			m.rotation_degrees.z = 90.0
-			mat.albedo_color = Color("5e3b1e")
-		_:
-			var s := CylinderMesh.new()
-			s.top_radius = 0.42
-			s.bottom_radius = 0.42
-			s.height = 0.07
-			m.mesh = s
-			mat.albedo_color = Color("7a4b26")
-	mat.emission_enabled = true
-	mat.emission = Color("e8b04a")
-	mat.emission_energy_multiplier = 0.25
-	m.material_override = mat
-	n.add_child(m)
+	var metal := SeLook.mat(SeLook.IRON, 0.9)
+	var wood := SeLook.mat(SeLook.WOOD, 0.0)
+	var leather := SeLook.mat(SeLook.LEATHER, 0.0)
+	var g: Node3D
+	if id == "shield":
+		g = SeGear.shield(wood, SeLook.mat(SeLook.BRONZE, 0.85), SeLook.mat(SeLook.BLOOD_RED, 0.0))
+		g.position.y = 0.04
+	else:
+		g = SeGear.weapon(id, metal, wood, leather)
+		g.rotation_degrees = Vector3(0, 30, 90)
+		g.position = Vector3(-0.4, 0.09, 0)
+	n.add_child(g)
+	var ring := SeMesh.ring(SeMesh.p([Vector2(0.55, 0.012), Vector2(0.7, 0.012)]), 32)
+	SeMesh.inst(ring, SeLook.mat(Color("e8b04a"), 0.0, 0.0, true, 1.5), n)
 	return n
