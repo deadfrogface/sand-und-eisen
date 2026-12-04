@@ -22,6 +22,10 @@ var _weapon_node: Node3D
 var _weapon_id := ""
 var _shield_node: Node3D
 var missing: Array[String] = []
+var broken: Array[String] = []
+var _helm: Node3D
+var _grip_r: Node3D
+var _grip_l: Node3D
 var _stump_mat: ShaderMaterial
 var _bone_mat: ShaderMaterial
 
@@ -60,6 +64,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var head := _joint("head", neck, Vector3(0, 0.15, 0))
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.2), Vector2(0.12, 0.17), Vector2(0.155, 0.08), Vector2(0.15, -0.02), Vector2(0.11, -0.1), Vector2(0.0, -0.12)]), 16, 0.95, 1.05, 1.08), m_skin, head)
 	var helm := SeGear.helmet(kind, m_metal, m_crest, m_ink)
+	_helm = helm
 	head.add_child(helm)
 	helm.position = Vector3(0, 0.03, 0)
 	for side: String in ["R", "L"]:
@@ -100,6 +105,8 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	grip.rotation_degrees = Vector3(90, 0, 0)
 	var grip_l := _joint("gripL", j["handL"], Vector3(0, -0.06, -0.02))
 	grip_l.rotation_degrees = Vector3(90, 0, 0)
+	_grip_r = grip
+	_grip_l = grip_l
 	_stump_mat = _m(Color("5a0f0b"), 0.0, 1.6)
 	_bone_mat = _m(Color("e8dcc0"), 0.0, 1.2)
 
@@ -120,6 +127,7 @@ func _joint(n: String, parent: Node3D, pos: Vector3) -> Node3D:
 
 
 func set_weapon(id: String) -> void:
+	_update_grip()
 	if id == _weapon_id:
 		return
 	if missing.has("armR") and missing.has("armL"):
@@ -270,8 +278,23 @@ func animate(delta: float, c: Dictionary) -> void:
 			p["kneeL"] = Vector3(-25, 0, 0)
 			shield_pos = Vector3(-0.6, -0.2, 0.0)
 			shield_rot = Vector3(0, 90, 30)
-	# Ohne rechten Arm schlägt der linke (gespiegelt); ohne Bein kniet er auf dem Stumpf.
-	if missing.has("armR") and _weapon_id != "fists":
+	# Wurf und Anfeuern
+	if st == "recover" and kind_a == "throw":
+		p["shoulderR"] = Vector3(150, 0, 12).lerp(Vector3(55, 0, -5), clampf(k * 2.0, 0.0, 1.0))
+		p["elbowR"] = Vector3(10, 0, 0)
+		p["chest"] = Vector3(22, 25, 0)
+		p["spine"] = Vector3(12, 10, 0)
+	elif st == "recover" and kind_a == "appeal":
+		p["shoulderR"] = Vector3(165, 0, 35)
+		p["shoulderL"] = Vector3(165, 0, -35)
+		p["elbowR"] = Vector3(25, 0, 0)
+		p["elbowL"] = Vector3(25, 0, 0)
+		p["chest"] = Vector3(-14, 0, 0)
+		p["head"] = Vector3(-20, 0, 0)
+		shield_pos = Vector3(-0.45, 0.35, -0.1)
+		shield_rot = Vector3(-60, 60, 0)
+	# Ohne (brauchbaren) rechten Arm schlägt der linke (gespiegelt); ohne Bein kniet er auf dem Stumpf.
+	if not _right_ok() and _left_ok() and _weapon_id != "fists":
 		for pair: Array in [["shoulderR", "shoulderL"], ["elbowR", "elbowL"], ["handR", "handL"]]:
 			var v: Vector3 = p[pair[0]]
 			p[pair[1]] = Vector3(v.x, -v.y, -v.z)
@@ -284,6 +307,17 @@ func animate(delta: float, c: Dictionary) -> void:
 				p["knee" + side] = Vector3(-115, 0, 0)
 				p["foot" + side] = Vector3(40, 0, 0)
 		p["spine"] = p["spine"] + Vector3(10, 0, 0)
+	# Gebrochene Glieder hängen schlaff bzw. knicken weg; gebrochenes Bein = Hinken
+	for side: String in ["R", "L"]:
+		var sx := 1.0 if side == "R" else -1.0
+		if broken.has("arm" + side) and not missing.has("arm" + side):
+			p["shoulder" + side] = Vector3(-4, 0, 10 * sx)
+			p["elbow" + side] = Vector3(-28, 0, -18 * sx)
+			p["hand" + side] = Vector3(-30, 0, 0)
+		if broken.has("leg" + side) and not missing.has("leg" + side) and st != "dead":
+			p["knee" + side] = Vector3(-8, 0, 28 * sx)
+			p["foot" + side] = Vector3(-20, 0, 25 * sx)
+			hip_y -= 0.05 + absf(sin(_walk)) * 0.06
 	# Schnell in Schlägen, weich sonst
 	var rate := 40.0 if st == "active" else (14.0 if st in ["windup", "dodge", "stagger"] else 9.0)
 	var w := clampf(rate * delta, 0.0, 1.0)
@@ -333,8 +367,7 @@ func detach(part: String) -> Node3D:
 		var n: Node3D = j[name]
 		if n == node or node.is_ancestor_of(n):
 			j[name] = Node3D.new()  # Platzhalter (nicht im Baum)
-	if part == "armR" and not missing.has("armL"):
-		j["grip"] = j["gripL"]
+	_update_grip()
 	if part == "armL":
 		_shield_node.visible = false
 	# Stumpf: dunkles Fleisch mit hellem Knochen
@@ -355,3 +388,43 @@ func detach(part: String) -> Node3D:
 	cap.rotation_degrees = stump.rotation_degrees + Vector3(180, 0, 0)
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(r, -0.03), Vector2(r * 1.05, 0.0), Vector2(r * 0.8, 0.02), Vector2(0.0, 0.025)]), 12), _stump_mat, cap)
 	return node
+
+
+func _right_ok() -> bool:
+	return not missing.has("armR") and not broken.has("armR")
+
+
+func _left_ok() -> bool:
+	return not missing.has("armL") and not broken.has("armL")
+
+
+## Waffe in die brauchbare Hand (rechts bevorzugt).
+func _update_grip() -> void:
+	var g := _grip_r if _right_ok() else _grip_l
+	if j["grip"] == g:
+		return
+	j["grip"] = g
+	if _weapon_node != null:
+		_weapon_node.get_parent().remove_child(_weapon_node)
+		g.add_child(_weapon_node)
+
+
+## Gebrochene Teile übernehmen (Pose), Kopf zertrümmert: eingedrückt, Helm weg.
+func set_broken(list: Array[String]) -> void:
+	for part in list:
+		if broken.has(part):
+			continue
+		broken.append(part)
+		if part == "head" and j["head"] is Node3D and (j["head"] as Node3D).is_inside_tree():
+			var h: Node3D = j["head"]
+			h.scale = Vector3(1.3, 0.5, 1.25)
+			h.position.y -= 0.06
+			break_helmet()
+			var cap := SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.12), Vector2(0.16, 0.08), Vector2(0.17, 0.0), Vector2(0.0, -0.02)]), 12), _stump_mat, h)
+			cap.position.y = 0.04
+	_update_grip()
+
+
+func break_helmet() -> void:
+	if _helm != null and _helm.visible:
+		_helm.visible = false

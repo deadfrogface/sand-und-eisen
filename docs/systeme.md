@@ -34,9 +34,39 @@ Anbindung (Arena, Kämpfer, Aussehen) neu schreiben. Eigene Umsetzung, kein Code
 | Abgetrennte Arme/Beine werden Pickups (Waffe `limb`) | `limbFly`, `weapons.json` → `limb` |
 | Abschaltbar (Altersfreigabe) | `enabled` |
 
-Ablauf im Spiel (`arena.gd` → `_hit` → `_sever`): Treffer auswerten → `SeGore.roll(...)` → `SeFighter.sever(teil)` (Regeln, Folgen)
+Ablauf im Spiel (`arena.gd` → `_hit` → `_sever`): Treffer auswerten → Körperteil (`SeGore.pick_part`, Kopf erst durch den Helm) → `SeGore.trauma(...)` → `SeFighter.sever(teil)` (Regeln, Folgen)
 → Aussehen `SeBody.detach(teil)` löst den echten Körperteil mit Rüstung ab, am Körper bleibt ein Stumpf → der Teil fliegt
 und bleibt als Waffe liegen → Effekte `SeFx.sever` (Spritzer, pulsierendes Nachbluten, Flecken) → Menge, Meldung, Protokoll.
 Verblutete Gegner zählen als besiegt (`_enemy_down`).
 
 **Hinweis Altersfreigabe:** Mit Zerstückelung ist USK/PEGI 18 zu erwarten. `gore.enabled = false` schaltet alles ab (Regeln wie Aussehen).
+
+
+## 5. Wucht: Brüche, Schädel, Helme (`se_gore.gd`, `config/rules.json` → `gore.blunt`, `helmet`)
+Jede Waffe hat ein Profil (`weapons.json` → `profile`): `blade` (Schwert) trennt ab, `blunt` (Keule, Schild, Glieder, Köpfe) bricht.
+| Regel | Wert |
+|---|---|
+| Arm/Bein brechen, Chance je Schlagart | `blunt.break.<light/heavy>`, tödlich `+lethalBonus` |
+| Rüstung zählt gegen Brüche nur zur Hälfte (Armschiene: Arm bleibt dran, bricht aber) | `blunt.armorAgainstBreak` |
+| Schädel einschlagen: nur schwer, nur ohne Helm, nur tödlich oder bei wenig Leben | `blunt.crush.heavy` |
+| Helm: Haltbarkeit je Rüstungsart, nimmt Kopftreffern Schaden weg, bis er zerbricht | `helmet.<art>`, `helmetReduce` |
+| Wucht nutzt Helme stärker ab (ein schwerer Keulenschlag sprengt einen Helm) | `bluntHelmetWear` |
+| Folgen: gebrochener Arm = Hand nutzlos (Gehaltenes fällt, hängt schlaff), Bein = Tempo × `brokenLegSpeed`, kein Ausweichen, Hinken; Brüche bluten nicht | `brokenLegSpeed` |
+| Menge | `gains.fracture`, `crush`, `helmetBreak` |
+
+Ablauf: `_hit` → bei Kopftreffer `SeFighter.helmet_absorb` (zerbricht er: `_helmet_broke`, Helm fällt vom Modell) → `SeGore.trauma`
+→ `_fracture` (`SeFighter.injure(teil, BREAK)`, `SeFx.bone`) oder `_crush` (Kopf flach, `SeFx.crush`, tot).
+Abgeschlagene Köpfe (Klinge) liegen als Gegenstand `head` im Sand: schwache Schlagwaffe, guter Wurf.
+
+## 6. Werfen (`arena.gd`: `throw_item`, `_throws`, `config/rules.json` → `throw`)
+- Taste G / Steuerkreuz hoch: wirft die Waffe (sonst den Schild). Ziel: fixierter Gegner, sonst der nächste vorn im Bogen `arc` bis `range`,
+  sonst **in die Ränge** (ballistische Bahn, Schwerkraft `gravity`).
+- Treffer: `weapons.json` → `throwDmg`, `throwStagger`; geblockt nur ein Fünftel. Danach liegt das Teil im Sand (verliert Haltbarkeit).
+- Gegner mit Glied/Kopf werfen mit `aiChance` aus `aiRange` Metern.
+
+## 7. Menge anfeuern und Fänge (`se_crowd.gd`: `appeal`, `catch_item`)
+- Taste Q / Zurück: kurze, ungeschützte Pose (`appealTime`), Abklingzeit `appealCooldown`.
+  Volle Gunst (`giftAt`): eine Waffe fliegt herunter, danach zählt die Menge `boostTime` Sekunden lang ×`boost`.
+  Ab `smallGiftAt`: vielleicht Brot (heilt `heal`) oder eine Keule. Darunter: nichts. Geschenke gibt es nur noch auf Anfeuern.
+- In die Ränge geworfen: Gunst je Teil (`catch`: Kopf viel, Glied mittel, Waffen kaum), Wiederholung halbiert,
+  mit Chance `catchReward` wirft die Menge etwas zurück (`rewards`).

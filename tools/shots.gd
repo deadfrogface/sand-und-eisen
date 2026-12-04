@@ -48,5 +48,53 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OUT + String(v[0]) + ".png")
 		cam.queue_free()
-	print("SHOTS: ok, Ergebnis=%s, Zeit=%.1f" % [a.result, a.time])
+	var first := a.result
+	a.queue_free()
+	await get_tree().process_frame
+	await _staged()
+	print("SHOTS: ok, Ergebnis=%s" % first)
 	get_tree().quit()
+
+
+## Gestellte Nahaufnahmen: Brüche, eingeschlagener Schädel, Wurf in die Ränge.
+func _staged() -> void:
+	var b := SeArena.new()
+	b.seed_value = 7
+	add_child(b)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	var p := b.player
+	p.position = Vector3.ZERO
+	p.facing = Vector3(0, 0, 1)
+	var es := b.alive_enemies()
+	es[0].position = Vector3(1.4, 0, 2.4)
+	es[1].position = Vector3(-1.4, 0, 2.6)
+	es[2].position = Vector3(0, 0, -7)
+	for e in es:
+		e.stagger(6.0)
+	b._fracture(p, es[0], "armR")
+	b._fracture(p, es[0], "legL")
+	es[1].helmet = 0.0
+	es[1].body.break_helmet()
+	b._crush(p, es[1])
+	es[0].stagger(6.0)
+	es[2].stagger(6.0)
+	var c := Camera3D.new()
+	c.fov = 45.0
+	add_child(c)
+	c.look_at_from_position(Vector3(-3.6, 1.5, 4.6), Vector3(0.2, 0.7, 2.4))
+	c.make_current()
+	await get_tree().create_timer(0.9, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "10_wucht.png")
+	# Kopf in die Ränge
+	p.equip(SeWeapon.new("head"))
+	p.facing = Vector3(1, 0, 0.4).normalized()
+	c.look_at_from_position(Vector3(-2.5, 2.0, -2.0), Vector3(8, 4.5, 3.5))
+	b.throw_item(p, null, true)
+	await get_tree().create_timer(0.45, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "11_wurf.png")
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "12_menge.png")
+	print("STAGED: crowdThrows=%d Gunst=%.0f" % [int(b.stats.get("crowdThrows", 0)), b.crowd.favor])

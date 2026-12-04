@@ -58,6 +58,20 @@ func sever(at: Vector3, dir: Vector3, who: Node3D) -> void:
 					splat(Vector3(p.x, 0, p.z) + dir * 0.6, 0.6))
 
 
+## Knochen bricht: weiße Splitter und ein kleiner Spritzer.
+func bone(at: Vector3) -> void:
+	_burst(at, Vector3.UP, 10, 0.5, Vector2(1.5, 3.5), 70.0, Vector3(0, -9.8, 0), _mat("ink", Color("efe4cc")), Vector2(0.03, 0.07), 0.0)
+	blood(at, Vector3.UP, 0.3)
+
+
+## Kopf zertrümmert: großer Spritzer nach allen Seiten, Fleck.
+func crush(at: Vector3, dir: Vector3) -> void:
+	blood(at, dir + Vector3(0, 0.4, 0), 1.0)
+	blood(at, Vector3.UP, 1.0)
+	_burst(at, Vector3.UP, 14, 0.6, Vector2(2.0, 4.5), 120.0, Vector3(0, -9.8, 0), _mat("ink", Color("efe4cc")), Vector2(0.03, 0.06), 0.0)
+	splat(Vector3(at.x, 0, at.z) + dir * 0.5, 2.0)
+
+
 ## Metall auf Metall, Parade oder Block: Funken.
 func sparks(at: Vector3, dir: Vector3, strong: bool) -> void:
 	_burst(at, dir, 22 if strong else 12, 0.32, Vector2(4.0, 9.0), 70.0, Vector3(0, -12, 0), _mat("spark", Color("ffd98a")), Vector2(0.035, 0.07), 0.0)

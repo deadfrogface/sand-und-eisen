@@ -1,18 +1,23 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T21:00:00Z",
-  "version": "0.3.0",
-  "now": "0.3: Zerstückelung – Klingen trennen Arme, Beine und Köpfe ab (Rüstung schützt), Glieder liegen als Waffe im Sand, Folgen für Hand, Tempo, Bluten; Menge belohnt es. Systeme in docs/systeme.md.",
+  "updated": "2026-12-04T23:30:00Z",
+  "version": "0.4.0",
+  "now": "0.4: Wucht bricht Arme und Beine und schlägt Schädel ein (Helm muss erst weg), Helme mit Haltbarkeit; Waffen, Glieder und Köpfe werfen – auf Gegner oder in die Ränge; Menge anfeuern (Geschenke, Brot, Gunst ×2). Systeme in docs/systeme.md.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "Selbst Kämpfe ansehen und Abtrenn-Chancen in config/rules.json (gore) nachstellen",
+    "Selbst spielen: Bruch-/Schädel-Chancen und Wurfgefühl in config/rules.json nachstellen",
     "Spieltest mit 5 Leuten (docs/spieltest.md)",
-    "Echte Klänge (OGG) für Schnitt, Bruch, Menge",
-    "Einstellungsmenü mit Schalter „Zerstückelung“ (Altersfreigabe)"
+    "Echte Klänge (OGG) für Knochen, Schädel, Menge",
+    "Einstellungsmenü mit Schalter „Zerstückelung“ und Haltbarkeit an/aus"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-04",
+      "summary": "0.4.0: Wucht-Verletzungen (Brüche, Schädel, Helme), Werfen auf Gegner und in die Menge, Anfeuern mit Geschenken und Verdopplung; 28 Tests.",
+      "by": "Claude"
+    },
     {
       "date": "2026-12-04",
       "summary": "0.3.0: Zerstückelungs-System (SeGore) mit Gliedern als Waffe, Stümpfen, Nachbluten; 19 Tests; Test-Läufer meldet Tests ohne Prüfung als Fehler.",

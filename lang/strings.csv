@@ -11,11 +11,13 @@ HUD_HELP,"WASD laufen · Maus Kamera
 Links leicht · Rechts schwer
 Shift blocken (+ Links: Schildstoß)
 Leertaste ausweichen · Tab Ziel fixieren
-E Waffe aufheben","WASD move · Mouse camera
+E aufheben · G werfen (ohne Ziel: in die Menge)
+Q Menge anfeuern","WASD move · Mouse camera
 Left light · Right heavy
 Shift block (+ Left: shield bash)
 Space dodge · Tab lock on
-E pick up weapon"
+E pick up · G throw (no target: into the crowd)
+Q rouse the crowd"
 HUD_LEFT,Gegner: %d,Enemies: %d
 HUD_LIFE,Leben,Life
 HUD_PICKUP,E: %s aufheben,E: pick up %s
@@ -37,3 +39,16 @@ MSG_SEVER_LEGR,Bein ab!,Leg off!
 MSG_SEVER_LEGL,Bein ab!,Leg off!
 MSG_SEVER_HEAD,Kopf ab!,Head off!
 WEAPON_LIMB,Abgetrenntes Glied,Severed limb
+MSG_BROKEN_OWN_ARM,Dein Arm ist gebrochen!,Your arm is broken!
+MSG_BROKEN_OWN_LEG,Dein Bein ist gebrochen!,Your leg is broken!
+MSG_FRACTURE,Knochen gebrochen!,Bone broken!
+MSG_CRUSH,Schädel eingeschlagen!,Skull smashed!
+MSG_HELMET,Helm zerschlagen!,Helmet smashed!
+MSG_HELMET_OWN,Dein Helm ist hin!,Your helmet is gone!
+MSG_APPEAL_NONE,Die Menge will mehr sehen.,The crowd wants more.
+MSG_CROWD_CATCH,Die Menge fängt es – und tobt!,The crowd catches it – and roars!
+WEAPON_HEAD,Abgeschlagener Kopf,Severed head
+ITEM_BREAD,Brot,Bread
+HUD_APPEAL,Q: Menge anfeuern,Q: Rouse the crowd
+HUD_BOOST,Gunst ×2,Favor ×2
+HUD_HELMET,Helm,Helmet

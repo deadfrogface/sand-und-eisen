@@ -25,6 +25,17 @@ static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leat
 				var s := SeMesh.inst(stud, metal, n, Vector3(sin(a) * 0.1, y - 0.1, cos(a) * 0.1))
 				s.look_at_from_position(s.position, s.position + Vector3(sin(a), 0, cos(a)), Vector3.UP)
 				s.rotate_object_local(Vector3.RIGHT, -PI / 2.0)
+		"head":
+			# abgeschlagener Kopf: am Hals gehalten
+			var sk := SeLook.mat(SeLook.SKIN_DARK, 0.0)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, -0.05), Vector2(0.11, -0.08), Vector2(0.15, -0.17), Vector2(0.15, -0.27), Vector2(0.11, -0.36), Vector2(0.0, -0.38)]), 14), sk, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.06, -0.01), Vector2(0.07, -0.06), Vector2(0.0, -0.06)]), 10), SeLook.mat(Color("5a0f0b"), 0.0), n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, -0.2), Vector2(0.155, -0.21), Vector2(0.16, -0.33), Vector2(0.0, -0.34)]), 14), SeLook.mat(SeLook.INK, 0.0, 0.0), n)
+		"bread":
+			var crust := SeLook.mat(Color("b07a3a"), 0.0)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.1), Vector2(0.12, 0.08), Vector2(0.18, 0.03), Vector2(0.18, -0.02), Vector2(0.0, -0.03)]), 16, 1.4, 1.0), crust, n)
+			for i in 3:
+				SeMesh.inst(SeMesh.tube([Vector3(-0.06 + i * 0.06, 0.09, -0.1), Vector3(-0.06 + i * 0.06, 0.1, 0.1)] as Array[Vector3], [0.008, 0.008] as Array[float], 4), SeLook.mat(Color("e4cf9a"), 0.0, 0.0), n)
 		"limb":
 			# abgetrennter Unterarm als Knüppel: Hand oben (Griff), blutiges Ende unten
 			var skin := SeLook.mat(SeLook.SKIN_DARK, 0.0)

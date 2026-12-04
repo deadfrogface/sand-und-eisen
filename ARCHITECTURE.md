@@ -11,7 +11,7 @@ scripts/core/         rein rechnend, ohne Szene testbar
   se_weapon.gd        Waffe mit Haltbarkeit (bricht)
   se_combat.gd        Trefferzone, Schaden, Block (Schild/Waffe/Fäuste), Parade, Abnutzung
   se_crowd.gd         Gunst der Menge: Abwechslung lohnt, Langeweile kostet, Geschenk ab 60
-  se_gore.gd          Zerstückelung: Körperteil, Chance (Klinge, tödlich, Rüstung), Folgen (Hand, Tempo, Bluten)
+  se_gore.gd          Verletzungen: Körperteil, Abtrennen (Klinge), Brüche/Schädel (Wucht), Helme, Folgen (Hand, Tempo, Bluten)
   se_brain.gd         Gegner-Entscheidung (Token-Angreifer, kreisen, Abstand, blocken, Waffe holen)
   se_input_buffer.gd  Input-Puffer für Kombos
 scripts/

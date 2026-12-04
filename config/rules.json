@@ -6,8 +6,12 @@
   "block": { "front": 140, "parryWindow": 0.15, "parryStagger": 0.9, "weaponReduce": 0.45, "fistReduce": 0.25, "weaponWear": 2, "heavyGuardStagger": 0.5 },
   "ai": { "attackCooldown": [0.6, 1.4], "blockChanceShield": 0.4, "blockChanceWeapon": 0.15, "heavyChance": 0.25, "fetchRange": 8.0, "keepAway": 3.0, "circleFrom": 5.0, "tokens": 1 },
   "crowd": { "gains": { "hit": 3, "heavy": 5, "parry": 12, "kill": 15, "killBreak": 22, "dodge": 6, "break": 4, "hurt": -4,
-      "sever": 12, "behead": 20, "limbHit": 8, "limbKill": 28, "lostLimb": -6 },
-    "repeatFactor": 0.5, "memory": 3, "idleAfter": 6.0, "idleDecay": 2.0, "giftAt": 60, "gifts": ["sword", "club", "shield"] },
+      "sever": 12, "behead": 20, "limbHit": 8, "limbKill": 28, "lostLimb": -6,
+      "crush": 22, "fracture": 9, "helmetBreak": 6, "throwHit": 10, "throwKill": 26, "appeal": 0 },
+    "repeatFactor": 0.5, "memory": 3, "idleAfter": 6.0, "idleDecay": 2.0, "giftAt": 60, "gifts": ["sword", "club", "shield"],
+    "boost": 2.0, "boostTime": 6.0, "appealCooldown": 8.0, "appealTime": 0.9, "smallGiftAt": 25, "smallGifts": ["bread", "", "club"],
+    "catch": { "head": 30, "limb": 18, "sword": 5, "club": 5, "shield": 4 },
+    "catchReward": { "head": 1.0, "limb": 0.6, "sword": 0.15, "club": 0.15, "shield": 0.1 }, "rewards": ["bread", "sword", "club", "shield"] },
   "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25 },
   "pickupRange": 1.7,
   "gore": { "enabled": true,
@@ -17,5 +21,9 @@
     "headNeeds": "lethalOrLow",
     "armor": { "galea": { "head": 0.5, "armR": 0.6, "legL": 0.6 }, "secutor": { "head": 0.7, "armR": 0.4, "legL": 0.6 },
       "murmillo": { "head": 0.6, "armR": 0.6, "legL": 0.6 }, "thraex": { "head": 0.6, "armR": 0.6, "legL": 0.6, "legR": 0.6 } },
-    "bleed": 1.6, "legSpeed": 0.45, "limbFly": 0.6 }
+    "bleed": 1.6, "legSpeed": 0.45, "limbFly": 0.6,
+    "blunt": { "break": { "light": 0.06, "heavy": 0.3 }, "crush": { "light": 0.0, "heavy": 0.7 }, "lethalBonus": 0.4, "armorAgainstBreak": 0.5 },
+    "brokenLegSpeed": 0.65,
+    "helmet": { "galea": 10, "secutor": 14, "murmillo": 12, "thraex": 12 }, "helmetReduce": 0.35, "bluntHelmetWear": 3.5 },
+  "throw": { "speed": 15.0, "range": 11.0, "arc": 70, "gravity": 14.0, "hitRadius": 0.65, "recover": 0.35, "aiChance": 0.25, "aiRange": [3.5, 9.0] }
 }

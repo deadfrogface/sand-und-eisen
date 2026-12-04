@@ -10,6 +10,8 @@ var _dur: ProgressBar
 var _shield: Label
 var _sdur: ProgressBar
 var _favor: ProgressBar
+var _favor_label: Label
+var _helm: Label
 var _left: Label
 var _msg: Label
 var _prompt: Label
@@ -52,14 +54,16 @@ func _ready() -> void:
 	tl.add_child(_shield)
 	_sdur = _bar(Color("7a4b26"))
 	tl.add_child(_sdur)
+	_helm = _label("")
+	tl.add_child(_helm)
 	var top := VBoxContainer.new()
 	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	top.custom_minimum_size.x = 420
 	top.position = Vector2(-210, 20)
 	root.add_child(top)
-	var fl := _label(tr("HUD_FAVOR"))
-	fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(fl)
+	_favor_label = _label(tr("HUD_FAVOR"))
+	_favor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(_favor_label)
 	_favor = _bar(Color("e8b04a"))
 	top.add_child(_favor)
 	_left = _label("")
@@ -187,11 +191,22 @@ func _process(_delta: float) -> void:
 		_shield.text = tr("WEAPON_SHIELD")
 		_sdur.value = 100.0 * p.shield.ratio()
 	_favor.value = arena.crowd.favor
+	var boost := arena.crowd.boost_t > 0.0
+	_favor_label.text = tr("HUD_BOOST") if boost else tr("HUD_FAVOR")
+	_favor.modulate = Color(1.3, 1.15, 0.8) if boost else Color.WHITE
+	var hm := SeGore.helmet_max(p.look)
+	_helm.visible = hm > 0.0
+	_helm.text = "%s %d %%" % [tr("HUD_HELMET"), roundi(100.0 * maxf(p.helmet, 0.0) / hm)] if hm > 0.0 else ""
 	_left.text = tr("HUD_LEFT") % arena.alive_enemies().size()
 	_msg.text = arena.message if arena.message_t > 0.0 else ""
 	_msg.modulate.a = clampf(arena.message_t, 0.0, 1.0)
 	var here := arena.pickup_here()
-	_prompt.text = tr("HUD_PICKUP") % tr(String(SeConfig.weapon(here)["name"])) if here != "" else ""
+	if here != "":
+		_prompt.text = tr("HUD_PICKUP") % tr(String(SeConfig.weapon(here)["name"]))
+	elif arena.crowd.can_gift() and arena.crowd.appeal_cd <= 0.0:
+		_prompt.text = tr("HUD_APPEAL")
+	else:
+		_prompt.text = ""
 	_help.visible = arena.time < 12.0 and not arena.autoplay
 	_post.set_shader_parameter("hurt", 1.0 - p.hp / p.max_hp)
 	if arena.result != "":
