@@ -36,6 +36,10 @@ var color := Color("8e2a22")
 var visual := true
 
 var look := "secutor"
+var missing: Array[String] = []  # abgetrennte Körperteile (SeGore.PARTS)
+var bleed := 0.0  # Leben pro Sekunde
+var bled_out := false
+var base_speed := 4.0
 var skin := SeLook.SKIN
 var body: SeBody
 var _t := 0.0
@@ -49,6 +53,7 @@ func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_
 	hp = p_hp
 	max_hp = p_hp
 	speed = p_speed
+	base_speed = p_speed
 	weapon = SeWeapon.new(weapon_id)
 	shield = SeWeapon.new("shield") if with_shield else null
 	color = p_color
@@ -95,12 +100,16 @@ func set_block(on: bool) -> void:
 
 
 func can_dodge() -> bool:
-	return (free_to_act() or state == RECOVER) and dodge_cd <= 0.0
+	return (free_to_act() or state == RECOVER) and dodge_cd <= 0.0 and _legs_ok()
+
+
+func _legs_ok() -> bool:
+	return not (missing.has("legR") or missing.has("legL"))
 
 
 func try_dodge(dir: Vector3) -> bool:
 	var d: Dictionary = SeConfig.rules()["dodge"]
-	if not (free_to_act() or state == RECOVER) or dodge_cd > 0.0:
+	if not (free_to_act() or state == RECOVER) or dodge_cd > 0.0 or not _legs_ok():
 		return false
 	dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	if dodge_dir == Vector3.ZERO:
@@ -150,16 +159,66 @@ func defense() -> Dictionary:
 
 
 func equip(w: SeWeapon) -> SeWeapon:
-	## Neue Waffe in die Hand, Rückgabe: was vorher drin war.
+	## Neue Waffe in die Hand, Rückgabe: was dafür abgelegt wird (oder null).
+	## Mit nur einer Hand trägt er genau ein Teil; ohne linken Arm keinen Schild.
 	var old: SeWeapon
+	var one_hand := missing.has("armR") or missing.has("armL")
 	if w.id == "shield":
+		if missing.has("armL"):
+			return w  # kann ihn nicht halten, bleibt liegen
 		old = shield
+		if one_hand and not weapon.is_fists():
+			old = weapon  # eine Hand: Waffe und Schild nie zugleich, also war kein Schild da
+			weapon = SeWeapon.fists()
 		shield = w
 	else:
-		old = weapon
+		old = weapon if not weapon.is_fists() else null
 		weapon = w
+		if one_hand and shield != null:
+			old = shield if old == null else old
+			shield = null
 	_refresh_gear()
 	return old
+
+
+## Kann diese Waffe gerade aufgenommen werden?
+func can_hold(id: String) -> bool:
+	if missing.has("armR") and missing.has("armL"):
+		return false
+	return not (id == "shield" and missing.has("armL"))
+
+
+## Körperteil verlieren (Regeln in SeGore). Rückgabe: {dropped: Array[SeWeapon], dead: bool}.
+func sever(part: String) -> Dictionary:
+	var dropped: Array[SeWeapon] = []
+	if missing.has(part):
+		return {"dropped": dropped, "dead": false}
+	var was_alive := alive()
+	missing.append(part)
+	var eff := SeGore.effects(missing)
+	if part == "armR" and not weapon.is_fists():
+		dropped.append(weapon)
+		weapon = SeWeapon.fists()
+	if part == "armL" and shield != null:
+		dropped.append(shield)
+		shield = null
+	# eine Hand: nur ein Teil (Waffe geht vor)
+	if int(eff["hands"]) == 1 and shield != null and not weapon.is_fists():
+		dropped.append(shield)
+		shield = null
+	speed = base_speed * float(eff["speed"])
+	bleed = float(eff["bleed"])
+	if state == BLOCK and shield == null and weapon.is_fists():
+		state = IDLE
+	var dead := was_alive and not bool(eff["alive"])
+	if dead:
+		hp = 0.0
+		_die()
+	elif was_alive and (part.begins_with("arm") or part.begins_with("leg")):
+		_enter(STAGGER, 0.7)
+	if body != null:
+		_refresh_gear()
+	return {"dropped": dropped, "dead": dead}
 
 
 func drop_broken() -> Array[String]:
@@ -184,6 +243,11 @@ func step(delta: float) -> void:
 	flash = maxf(0.0, flash - delta)
 	if state == BLOCK:
 		block_age += delta
+	if bleed > 0.0 and state != DEAD:
+		hp = maxf(0.0, hp - bleed * delta)
+		if hp <= 0.0:
+			bled_out = true
+			_die()
 	if state != DEAD:
 		state_t -= delta
 		if state_t <= 0.0:

@@ -23,7 +23,7 @@ var lock: SeFighter = null
 var result := ""  # "" | "won" | "lost"
 var time := 0.0
 var kills := 0
-var stats := {"hits": 0, "taken": 0.0, "parries": 0, "breaks": 0, "gifts": 0, "dodges": 0}
+var stats := {"hits": 0, "taken": 0.0, "parries": 0, "breaks": 0, "gifts": 0, "dodges": 0, "severs": 0}
 var message := ""
 var message_t := 0.0
 var cam: SeCameraRig
@@ -31,6 +31,7 @@ var hud: SeHud
 var world: SeWorld
 var fx: SeFx
 var _seen_state: Dictionary = {}
+var _down: Dictionary = {}  # gezählte besiegte Gegner
 var _marker: MeshInstance3D
 var _idle_t := 0.0
 var _ended := false
@@ -167,6 +168,9 @@ func step(delta: float) -> void:
 		_enemies(delta)
 	for f in fighters():
 		f.step(delta)
+	for e in enemies:
+		if e.bled_out:
+			_enemy_down(e, "%s verblutet" % e.name, false)
 	_separate()
 	if result == "":
 		_resolve_hits()
@@ -209,8 +213,10 @@ func _bot_player(_delta: float) -> void:
 	for e in alive_enemies():
 		if e.state == SeFighter.WINDUP and e.position.distance_to(player.position) < 3.0:
 			threatened = true
-	if player.weapon.is_fists():
-		var p := _nearest_pickup(player.position)
+	var p := _nearest_pickup(player.position, player)
+	# Showkämpfer: mit abgenutzter Waffe greift er ein abgetrenntes Glied in der Nähe (die Menge liebt das)
+	var showy: bool = p >= 0 and (pickups[p]["weapon"] as SeWeapon).id == "limb" and player.weapon.ratio() < 0.6 		and player.weapon.id != "limb" and pickups[p]["pos"].distance_to(player.position) < 3.0
+	if player.weapon.is_fists() or showy:
 		if p >= 0 and pickups[p]["pos"].distance_to(player.position) < 6.0:
 			var tp: Vector3 = pickups[p]["pos"]
 			player.set_move((tp - player.position).normalized())
@@ -291,7 +297,7 @@ func _enemy(e: SeFighter, delta: float) -> void:
 	th["t"] = float(th["t"]) - delta
 	if float(th["t"]) <= 0.0 or e == token_holder and String(th["action"]) in [SeBrain.CIRCLE, SeBrain.RETREAT]:
 		var threatened := player.state == SeFighter.WINDUP and SeCombat.in_arc(player.position, player.facing, e.position, player.reach().x + 0.6, player.reach().y + 30.0)
-		var p := _nearest_pickup(e.position)
+		var p := _nearest_pickup(e.position, e)
 		var s := {"dist": dist, "reach": e.reach().x, "has_token": e == token_holder, "ready": e.free_to_act(), "threatened": threatened,
 			"has_shield": e.shield != null, "fists": e.weapon.is_fists(), "pickup_dist": pickups[p]["pos"].distance_to(e.position) if p >= 0 else INF}
 		th["action"] = SeBrain.decide(s, rng)
@@ -319,7 +325,7 @@ func _enemy(e: SeFighter, delta: float) -> void:
 			e.set_move(Vector3.ZERO)
 			e.set_block(true)
 		SeBrain.FETCH:
-			var p := _nearest_pickup(e.position)
+			var p := _nearest_pickup(e.position, e)
 			if p < 0:
 				th["t"] = 0.0
 				return
@@ -394,17 +400,75 @@ func _hit(a: SeFighter, t: SeFighter) -> void:
 				_say(tr("MSG_BROKE_OWN") % tr(String(SeConfig.weapon(id)["name"])))
 			elif a == player or t == player:
 				_crowd("break")
+	# Zerstückelung (Regeln in SeGore): nur echte Treffer mit Klinge
+	var used := a.weapon.id
+	if float(res["damage"]) > 0.0 and not bool(res["blocked"]) and a.attack_kind != SeCombat.BASH:
+		var part := SeGore.roll(used, a.attack_kind, {"hp_ratio": t.hp / t.max_hp, "lethal": died, "look": t.look, "missing": t.missing}, rng)
+		if part != "":
+			died = _sever(a, t, part) or died
+	if a == player and used == "limb" and not bool(res["blocked"]):
+		_crowd("limbKill" if died else "limbHit")
 	if died and t != player:
-		kills += 1
-		_crowd("killBreak" if not broke_a.is_empty() else "kill")
-		_log("kill", "%s %s" % [t.name, a.weapon.id])
-		_drop(t.weapon, t.position + Vector3(0.6, 0, 0))
-		if t.shield != null:
-			_drop(t.shield, t.position + Vector3(-0.6, 0, 0.3))
-		t.weapon = SeWeapon.fists()
-		t.shield = null
+		_enemy_down(t, "%s %s" % [t.name, used], not broke_a.is_empty())
 	elif died:
 		_log("death", "%s" % a.name)
+
+
+## Gegner besiegt (Schlag oder verblutet): zählen, Menge, Waffen fallen.
+func _enemy_down(t: SeFighter, detail: String, broke: bool) -> void:
+	if _down.has(t):
+		return
+	_down[t] = true
+	kills += 1
+	_crowd("killBreak" if broke else "kill")
+	_log("kill", detail)
+	_drop(t.weapon, t.position + Vector3(0.6, 0, 0))
+	if t.shield != null:
+		_drop(t.shield, t.position + Vector3(-0.6, 0, 0.3))
+	t.weapon = SeWeapon.fists()
+	t.shield = null
+
+
+## Körperteil ab: Folgen am Kämpfer, gehaltene Waffen fallen, Arm/Bein fliegt und bleibt als Waffe liegen.
+## Rückgabe: true, wenn der Treffer dadurch tödlich wurde.
+func _sever(a: SeFighter, t: SeFighter, part: String) -> bool:
+	var r := t.sever(part)
+	if r.is_empty():
+		return false
+	var away := t.position - a.position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
+	for w: SeWeapon in r["dropped"]:
+		_drop(w, t.position + away.rotated(Vector3.UP, rng.randf_range(-1.2, 1.2)) * 0.9)
+	var node: Node3D = null
+	if visual and t.body != null:
+		var piece := t.body.detach(part)
+		if piece != null:
+			node = Node3D.new()
+			node.add_child(piece)
+			piece.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0, -0.3)) if SeGore.is_limb(part) else Transform3D.IDENTITY
+	if SeGore.is_limb(part):
+		var land := t.position + away.rotated(Vector3.UP, rng.randf_range(-0.8, 0.8)) * rng.randf_range(1.4, 2.4)
+		_drop(SeWeapon.new("limb"), land, t.position + Vector3(0, 1.2, 0), node, float(SeGore.cfg()["limbFly"]), 1.6)
+	elif node != null:
+		add_child(node)  # Kopf rollt nur weg, ist keine Waffe
+		node.position = t.position + Vector3(0, 1.6, 0)
+		var tw := create_tween()
+		tw.tween_property(node, "position", t.position + away * 2.0 + Vector3(0, 0.15, 0), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(node, "rotation", Vector3(rng.randf_range(2, 5), rng.randf_range(-3, 3), 0), 0.6)
+	if fx != null:
+		fx.sever(t.position + Vector3(0, 1.3 if part.begins_with("arm") else (1.7 if part == "head" else 0.6), 0), away, t)
+	stats["severs"] = int(stats.get("severs", 0)) + 1
+	_log("sever", "%s %s" % [t.name, part])
+	_sfx("break")
+	if t == player:
+		_crowd("lostLimb")
+		_say(tr("MSG_LOST_" + part.to_upper()))
+	else:
+		_crowd("behead" if part == "head" else "sever")
+		if a == player:
+			_say(tr("MSG_SEVER_" + part.to_upper()))
+	return bool(r["dead"])
 
 
 ## Sichtbare Folgen eines Treffers (Spritzer, Funken, Splitter).
@@ -434,21 +498,24 @@ func _crowd(kind: String) -> void:
 
 # --- Waffen am Boden und Geschenke der Menge -------------------------------------------
 
-func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF) -> void:
+func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF, node: Node3D = null, fly: float = PICKUP_FLY, arc: float = 4.0) -> void:
 	if w == null or w.is_fists() or w.broken():
 		return
 	var at2 := _clamped(at)
-	var p := {"weapon": w, "pos": at2, "from": from if from != Vector3.INF else at2, "fly": PICKUP_FLY if from != Vector3.INF else 0.0, "node": null}
+	var p := {"weapon": w, "pos": at2, "from": from if from != Vector3.INF else at2, "fly": fly if from != Vector3.INF else 0.0,
+		"fly_max": fly, "arc": arc, "node": null}
 	if visual:
-		p["node"] = _pickup_node(w.id)
+		p["node"] = node if node != null else _pickup_node(w.id)
 		add_child(p["node"])
 	pickups.append(p)
 
 
-func _nearest_pickup(at: Vector3) -> int:
+func _nearest_pickup(at: Vector3, who: SeFighter = null) -> int:
 	var best := -1
 	for i in pickups.size():
 		if float(pickups[i]["fly"]) > 0.0:
+			continue
+		if who != null and not who.can_hold((pickups[i]["weapon"] as SeWeapon).id):
 			continue
 		if best < 0 or (pickups[i]["pos"] as Vector3).distance_to(at) < (pickups[best]["pos"] as Vector3).distance_to(at):
 			best = i
@@ -457,7 +524,7 @@ func _nearest_pickup(at: Vector3) -> int:
 
 ## Spieler hebt die nächste Waffe auf (tauscht, die alte bleibt liegen).
 func try_pickup() -> bool:
-	var p := _nearest_pickup(player.position)
+	var p := _nearest_pickup(player.position, player)
 	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
 		return false
 	_take_pickup(player, p)
@@ -477,7 +544,7 @@ func _take_pickup(f: SeFighter, i: int) -> void:
 
 ## Hilfe für die Oberfläche: Waffe in Reichweite des Spielers (oder "").
 func pickup_here() -> String:
-	var p := _nearest_pickup(player.position)
+	var p := _nearest_pickup(player.position, player)
 	if p < 0 or (pickups[p]["pos"] as Vector3).distance_to(player.position) > float(SeConfig.rules()["pickupRange"]):
 		return ""
 	return (pickups[p]["weapon"] as SeWeapon).id
@@ -490,9 +557,9 @@ func _pickups(delta: float) -> void:
 		var n: Node3D = p["node"]
 		if n == null:
 			continue
-		var k := 1.0 - float(p["fly"]) / PICKUP_FLY
+		var k := 1.0 - float(p["fly"]) / maxf(0.01, float(p.get("fly_max", PICKUP_FLY)))
 		var pos: Vector3 = (p["from"] as Vector3).lerp(p["pos"], k)
-		pos.y = 0.15 + sin(k * PI) * 4.0 if float(p["fly"]) > 0.0 else 0.15
+		pos.y = 0.15 + sin(k * PI) * float(p.get("arc", 4.0)) if float(p["fly"]) > 0.0 else 0.15
 		n.position = pos
 		n.rotation.y += delta * (8.0 if float(p["fly"]) > 0.0 else 0.8)
 

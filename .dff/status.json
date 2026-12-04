@@ -1,18 +1,23 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T18:00:00Z",
-  "version": "0.2.0",
-  "now": "0.2: einheitlicher Stil „Tusche und Bronze“ – gemalte Gladiatoren mit Rüstung und Helmen, Arena mit Fries, Toren, Feuer, 3 Rängen voller Publikum, Sonnensegel; Tusche-Spritzer, Funken, Staub, Schwungspuren; HUD mit Bronzerahmen.",
+  "updated": "2026-12-04T21:00:00Z",
+  "version": "0.3.0",
+  "now": "0.3: Zerstückelung – Klingen trennen Arme, Beine und Köpfe ab (Rüstung schützt), Glieder liegen als Waffe im Sand, Folgen für Hand, Tempo, Bluten; Menge belohnt es. Systeme in docs/systeme.md.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "Selbst 10 Kämpfe spielen und Werte in config/ nachstellen",
+    "Selbst Kämpfe ansehen und Abtrenn-Chancen in config/rules.json (gore) nachstellen",
     "Spieltest mit 5 Leuten (docs/spieltest.md)",
-    "Echte Klänge (OGG) und Treffer-Reaktionen",
-    "Erst nach dem Test: Koop, weitere Modi"
+    "Echte Klänge (OGG) für Schnitt, Bruch, Menge",
+    "Einstellungsmenü mit Schalter „Zerstückelung“ (Altersfreigabe)"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-04",
+      "summary": "0.3.0: Zerstückelungs-System (SeGore) mit Gliedern als Waffe, Stümpfen, Nachbluten; 19 Tests; Test-Läufer meldet Tests ohne Prüfung als Fehler.",
+      "by": "Claude"
+    },
     {
       "date": "2026-12-04",
       "summary": "0.2.0: Stil „Tusche und Bronze“ einheitlich umgesetzt (Shader, Figuren, Arena, Effekte, HUD), 12 Tests.",

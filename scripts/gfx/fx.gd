@@ -42,6 +42,22 @@ func blood(at: Vector3, dir: Vector3, strength: float) -> void:
 	splat(Vector3(at.x, 0.0, at.z) + Vector3(dir.x, 0, dir.z).normalized() * 0.8, lerpf(0.6, 1.3, strength))
 
 
+## Körperteil ab: großer Spritzer, dazu pulsiert es eine Weile aus dem Stumpf (folgt dem Kämpfer).
+func sever(at: Vector3, dir: Vector3, who: Node3D) -> void:
+	blood(at, dir + Vector3(0, 0.6, 0), 1.0)
+	blood(at, -dir + Vector3(0, 0.8, 0), 0.7)
+	splat(Vector3(at.x, 0, at.z), 1.8)
+	var off := at - who.position
+	for i in 5:
+		get_tree().create_timer(0.18 + i * 0.22, false).timeout.connect(func() -> void:
+			if is_instance_valid(who):
+				var p := who.position + off
+				_burst(p, dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) + Vector3(0, 0.9, 0), 10, 0.5, Vector2(1.5, 3.0), 18.0, Vector3(0, -9.8, 0),
+					_mat("ink", Color("6e120c")), Vector2(0.05, 0.12), 0.0)
+				if i % 2 == 0:
+					splat(Vector3(p.x, 0, p.z) + dir * 0.6, 0.6))
+
+
 ## Metall auf Metall, Parade oder Block: Funken.
 func sparks(at: Vector3, dir: Vector3, strong: bool) -> void:
 	_burst(at, dir, 22 if strong else 12, 0.32, Vector2(4.0, 9.0), 70.0, Vector3(0, -12, 0), _mat("spark", Color("ffd98a")), Vector2(0.035, 0.07), 0.0)
@@ -186,7 +202,7 @@ func update_trails(delta: float, fighters: Array[SeFighter]) -> void:
 	_trail_mesh.clear_surfaces()
 	var any := false
 	for f in fighters:
-		if f.body == null or not is_instance_valid(f):
+		if not is_instance_valid(f) or f.body == null or f.weapon.is_fists():
 			continue
 		var hist: Array = _trails.get(f, [])
 		if f.state == SeFighter.ACTIVE or (f.state == SeFighter.RECOVER and f.state_t > 0.12):

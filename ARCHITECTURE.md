@@ -11,6 +11,7 @@ scripts/core/         rein rechnend, ohne Szene testbar
   se_weapon.gd        Waffe mit Haltbarkeit (bricht)
   se_combat.gd        Trefferzone, Schaden, Block (Schild/Waffe/Fäuste), Parade, Abnutzung
   se_crowd.gd         Gunst der Menge: Abwechslung lohnt, Langeweile kostet, Geschenk ab 60
+  se_gore.gd          Zerstückelung: Körperteil, Chance (Klinge, tödlich, Rüstung), Folgen (Hand, Tempo, Bluten)
   se_brain.gd         Gegner-Entscheidung (Token-Angreifer, kreisen, Abstand, blocken, Waffe holen)
   se_input_buffer.gd  Input-Puffer für Kombos
 scripts/
@@ -30,6 +31,8 @@ shaders/              toon.gdshaderinc (gemeinsames Licht) + toon/outline/stone/
 tests/                run_tests.gd lädt test_*.gd (Regeln, Rauchtest mit Bot, Mesh-Baukasten)
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
 ```
+
+Systeme zum Wiederverwenden (Waffen, Aufheben, Menge, Zerstückelung): docs/systeme.md.
 
 Regeln: Kampflogik gehört nach `scripts/core` (testbar), Werte nach `config/`. Kamera, Ton und HUD lesen nur.
 Hitstop über `Engine.time_scale`, Trefferauswertung je Schwung einmal pro Ziel.

@@ -27,6 +27,9 @@ func _initialize() -> void:
 			tc.call(name)
 			total += 1
 			checks += tc.checks
+			# Ein Skriptfehler bricht die Methode still ab – ohne eine einzige Prüfung gilt der Test als gescheitert.
+			if tc.checks == 0:
+				tc.failures.append("keine Prüfung gelaufen (Skriptfehler?)")
 			if tc.failures.is_empty():
 				print("ok      %s::%s (%d ms)" % [f, name, Time.get_ticks_msec() - t0])
 			else:

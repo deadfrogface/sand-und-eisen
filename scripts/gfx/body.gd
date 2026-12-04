@@ -21,6 +21,9 @@ var _walk := 0.0
 var _weapon_node: Node3D
 var _weapon_id := ""
 var _shield_node: Node3D
+var missing: Array[String] = []
+var _stump_mat: ShaderMaterial
+var _bone_mat: ShaderMaterial
 
 
 func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
@@ -95,6 +98,10 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	s.rotation_degrees.x = -90.0
 	var grip := _joint("grip", j["handR"], Vector3(0, -0.06, -0.02))
 	grip.rotation_degrees = Vector3(90, 0, 0)
+	var grip_l := _joint("gripL", j["handL"], Vector3(0, -0.06, -0.02))
+	grip_l.rotation_degrees = Vector3(90, 0, 0)
+	_stump_mat = _m(Color("5a0f0b"), 0.0, 1.6)
+	_bone_mat = _m(Color("e8dcc0"), 0.0, 1.2)
 
 
 func _m(c: Color, metal: float, outline: float = 2.2) -> ShaderMaterial:
@@ -115,6 +122,8 @@ func _joint(n: String, parent: Node3D, pos: Vector3) -> Node3D:
 func set_weapon(id: String) -> void:
 	if id == _weapon_id:
 		return
+	if missing.has("armR") and missing.has("armL"):
+		id = "fists"
 	_weapon_id = id
 	if _weapon_node != null:
 		_weapon_node.queue_free()
@@ -261,6 +270,20 @@ func animate(delta: float, c: Dictionary) -> void:
 			p["kneeL"] = Vector3(-25, 0, 0)
 			shield_pos = Vector3(-0.6, -0.2, 0.0)
 			shield_rot = Vector3(0, 90, 30)
+	# Ohne rechten Arm schlägt der linke (gespiegelt); ohne Bein kniet er auf dem Stumpf.
+	if missing.has("armR") and _weapon_id != "fists":
+		for pair: Array in [["shoulderR", "shoulderL"], ["elbowR", "elbowL"], ["handR", "handL"]]:
+			var v: Vector3 = p[pair[0]]
+			p[pair[1]] = Vector3(v.x, -v.y, -v.z)
+	var legs := int(missing.has("legR")) + int(missing.has("legL"))
+	if legs > 0 and st != "dead":
+		hip_y -= 0.34
+		for side: String in ["R", "L"]:
+			if not missing.has("leg" + side):
+				p["hip" + side] = Vector3(75, 0, 6 if side == "R" else -6)
+				p["knee" + side] = Vector3(-115, 0, 0)
+				p["foot" + side] = Vector3(40, 0, 0)
+		p["spine"] = p["spine"] + Vector3(10, 0, 0)
 	# Schnell in Schlägen, weich sonst
 	var rate := 40.0 if st == "active" else (14.0 if st in ["windup", "dodge", "stagger"] else 9.0)
 	var w := clampf(rate * delta, 0.0, 1.0)
@@ -279,9 +302,56 @@ func animate(delta: float, c: Dictionary) -> void:
 ## Spitze der Waffe in Weltkoordinaten (für Schwung-Spuren).
 func weapon_tip() -> Vector3:
 	var g: Node3D = j["grip"]
-	var len := 0.72 if _weapon_id == "sword" else (0.95 if _weapon_id == "club" else 0.1)
+	var len := 0.72 if _weapon_id == "sword" else (0.95 if _weapon_id == "club" else (0.7 if _weapon_id == "limb" else 0.1))
 	return g.global_transform * Vector3(0, -len, 0)
 
 
 func weapon_base() -> Vector3:
 	return (j["grip"] as Node3D).global_position
+
+
+const CUT_JOINT := {"head": "head", "armR": "shoulderR", "armL": "shoulderL", "legR": "hipR", "legL": "hipL"}
+
+
+## Körperteil abtrennen: Teilbaum vom Körper lösen (Rückgabe, mit globaler Lage, noch ohne Eltern), am Körper bleibt ein
+## Stumpf. Animation schreibt danach in Platzhalter, die Hand für die Waffe wechselt nach links.
+func detach(part: String) -> Node3D:
+	if not CUT_JOINT.has(part) or missing.has(part):
+		return null
+	missing.append(part)
+	var node: Node3D = j[CUT_JOINT[part]]
+	var parent := node.get_parent() as Node3D
+	var xf := node.global_transform if node.is_inside_tree() else node.transform
+	var at := node.position
+	if _weapon_node != null and _weapon_node.get_parent() != null and node.is_ancestor_of(_weapon_node):
+		_weapon_node.queue_free()
+		_weapon_node = null
+		_weapon_id = ""
+	parent.remove_child(node)
+	node.transform = xf
+	for name: String in j.keys():
+		var n: Node3D = j[name]
+		if n == node or node.is_ancestor_of(n):
+			j[name] = Node3D.new()  # Platzhalter (nicht im Baum)
+	if part == "armR" and not missing.has("armL"):
+		j["grip"] = j["gripL"]
+	if part == "armL":
+		_shield_node.visible = false
+	# Stumpf: dunkles Fleisch mit hellem Knochen
+	var dir := Vector3.UP if part == "head" else (Vector3.DOWN if part.begins_with("leg") else Vector3(signf(at.x), 0, 0))
+	var stump := Node3D.new()
+	parent.add_child(stump)
+	stump.position = at
+	if dir != Vector3.UP and dir != Vector3.DOWN:
+		stump.rotation_degrees.z = -90.0 * dir.x
+	elif dir == Vector3.DOWN:
+		stump.rotation_degrees.x = 180.0
+	var r := 0.075 if part == "head" else (0.1 if part.begins_with("leg") else 0.085)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(r, -0.04), Vector2(r * 1.08, 0.0), Vector2(r * 0.8, 0.03), Vector2(0.0, 0.035)]), 12), _stump_mat, stump)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.07), Vector2(r * 0.3, 0.06), Vector2(r * 0.28, 0.0), Vector2(0.0, 0.0)]), 8), _bone_mat, stump)
+	# Schnittfläche am abgetrennten Teil
+	var cap := Node3D.new()
+	node.add_child(cap)
+	cap.rotation_degrees = stump.rotation_degrees + Vector3(180, 0, 0)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(r, -0.03), Vector2(r * 1.05, 0.0), Vector2(r * 0.8, 0.02), Vector2(0.0, 0.025)]), 12), _stump_mat, cap)
+	return node

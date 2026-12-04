@@ -26,3 +26,14 @@ WEAPON_CLUB,Keule,Club
 WEAPON_FISTS,Fäuste,Fists
 WEAPON_SHIELD,Schild,Shield
 WEAPON_SWORD,Schwert,Sword
+MSG_LOST_ARMR,Dein Schwertarm ist ab!,Your sword arm is gone!
+MSG_LOST_ARML,Dein Schildarm ist ab!,Your shield arm is gone!
+MSG_LOST_LEGR,Dein Bein ist ab!,Your leg is gone!
+MSG_LOST_LEGL,Dein Bein ist ab!,Your leg is gone!
+MSG_LOST_HEAD,Kopf ab.,Head off.
+MSG_SEVER_ARMR,Arm ab!,Arm off!
+MSG_SEVER_ARML,Arm ab!,Arm off!
+MSG_SEVER_LEGR,Bein ab!,Leg off!
+MSG_SEVER_LEGL,Bein ab!,Leg off!
+MSG_SEVER_HEAD,Kopf ab!,Head off!
+WEAPON_LIMB,Abgetrenntes Glied,Severed limb

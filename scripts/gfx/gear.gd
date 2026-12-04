@@ -25,6 +25,13 @@ static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leat
 				var s := SeMesh.inst(stud, metal, n, Vector3(sin(a) * 0.1, y - 0.1, cos(a) * 0.1))
 				s.look_at_from_position(s.position, s.position + Vector3(sin(a), 0, cos(a)), Vector3.UP)
 				s.rotate_object_local(Vector3.RIGHT, -PI / 2.0)
+		"limb":
+			# abgetrennter Unterarm als Knüppel: Hand oben (Griff), blutiges Ende unten
+			var skin := SeLook.mat(SeLook.SKIN_DARK, 0.0)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.12), Vector2(0.05, 0.1), Vector2(0.055, 0.02), Vector2(0.045, -0.02)]), 10, 1.0, 1.3), skin, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.04, 0.0), Vector2(0.05, -0.2), Vector2(0.065, -0.45), Vector2(0.07, -0.62), Vector2(0.06, -0.68)]), 12), skin, n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.065, -0.66), Vector2(0.07, -0.69), Vector2(0.05, -0.71), Vector2(0.0, -0.72)]), 12), SeLook.mat(Color("5a0f0b"), 0.0), n)
+			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, -0.7), Vector2(0.018, -0.72), Vector2(0.016, -0.77), Vector2(0.0, -0.78)]), 6), SeLook.mat(Color("e8dcc0"), 0.0, 1.2), n)
 	return n
 
 
