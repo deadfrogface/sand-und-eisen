@@ -1,0 +1,23 @@
+{
+  "project": "Sand und Eisen",
+  "stage": "Prototyp",
+  "updated": "2026-12-04T00:02:02.686Z",
+  "version": "0.0.0",
+  "now": "Repo angelegt: Kampf-Prototyp (eine Arena, ein Kämpfer, drei Waffen, 1 gegen 3) – Claude baut die erste Version.",
+  "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
+  "next": [
+    "Eine Arena, ein Kämpfer, drei Waffen (Schwert, Keule, Schild) mit Haltbarkeit",
+    "Gegner-KI für 1 gegen 3",
+    "Gunst-der-Menge-Leiste mit Waffenwurf",
+    "Lock-on-Kamera",
+    "Fun-Test mit 5 Leuten – erst danach weiter"
+  ],
+  "blockers": [],
+  "log": [
+    {
+      "date": "2026-12-04",
+      "summary": "Idee bewertet (38/100, parken) – Nutzer will einen 3–4-Wochen-Kampf-Prototyp; Repo angelegt.",
+      "by": "DFF Studios"
+    }
+  ]
+}

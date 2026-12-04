@@ -1,0 +1,16 @@
+; Godot 4 – angelegt von DFF Studios
+config_version=5
+
+[application]
+
+config/name="Sand und Eisen"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
