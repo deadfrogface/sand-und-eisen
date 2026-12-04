@@ -202,7 +202,7 @@ func _process(_delta: float) -> void:
 	_msg.modulate.a = clampf(arena.message_t, 0.0, 1.0)
 	var here := arena.pickup_here()
 	if here != "":
-		_prompt.text = tr("HUD_PICKUP") % tr(String(SeConfig.weapon(here)["name"]))
+		_prompt.text = tr("HUD_PICKUP") % tr(String(SeWeapons.def(here)["name"]))
 	elif arena.crowd.can_gift() and arena.crowd.appeal_cd <= 0.0:
 		_prompt.text = tr("HUD_APPEAL")
 	else:

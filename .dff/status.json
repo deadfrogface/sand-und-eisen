@@ -1,18 +1,24 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T23:30:00Z",
+  "updated": "2026-12-04T11:08:34Z",
   "version": "0.4.0",
-  "now": "0.4: Wucht bricht Arme und Beine und schlägt Schädel ein (Helm muss erst weg), Helme mit Haltbarkeit; Waffen, Glieder und Köpfe werfen – auf Gegner oder in die Ränge; Menge anfeuern (Geschenke, Brot, Gunst ×2). Systeme in docs/systeme.md.",
+  "now": "Systeme getrennt: Waffen, Aufheben, Werfen, Verletzungen, Menge und KI liegen als eigene Addons (addons/se_*) mit Einstieg, JSON-Werten, Tests und README; die Arena verdrahtet nur noch (PR auf claude/issue-1).",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "Selbst spielen: Bruch-/Schädel-Chancen und Wurfgefühl in config/rules.json nachstellen",
+    "PR „Systeme trennen“ prüfen und nach PR #2 mergen",
+    "Selbst spielen: Bruch-/Schädel-Chancen und Wurfgefühl in addons/se_gore/gore.json bzw. se_throw/throw.json nachstellen",
     "Spieltest mit 5 Leuten (docs/spieltest.md)",
     "Echte Klänge (OGG) für Knochen, Schädel, Menge",
     "Einstellungsmenü mit Schalter „Zerstückelung“ und Haltbarkeit an/aus"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-04",
+      "summary": "Systeme getrennt: 7 Addons (se_shared, se_weapons, se_pickup, se_throw, se_gore, se_crowd, se_brain), Abläufe SeHitFlow/SeEnemyDirector, Bild SeArenaView, Abhängigkeits-Test; arena.gd 936 → 515 Zeilen; 39 Tests, Verhalten gleich.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-04",
       "summary": "0.4.0: Wucht-Verletzungen (Brüche, Schädel, Helme), Werfen auf Gegner und in die Menge, Anfeuern mit Geschenken und Verdopplung; 28 Tests.",

@@ -1,6 +1,6 @@
 class_name SeWeapon
 extends RefCounted
-## Eine Waffe in der Hand (oder am Boden): Art und Haltbarkeit. Fäuste sind unzerstörbar.
+## Eine Waffe in der Hand (oder am Boden): Art und Haltbarkeit. Fäuste sind unzerstörbar. Werte aus SeWeapons (weapons.json).
 
 var id: String
 var durability: float
@@ -9,7 +9,7 @@ var max_durability: float
 
 func _init(p_id: String, p_durability: float = -1.0) -> void:
 	id = p_id
-	max_durability = float(SeConfig.weapon(id).get("durability", 0))
+	max_durability = float(SeWeapons.def(id).get("durability", 0))
 	durability = max_durability if p_durability < 0.0 else minf(p_durability, max_durability)
 
 
@@ -18,7 +18,7 @@ static func fists() -> SeWeapon:
 
 
 func def() -> Dictionary:
-	return SeConfig.weapon(id)
+	return SeWeapons.def(id)
 
 
 func is_fists() -> bool:

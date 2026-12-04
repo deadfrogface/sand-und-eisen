@@ -1,4 +1,4 @@
-## Basis für Tests: Methoden mit Präfix test_ werden vom Läufer (run_tests.gd) aufgerufen.
+## Basis für Tests: Methoden mit Präfix test_ werden vom Läufer (SeTestRunner, tests/run_tests.gd) aufgerufen.
 class_name SeTestCase
 extends RefCounted
 
