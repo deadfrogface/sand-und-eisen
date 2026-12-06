@@ -21,6 +21,12 @@ var _wall := 13.6
 var _top_r := 0.0
 var _top_y := 0.0
 var _stones: Dictionary = {}
+var _sun: DirectionalLight3D
+var _env: Environment
+
+
+func _ready() -> void:
+	set_quality(SeQuality.level())
 
 
 func build() -> void:
@@ -120,6 +126,16 @@ func _light() -> void:
 	e.adjustment_contrast = 1.06
 	env.environment = e
 	add_child(env)
+	_sun = sun
+	_env = e
+	set_quality(SeQuality.level())
+
+
+## Grafikstufe (SeQuality) anwenden.
+func set_quality(lv: int) -> void:
+	if _env == null:
+		return
+	SeQuality.apply(get_viewport() if is_inside_tree() else null, _env, _sun, lv)
 
 
 # --- Boden und Mauern ---------------------------------------------------------------
@@ -351,7 +367,10 @@ func _cavea() -> Array[Vector2]:
 	for t in TIERS.size():
 		for s in int(TIERS[t]):
 			y += RISER
-			pts.append(Vector2(r, y))
+			# vorstehende Stufenkante (Schattenlinie unter jeder Sitzreihe)
+			pts.append(Vector2(r, y - 0.07))
+			pts.append(Vector2(r - 0.05, y - 0.06))
+			pts.append(Vector2(r - 0.05, y))
 			r += TREAD
 			pts.append(Vector2(r, y))
 			rows.append(Vector2(r - TREAD * 0.55, y))
@@ -363,7 +382,7 @@ func _cavea() -> Array[Vector2]:
 			pts.append(Vector2(r, y))
 	_top_r = r
 	_top_y = y
-	var cav := SeMesh.ring(SeMesh.p(pts), 160)
+	var cav := SeMesh.ring(SeMesh.p(pts), 240)
 	_noshadow(SeMesh.inst(cav, _stone(SeLook.STONE.darkened(0.06), Vector2(-100, -100), "white_sandstone_bricks", 0.55), self))
 	# Rangmauern mit rotem Band
 	for b in bands:
@@ -398,9 +417,9 @@ func _arcade() -> void:
 	var floor_ := SeMesh.ring(SeMesh.p([Vector2(_top_r, _top_y), Vector2(r + 1.2, _top_y)]), 160)
 	SeMesh.inst(floor_, stone, self)
 	var col := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.42, 0.0), Vector2(0.42, 0.18), Vector2(0.34, 0.26), Vector2(0.3, 0.4),
-		Vector2(0.26, 3.1), Vector2(0.34, 3.25), Vector2(0.44, 3.4), Vector2(0.44, 3.55), Vector2(0.0, 3.55)]), 12)
+		Vector2(0.28, 1.2), Vector2(0.26, 3.1), Vector2(0.3, 3.14), Vector2(0.3, 3.18), Vector2(0.34, 3.25), Vector2(0.44, 3.4), Vector2(0.44, 3.55), Vector2(0.0, 3.55)]), 20)
 	var n := 56
-	var arch := SeMesh.tube(SeMesh.arc(Vector3.ZERO, 1.0, 0.0, 180.0, 12), _const(13, 0.2), 6, 1.4, Vector3.RIGHT)
+	var arch := SeMesh.tube(SeMesh.arc(Vector3.ZERO, 1.0, 0.0, 180.0, 20), _const(21, 0.2), 10, 1.4, Vector3.RIGHT)
 	for i in n:
 		var a := TAU * i / n
 		var pos := Vector3(sin(a), 0, cos(a)) * r + Vector3(0, _top_y, 0)
@@ -447,22 +466,19 @@ func _velarium() -> void:
 
 # --- Publikum --------------------------------------------------------------------------
 
-func _person() -> ArrayMesh:
-	# Tunika mit Schultern, Hals, Kopf, Haar; UV.x = 1 Haut, UV.y = 1 Arme, UV = (0.5, 0) Haar
-	var torso := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.23, 0.12), Vector2(0.22, 0.3), Vector2(0.2, 0.44),
-		Vector2(0.21, 0.52), Vector2(0.17, 0.58), Vector2(0.06, 0.62), Vector2(0.0, 0.62)]), 10, 1.0, 0.68)
-	var neck := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.58), Vector2(0.045, 0.58), Vector2(0.045, 0.67), Vector2(0.0, 0.67)]), 6)
-	var head := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.64), Vector2(0.06, 0.66), Vector2(0.09, 0.72), Vector2(0.095, 0.79), Vector2(0.085, 0.85), Vector2(0.05, 0.89), Vector2(0.0, 0.9)]), 9, 1.0, 1.1)
-	var hair := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.92), Vector2(0.06, 0.905), Vector2(0.095, 0.86), Vector2(0.1, 0.8), Vector2(0.08, 0.79), Vector2(0.0, 0.84)]), 9, 1.0, 1.15)
-	var parts: Array = [[torso, Transform3D.IDENTITY, Vector2(0, 0)], [neck, Transform3D.IDENTITY, Vector2(1, 0)],
-		[head, Transform3D.IDENTITY, Vector2(1, 0)], [hair, Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.012)), Vector2(0.5, 0)]]
-	for side: float in [-1.0, 1.0]:
-		var arm := SeMesh.tube([Vector3(side * 0.19, 0.54, 0.0), Vector3(side * 0.23, 0.38, -0.04), Vector3(side * 0.18, 0.24, -0.14)] as Array[Vector3],
-			[0.06, 0.05, 0.045] as Array[float], 6)
-		parts.append([arm, Transform3D.IDENTITY, Vector2(0, 1)])
-		var hand := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.035, 0.01), Vector2(0.035, 0.05), Vector2(0.0, 0.06)]), 5)
-		parts.append([hand, Transform3D(Basis.IDENTITY, Vector3(side * 0.17, 0.18, -0.17)), Vector2(1, 1)])
-	return SeMesh.merge(parts)
+## Eine Karte je Zuschauer (Bild aus assets/crowd/, gebacken mit tools/bake_crowd.gd). Die Box ist so breit wie hoch,
+## weil sich die Karte zur Kamera dreht.
+func _card() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for uv: Vector2 in [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]:
+		st.set_uv(uv)
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(Vector3(uv.x - 0.5, 1.0 - uv.y, 0.0))
+	var mesh := st.commit()
+	var c := SePeople.CELL
+	mesh.custom_aabb = AABB(Vector3(-c.x * 0.5, c.z, -c.x * 0.5), Vector3(c.x, c.y + 0.3, c.x))
+	return mesh
 
 
 func _people(rows: Array[Vector2]) -> void:
@@ -470,7 +486,10 @@ func _people(rows: Array[Vector2]) -> void:
 	rng.seed = 7
 	_crowd_mat = ShaderMaterial.new()
 	_crowd_mat.shader = load("res://shaders/crowd.gdshader")
-	var mesh := _person()
+	_crowd_mat.set_shader_parameter("mask_tex", load("res://assets/crowd/people_mask.png"))
+	_crowd_mat.set_shader_parameter("normal_tex", load("res://assets/crowd/people_normal.png"))
+	_crowd_mat.set_shader_parameter("cell", SePeople.CELL)
+	var mesh := _card()
 	var cloth: Array[Color] = [SeLook.BLOOD_RED.darkened(0.1), Color("b8a98a"), Color("6b5a3a"), Color("9a6a34"), Color("4f4236"), Color("a89878"), Color("6e3426"), Color("7a6e48"), Color("3e3a34"), Color("5a4a6a").darkened(0.3), Color("8a4a2a")]
 	var skins: Array[Color] = [SeLook.SKIN, SeLook.SKIN_DARK, Color("d9a47a"), Color("a87650"), Color("7a4a30")]
 	var xfs: Array[Transform3D] = []

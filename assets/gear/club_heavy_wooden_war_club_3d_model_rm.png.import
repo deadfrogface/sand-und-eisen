@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://58h1go6swkmt"
-path="res://.godot/imported/club_heavy_wooden_war_club_3d_model_rm.png-6e2f86a851827b9fbe74d68a9dda7d1f.ctex"
+path.s3tc="res://.godot/imported/club_heavy_wooden_war_club_3d_model_rm.png-6e2f86a851827b9fbe74d68a9dda7d1f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "74b5f83fbd0d66bc399496f1cdaacede"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gear/club_heavy_wooden_war_club_3d_model_rm.png"
-dest_files=["res://.godot/imported/club_heavy_wooden_war_club_3d_model_rm.png-6e2f86a851827b9fbe74d68a9dda7d1f.ctex"]
+dest_files=["res://.godot/imported/club_heavy_wooden_war_club_3d_model_rm.png-6e2f86a851827b9fbe74d68a9dda7d1f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

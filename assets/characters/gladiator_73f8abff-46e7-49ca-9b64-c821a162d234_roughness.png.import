@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfnung2yyif2j"
-path="res://.godot/imported/gladiator_73f8abff-46e7-49ca-9b64-c821a162d234_roughness.png-20ed47cd49e1f0c5f6002ff9f153bf77.ctex"
+path.s3tc="res://.godot/imported/gladiator_73f8abff-46e7-49ca-9b64-c821a162d234_roughness.png-20ed47cd49e1f0c5f6002ff9f153bf77.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e255e5120272dfe4f9ecb437d8ab175c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/gladiator_73f8abff-46e7-49ca-9b64-c821a162d234_roughness.png"
-dest_files=["res://.godot/imported/gladiator_73f8abff-46e7-49ca-9b64-c821a162d234_roughness.png-20ed47cd49e1f0c5f6002ff9f153bf77.ctex"]
+dest_files=["res://.godot/imported/gladiator_73f8abff-46e7-49ca-9b64-c821a162d234_roughness.png-20ed47cd49e1f0c5f6002ff9f153bf77.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

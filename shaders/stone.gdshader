@@ -30,25 +30,33 @@ void vertex() {
 }
 
 void fragment() {
+	// eine Projektion je Pixel (3 statt 9 Abfragen): Böden von oben, Wände um die Arenamitte gewickelt,
+	// Flächen quer dazu (Torpfeiler-Seiten) entlang der Mitte-Richtung
 	vec3 wn = normalize(v_wn);
-	vec3 w = pow(abs(wn), vec3(6.0));
-	w /= (w.x + w.y + w.z);
-	vec2 ux = vec2(v_world.z * sign(wn.x), -v_world.y) * tiling;
-	vec2 uy = v_world.xz * tiling;
-	vec2 uz = vec2(-v_world.x * sign(wn.z), -v_world.y) * tiling;
-	vec3 c = texture(tex_albedo, ux).rgb * w.x + texture(tex_albedo, uy).rgb * w.y + texture(tex_albedo, uz).rgb * w.z;
-	vec3 arm = texture(tex_arm, ux).rgb * w.x + texture(tex_arm, uy).rgb * w.y + texture(tex_arm, uz).rgb * w.z;
-	// Normalen je Ebene in Weltkoordinaten (Whiteout-Mischung)
-	vec3 nx = unpack_n(texture(tex_normal, ux));
-	vec3 ny = unpack_n(texture(tex_normal, uy));
-	vec3 nz = unpack_n(texture(tex_normal, uz));
-	nx.xy *= normal_strength;
-	ny.xy *= normal_strength;
-	nz.xy *= normal_strength;
-	vec3 tx = vec3(abs(nx.z) * wn.x, -nx.y + wn.y, nx.x * sign(wn.x) + wn.z);
-	vec3 ty = vec3(ny.x + wn.x, abs(ny.z) * wn.y, ny.y + wn.z);
-	vec3 tz = vec3(-nz.x * sign(wn.z) + wn.x, -nz.y + wn.y, abs(nz.z) * wn.z);
-	vec3 nw = normalize(tx * w.x + ty * w.y + tz * w.z);
+	float r = max(length(v_world.xz), 0.001);
+	vec3 rad = vec3(v_world.x / r, 0.0, v_world.z / r);
+	vec3 tng = vec3(-rad.z, 0.0, rad.x);
+	vec2 uv;
+	vec3 T;
+	vec3 B;
+	if (abs(wn.y) > 0.7) {
+		uv = v_world.xz * tiling;
+		T = vec3(1.0, 0.0, 0.0);
+		B = vec3(0.0, 0.0, -1.0);
+	} else if (abs(dot(wn, rad)) > 0.5) {
+		uv = vec2(atan(v_world.z, v_world.x) * r, -v_world.y) * tiling;
+		T = tng;
+		B = vec3(0.0, 1.0, 0.0);
+	} else {
+		uv = vec2(dot(v_world, rad), -v_world.y) * tiling;
+		T = rad;
+		B = vec3(0.0, 1.0, 0.0);
+	}
+	vec3 c = texture(tex_albedo, uv).rgb;
+	vec3 arm = texture(tex_arm, uv).rgb;
+	vec3 tn = unpack_n(texture(tex_normal, uv));
+	tn.xy *= normal_strength;
+	vec3 nw = normalize(T * tn.x + B * tn.y + wn * tn.z);
 
 	// Wiederholung brechen: große, weiche Farb- und Helligkeitsflecken
 	float big = fbm(v_world * 0.18);

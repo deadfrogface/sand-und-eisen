@@ -210,6 +210,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_F10 and view != null:
+		var lv := (SeQuality.level() + 1) % SeQuality.NAMES.size()
+		SeQuality.save(lv)
+		view.world.set_quality(lv)
+		_say("Grafik: %s" % SeQuality.NAMES[lv])
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()

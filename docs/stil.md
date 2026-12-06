@@ -12,9 +12,12 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
   Patina und Kratzer im Shader; Figuren mit Textur nutzen Farbe, Normale und Rauheit der Tripo-Karten.
 - **Farben** aus `SeLook` (`scripts/gfx/look.gd`). Steinfarben tönen die Karte nur relativ zu `SeLook.STONE`.
 - **Himmel**: `assets/sky/kiara_7_late-afternoon_2k.hdr` (Poly Haven, CC0) als Panorama, Umgebungslicht und Spiegelungen
-  aus dem Himmel. Sonne mit 4 Schattenstufen und Lichtbahnen im Volumen-Staub, AgX, SSAO + SSIL.
+  aus dem Himmel. Sonne mit 4 Schattenstufen und Lichtbahnen im Volumen-Staub, AgX, SSAO + SSIL (nur Stufe „hoch“).
 - **Stoff** (`shaders/cloth.gdshader`): Segel lassen Licht durch, Banner haben Falten und Saum.
-- **Publikum** (`shaders/crowd.gdshader`): Tunika, Haar, Haut; unten dunkler (gedrängt).
+- **Publikum**: Zuschauer-Figuren (`scripts/gfx/people.gd`, 4 Varianten × 4 Haltungen) werden in zwei Bildbögen gebacken
+  (`godot --path . -s res://tools/bake_crowd.gd` → `assets/crowd/`: Teile-Maske + Normale). Im Spiel ist jeder Zuschauer eine
+  Karte, die sich zur Kamera dreht (`shaders/crowd.gdshader`): Farben je Person, Licht über die gebackene Normale, Jubeln = Haltung wechseln.
+  Nach Änderungen an `people.gd` neu backen.
 - **Blut**: dunkelrote Spritzer, Flecken bleiben im Sand (höchstens 36). Nie Gedärm.
 - **Bildschirm**: `shaders/post.gdshader` (leichte S-Kurve, Vignette, feines Korn, Rand rot bei wenig Leben).
 
@@ -26,7 +29,9 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
 | `shaders/stone.gdshader` | Mauerwerk/Holz mit Karten, optional bemaltes Band mit Mäander |
 | `shaders/sand.gdshader` | Arena-Sand: Karten, Rechenrippen, Flecken, dunkler Rand |
 | `shaders/cloth.gdshader` | Sonnensegel, Banner (weht) |
-| `shaders/crowd*.gdshader*` | Publikum: Bewegung im Shader (hüpfen, Arme hoch) je nach Stimmung |
+| `shaders/crowd.gdshader` | Publikum als Karten aus `assets/crowd/` (hüpfen, Haltung je Stimmung) |
+| `scripts/gfx/people.gd` | Zuschauer-Figuren zum Backen (`tools/bake_crowd.gd`) |
+| `scripts/gfx/quality.gd` | Grafikstufen niedrig/mittel/hoch (F10) |
 | `shaders/fire.gdshader` | Flammenzungen der Feuerschalen |
 | `scripts/gfx/rig.gd` | Tripo-Figur auf Mixamo-Skelett mit Animationen |
 | `scripts/gfx/gear.gd` | Helm, Schild, Gladius, Keule: Tripo-Modelle aus `assets/gear/`, sonst Code-Formen (Galea, Secutor, Murmillo, Thraex) |
@@ -35,6 +40,13 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
 ## Herkunft der Karten (alle CC0, Poly Haven)
 `dense_sand`, `old_sandstone_02`, `white_sandstone_bricks`, `weathered_planks` (je 2k: diff, nor_gl, arm) und
 `kiara_7_late-afternoon` (HDRI 2k). Neue Karten: `https://api.polyhaven.com/files/<id>`.
+
+## Leistung (seit 0.7.1)
+Ziel: flüssig auf Laptop-Grafik (gemessen: Ryzen 5 4650U, 1280×720). Grafikstufen in `SeQuality`: eingebaute Grafik startet auf
+„mittel“ (ohne Volumen-Staub, SSAO, SSIL, MSAA; FXAA, 75 % Auflösung mit FSR) ≈ 50 Bilder/s, „niedrig“ ≈ 64, „hoch“ ≈ 27.
+F10 wechselt im Spiel. Regeln: Texturen immer mit Mipmaps und VRAM-Kompression importieren (ohne Mipmaps kostete der
+Sand allein 22 ms); keine Rauschschleifen im Shader, stattdessen `se_noise` (globale Textur, `tools/bake_noise.gd`);
+große Mengen gleicher Dinge als Karten statt Meshes. Messen: `godot --path . --resolution 1280x720 res://tools/bench.tscn -- [--q=0|1|2] [--scan]`.
 
 ## Prüfen
 `godot --path . --resolution 1280x720 res://tools/shots.tscn` erzeugt Kampfbilder und drei Kamerafahrten

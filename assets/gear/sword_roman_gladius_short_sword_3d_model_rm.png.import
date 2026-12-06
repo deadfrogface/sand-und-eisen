@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b76egcnh46lt5"
-path="res://.godot/imported/sword_roman_gladius_short_sword_3d_model_rm.png-b0fbf444ae6c31d066d07525e6b279c9.ctex"
+path.s3tc="res://.godot/imported/sword_roman_gladius_short_sword_3d_model_rm.png-b0fbf444ae6c31d066d07525e6b279c9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "25c8a4321164f236307d499eb70e37d8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gear/sword_roman_gladius_short_sword_3d_model_rm.png"
-dest_files=["res://.godot/imported/sword_roman_gladius_short_sword_3d_model_rm.png-b0fbf444ae6c31d066d07525e6b279c9.ctex"]
+dest_files=["res://.godot/imported/sword_roman_gladius_short_sword_3d_model_rm.png-b0fbf444ae6c31d066d07525e6b279c9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

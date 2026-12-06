@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qyyptck8v4xt"
-path="res://.godot/imported/shield_round_gladiator_shield_3d_model_normal.png-fa61c4f34f4752a5c610fa16902bf309.ctex"
+path.s3tc="res://.godot/imported/shield_round_gladiator_shield_3d_model_normal.png-fa61c4f34f4752a5c610fa16902bf309.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88a593e61c36bf0ebcf629fc072c8fb7"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gear/shield_round_gladiator_shield_3d_model_normal.png"
-dest_files=["res://.godot/imported/shield_round_gladiator_shield_3d_model_normal.png-fa61c4f34f4752a5c610fa16902bf309.ctex"]
+dest_files=["res://.godot/imported/shield_round_gladiator_shield_3d_model_normal.png-fa61c4f34f4752a5c610fa16902bf309.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

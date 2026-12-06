@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di5q4chw4m214"
-path="res://.godot/imported/helmet_ancient_roman_gladiator_helmet_3d_model_rm.png-23fc3ca8ee5989a95159e4c5b95492ce.ctex"
+path.s3tc="res://.godot/imported/helmet_ancient_roman_gladiator_helmet_3d_model_rm.png-23fc3ca8ee5989a95159e4c5b95492ce.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8dbe36bdf8902762bcfd9a00709de4b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gear/helmet_ancient_roman_gladiator_helmet_3d_model_rm.png"
-dest_files=["res://.godot/imported/helmet_ancient_roman_gladiator_helmet_3d_model_rm.png-23fc3ca8ee5989a95159e4c5b95492ce.ctex"]
+dest_files=["res://.godot/imported/helmet_ancient_roman_gladiator_helmet_3d_model_rm.png-23fc3ca8ee5989a95159e4c5b95492ce.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
