@@ -8,6 +8,7 @@ Aufruf (Blender 5.3, ohne Oberfläche):
   z. B. idle.fbx, run.fbx, slash.fbx. Andere Namen lassen sich über anims.json (Dateiname → Name) abbilden.
 - Das Netz wird nach dem stärksten Knochen je Fläche in Teile getrennt (part_head, part_armR, part_armL, part_legR,
   part_legL, part_torso), damit Godot Glieder einzeln abtrennen kann. Alle Teile bleiben am selben Skelett.
+- --tex 0 lässt Texturen weg (Figur wird im Shader eingefärbt), sonst werden sie auf höchstens --tex Pixel verkleinert.
 - Knochen verlieren das Präfix „mixamorig:“ (Godot-Pfade ohne Doppelpunkt).
 """
 import bpy
@@ -21,6 +22,7 @@ args = {argv[i].lstrip("-"): argv[i + 1] for i in range(0, len(argv) - 1, 2)}
 CHAR = args["char"]
 ANIMS = args.get("anims", "")
 OUT = args["out"]
+TEX = int(args.get("tex", "1024"))  # 0 = Texturen weglassen, sonst größte Kantenlänge
 
 # Knochen → Teil (Kinder erben über die Kette)
 PART_ROOTS = {
@@ -146,6 +148,12 @@ def main() -> None:
             for g in o.vertex_groups:
                 g.name = clean(g.name)
 
+    for img in list(bpy.data.images):
+        if TEX <= 0:
+            bpy.data.images.remove(img)
+        elif max(img.size) > TEX:
+            f = TEX / max(img.size)
+            img.scale(int(img.size[0] * f), int(img.size[1] * f))
     os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_animations=True,
                               export_animation_mode="NLA_TRACKS", export_yup=True, export_apply=False,

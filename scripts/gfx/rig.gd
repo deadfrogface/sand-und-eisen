@@ -23,6 +23,7 @@ var _player: AnimationPlayer
 var _parts: Dictionary = {}  # Teil → MeshInstance3D
 var _clip := ""
 var _att: Dictionary = {}  # Knochen → BoneAttachment3D
+var _unit := 1.0  # Maßstab Skelett → Meter (Mixamo: cm)
 
 
 ## Ist das Modell da (LFS geholt, importiert)?
@@ -57,7 +58,9 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var sc := float(_clips.get("scale", 1.0))
 	model.scale = Vector3.ONE * sc
 	_skel = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_unit = (_skel.get_parent() as Node3D).transform.basis.get_scale().x
 	_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_strip_root_motion(_skel.get_parent() as Node3D)
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.playback_default_blend_time = 0.12
 	var loops: Array = _clips.get("loop", [])
@@ -69,16 +72,20 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 		_parts[part] = mi
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s)
-			var m := _m(Color(1.0, 0.96, 0.9), 0.0)
+			var m := _m(skin, 0.0)
 			if src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:
 				m.set_shader_parameter("use_tex", true)
 				m.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
-			elif src is BaseMaterial3D:
-				var c := (src as BaseMaterial3D).albedo_color
-				m.set_shader_parameter("albedo", Vector3(c.r, c.g, c.b))
 			mi.set_surface_override_material(s, m)
 	# Ausrüstung an den Knochen (Maße aus clips.json → gear, im Modellmaßstab)
 	var gear: Dictionary = _clips.get("gear", {})
+	# Lendenschurz (subligaculum) und breiter Gürtel (balteus), wie bei SeBody
+	var m_cloth := _m(cloth, 0.0)
+	var loin := Node3D.new()
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.17, 0.08), Vector2(0.2, 0.0), Vector2(0.23, -0.12), Vector2(0.25, -0.22), Vector2(0.0, -0.22)]), 20, 1.2, 0.9), m_cloth, loin)
+	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.175, 0.15), Vector2(0.19, 0.13), Vector2(0.195, 0.04), Vector2(0.18, 0.02)]), 24, 1.2, 0.95, 1.0, false), m_metal, loin)
+	SeMesh.inst(SeMesh.tube([Vector3(0, 0.04, -0.19), Vector3(0, -0.15, -0.23), Vector3(0, -0.34, -0.21)] as Array[Vector3], [0.08, 0.09, 0.08] as Array[float], 10, 0.2, Vector3.FORWARD), m_cloth, loin)
+	_attach("Hips", loin, gear.get("hips", {}))
 	var helm := SeGear.helmet(kind, m_metal, m_crest, m_ink)
 	_helm = helm
 	_attach("Head", helm, gear.get("helm", {}))
@@ -129,9 +136,33 @@ func _attach(bone: String, node: Node3D, o: Dictionary) -> void:
 	a3.add_child(node)
 	var p: Array = o.get("pos", [0, 0, 0])
 	var r: Array = o.get("rot", [0, 0, 0])
-	node.position = Vector3(p[0], p[1], p[2])
+	node.position = Vector3(p[0], p[1], p[2]) / _unit
 	node.rotation_degrees = Vector3(r[0], r[1], r[2])
-	node.scale = Vector3.ONE * float(o.get("scale", 1.0))
+	node.scale = Vector3.ONE * float(o.get("scale", 1.0)) / _unit
+
+
+## Schleifen-Clips laufen auf der Stelle: waagrechtes Wandern der Hüfte herausrechnen (Wippen bleibt).
+## Einmal je Clip (die Animationen sind zwischen allen Kämpfern geteilt).
+func _strip_root_motion(holder: Node3D) -> void:
+	var up := holder.transform.basis.inverse() * Vector3.UP
+	up = up.normalized()
+	var path := NodePath(String(holder.name) + "/Skeleton3D:Hips")
+	for n: StringName in _player.get_animation_list():
+		var an := _player.get_animation(n)
+		if an.has_meta("se_inplace") or not (_clips.get("loop", []) as Array).has(String(n)):
+			continue
+		an.set_meta("se_inplace", true)
+		var t := an.find_track(path, Animation.TYPE_POSITION_3D)
+		var cnt := an.track_get_key_count(t) if t >= 0 else 0
+		if cnt < 2:
+			continue
+		var a: Vector3 = an.track_get_key_value(t, 0)
+		var b: Vector3 = an.track_get_key_value(t, cnt - 1)
+		var drift := (b - a) - up * (b - a).dot(up)
+		for i in cnt:
+			var v: Vector3 = an.track_get_key_value(t, i)
+			var f := an.track_get_key_time(t, i) / maxf(an.length, 0.001)
+			an.track_set_key_value(t, i, v - drift * f)
 
 
 func _play(clip: String, blend: float = -1.0) -> void:
@@ -280,15 +311,13 @@ func detach(part: String) -> Node3D:
 		var h := _helm.duplicate() as Node3D
 		a.add_child(h)
 		_helm.visible = false
-	# Schnitt in den Ursprung, Glied entlang −Y (Kopf +Y); Modellmaßstab mitnehmen
-	var model := _skel.get_parent() as Node3D
-	var sc := model.scale.x
-	var p0 := _skel.get_bone_global_pose(cut).origin
-	var p1 := _skel.get_bone_global_pose(tip).origin if tip >= 0 else p0 + Vector3.DOWN
+	# Schnitt in den Ursprung, Glied entlang −Y (Kopf +Y), in Welt-Ausrichtung und Metern
+	var g := _skel.global_transform if _skel.is_inside_tree() else (_skel.get_parent() as Node3D).transform
+	var p0 := g * _skel.get_bone_global_pose(cut).origin
+	var p1 := g * _skel.get_bone_global_pose(tip).origin if tip >= 0 else p0 + Vector3.DOWN
 	var dir := (p1 - p0).normalized()
 	var q := Quaternion(dir, Vector3.UP if part == "head" else Vector3.DOWN)
-	var b := Basis(q).scaled(Vector3.ONE * sc)
-	sk.transform = Transform3D(b, -(b * p0))
+	sk.transform = Transform3D(Basis(q), Vector3.ZERO) * Transform3D(g.basis, g.origin - p0)
 	# Stumpf am Elternknochen
 	var parent := _skel.get_bone_parent(cut)
 	var stump := Node3D.new()
@@ -296,11 +325,12 @@ func detach(part: String) -> Node3D:
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(r, -0.03), Vector2(r * 1.08, 0.0), Vector2(r * 0.8, 0.025), Vector2(0.0, 0.03)]), 12), _stump_mat, stump)
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.055), Vector2(r * 0.3, 0.045), Vector2(r * 0.28, 0.0), Vector2(0.0, 0.0)]), 8), _bone_mat, stump)
 	var rest := _skel.get_bone_rest(cut).origin
-	_attach(_skel.get_bone_name(parent), stump, {"pos": [rest.x, rest.y, rest.z], "scale": 1.0 / sc})
+	_attach(_skel.get_bone_name(parent), stump, {"pos": [rest.x * _unit, rest.y * _unit, rest.z * _unit]})
 	var cap := Node3D.new()
-	sk.add_child(cap)
+	piece.add_child(cap)
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(r, -0.03), Vector2(r * 1.05, 0.0), Vector2(r * 0.8, 0.02), Vector2(0.0, 0.025)]), 12), _stump_mat, cap)
-	cap.transform = Transform3D(Basis(Quaternion(Vector3.UP, -dir)).scaled(Vector3.ONE / sc), p0)
+	if part == "head":
+		cap.rotation_degrees.x = 180.0
 	_update_grip()
 	_overrides()
 	return piece

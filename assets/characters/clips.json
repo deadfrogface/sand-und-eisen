@@ -1,0 +1,23 @@
+{
+  "_": "Zuordnung Zustand → Mixamo-Clip für SeRig. hit = Anteil des Clips, an dem der Schlag trifft [Anfang, Ende]. gear: Lage der Ausrüstung am Knochen in Metern/Grad.",
+  "scale": 1.06,
+  "walk_speed": 1.4,
+  "run_speed": 4.0,
+  "loop": ["idle", "walk", "walk_back", "run", "strafe_l", "strafe_r", "block", "held"],
+  "map": {
+    "light": {"clip": "slash", "hit": [0.3, 0.45]},
+    "heavy": {"clip": "slash_heavy", "hit": [0.55, 0.7]},
+    "bash": {"clip": "bash", "hit": [0.35, 0.55]},
+    "throw": {"clip": "throw", "hit": [0.5, 0.6]},
+    "appeal": {"clip": "cheer", "hit": [0.3, 0.5]}
+  },
+  "gear": {
+    "helm": {"pos": [0, 0.05, 0.015], "rot": [0, 180, 0], "scale": 0.66},
+    "hips": {"pos": [0, 0.04, 0], "rot": [0, 180, 0], "scale": 0.9},
+    "manica": {"pos": [0, 0.0, 0], "rot": [0, 0, 0], "scale": 0.9},
+    "greave": {"pos": [0, 0.0, 0], "rot": [0, 0, 0], "scale": 0.85},
+    "shield": {"pos": [0.0, 0.12, 0.08], "rot": [90, 0, 0], "scale": 0.9},
+    "gripR": {"pos": [0, 0.08, 0.02], "rot": [-90, 0, 0], "scale": 1.0},
+    "gripL": {"pos": [0, 0.08, 0.02], "rot": [-90, 0, 0], "scale": 1.0}
+  }
+}
