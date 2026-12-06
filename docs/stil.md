@@ -42,7 +42,7 @@ Mixamo-Skelett, mit Mixamo-Animationen („Sword and Shield Pack“). Helm, Schi
 bleiben eigene Teile aus `SeGear`/`SeMesh` und hängen an Knochen. Der Toon-Shader nimmt die Textur (`use_tex`), zieht sie
 in Stufen und entsättigt leicht (`tex_sat`). Kontur wie bisher.
 
-Neu bauen (Blender 5.3, `C:\Program Files\Blender Foundation\Blender 5.3lender.exe`):
+Neu bauen (Blender 5.3, `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`):
 1. `blender -b --factory-startup -P tools/blender/tripo_rig.py -- --mesh <tripo.fbx> --skel <mixamo-figur.fbx> --out figur.blend`
 2. `blender -b --factory-startup -P tools/blender/mixamo_pack.py -- --char figur.blend --anims <ordner mit idle.fbx, walk.fbx …> --out assets/characters/gladiator.glb --tex 2048`
 3. Zuordnung und Trefferfenster in `assets/characters/clips.json`, Prüfbilder: `godot --path . --resolution 960x720 res://tools/rig_shots.tscn`.
