@@ -29,7 +29,7 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
 | `shaders/crowd*.gdshader*` | Publikum: Bewegung im Shader (hüpfen, Arme hoch) je nach Stimmung |
 | `shaders/fire.gdshader` | Flammenzungen der Feuerschalen |
 | `scripts/gfx/rig.gd` | Tripo-Figur auf Mixamo-Skelett mit Animationen |
-| `scripts/gfx/gear.gd` | Gladius, Keule, Parmula, Helme (Galea, Secutor, Murmillo, Thraex) |
+| `scripts/gfx/gear.gd` | Helm, Schild, Gladius, Keule: Tripo-Modelle aus `assets/gear/`, sonst Code-Formen (Galea, Secutor, Murmillo, Thraex) |
 | `scripts/gfx/fx.gd` | Spritzer, Funken, Splitter, Staub, Flecken, Schwungspuren |
 
 ## Herkunft der Karten (alle CC0, Poly Haven)
@@ -51,3 +51,10 @@ Neu bauen (Blender 5.3, `C:\Program Files\Blender Foundation\Blender 5.3\blender
    (`--maps pbr` ist Standard: Farbe, Normale, Rauheit)
 3. Zuordnung und Trefferfenster in `assets/characters/clips.json`, Prüfbilder: `godot --path . --resolution 960x720 res://tools/rig_shots.tscn`.
 Rohdateien (Mixamo-FBX, Tripo-Export) liegen nicht im Repo.
+
+## Ausrüstung aus Tripo (seit 0.7)
+Helm, Schild, Gladius und Keule sind Tripo-Modelle (KI-Rohbasis, **braucht menschliche Nacharbeit**, Steam-KI-Angabe).
+Tripo-Export als GLB (ohne Rig), dann auf Maß und Lage von `SeGear` bringen (Flächen auf 8000, Texturen 1024):
+`blender -b --factory-startup -P tools/blender/prop_pack.py -- --in <tripo.glb> --out assets/gear/<helmet|shield|sword|club>.glb --kind <helmet|shield|weapon> --size <m>`
+(`--rot x,y,z` und `--flip 1` drehen nach). Prüfbilder: `godot --path . --resolution 960x720 res://tools/gear_shots.tscn`.
+Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`.

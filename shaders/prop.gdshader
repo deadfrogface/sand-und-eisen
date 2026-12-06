@@ -18,8 +18,9 @@ uniform bool use_tex = false;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_nrm = false;
 uniform sampler2D normal_tex : hint_roughness_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_metal = false;  // Metall aus dem Blau-Kanal der Rauheitskarte (glTF)
 uniform bool use_rough = false;
-uniform sampler2D rough_tex : hint_roughness_g, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tex_sat = 0.9;
 
 varying vec3 v_local;
@@ -52,13 +53,18 @@ void fragment() {
 		c *= 0.9 + 0.1 * vnoise(vec3(v_local.x * 60.0, v_local.y * 10.0, v_local.z * 60.0));
 		r = clamp(r + (n2 - 0.5) * 0.15, 0.2, 1.0);
 	}
+	float mt = metal;
 	if (use_rough) {
-		r = texture(rough_tex, UV).g;
+		vec4 rm = texture(rough_tex, UV);
+		r = rm.g;
+		if (use_metal) {
+			mt = rm.b;
+		}
 	}
 	float grime = smoothstep(0.45, 0.75, fbm(v_world * 9.0)) * wear;
 	c = mix(c, c * vec3(0.32, 0.22, 0.18), grime);
 	ALBEDO = c;
-	METALLIC = metal * (1.0 - grime * 0.6);
+	METALLIC = mt * (1.0 - grime * 0.6);
 	ROUGHNESS = mix(r, 0.85, grime * 0.5);
 	SPECULAR = 0.5;
 	if (use_nrm) {

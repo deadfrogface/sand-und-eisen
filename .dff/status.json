@@ -1,13 +1,13 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-06T06:00:00Z",
+  "updated": "2026-12-06T22:30:00Z",
   "version": "0.7.0",
-  "now": "Optik 0.7: Umstieg auf stilisiertes PBR – Sand, Stein und Holz mit echten Materialkarten (Poly Haven, CC0), Abendhimmel als HDRI für Licht und Spiegelungen, Metall mit Dellen und Patina, Tor mit Gitter, besseres Publikum, Banner mit Falten. PR wartet auf Prüfung.",
+  "now": "Optik 0.7: stilisiertes PBR (Poly-Haven-Karten, HDRI-Himmel) und Helm, Schild, Gladius, Keule als Tripo-Modelle (Bronze, bemaltes Leder, Eisenstacheln). PR wartet auf Prüfung.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
     "PR „Optik“ prüfen und nach den anderen PRs mergen",
-    "Helm, Schild, Waffen als Tripo-Modelle (Export macht der Nutzer oder Claude in Chrome) statt der Code-Formen",
+    "Gegner-Varianten: weitere Helme/Schilde aus Tripo (Secutor, Thraex), Farben je Gegner",
     "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur, Gegner-Varianten (Farben, Helme)",
     "Trefferfenster der Schlag-Clips (clips.json) im Spiel nachstellen; Ausweichen-Clip fehlt noch (Mixamo)",
     "Spieltest mit 5 Leuten (docs/spieltest.md)"
@@ -16,7 +16,7 @@
   "log": [
     {
       "date": "2026-12-06",
-      "summary": "0.7.0 Optik PBR: Toon-Licht und Tuschekontur entfernt; stone/sand mit Poly-Haven-Karten (dreiseitige Projektion), HDRI-Himmel (Umgebungslicht + Spiegelungen), prop.gdshader (Metall gehämmert, Patina, Tripo-Normalen/Rauheit), Tor-Drehung korrigiert, Publikum mit Haar/Hals/Händen, Banner mit Falten; 51 Tests.",
+      "summary": "0.7.0 Optik PBR: Toon-Licht und Tuschekontur entfernt; stone/sand mit Poly-Haven-Karten (dreiseitige Projektion), HDRI-Himmel (Umgebungslicht + Spiegelungen), prop.gdshader (Metall gehämmert, Patina, Tripo-Normalen/Rauheit), Tor-Drehung korrigiert, Publikum mit Haar/Hals/Händen, Banner mit Falten; 51 Tests. Dazu Tripo-Ausrüstung (Helm, Schild, Gladius, Keule) über tools/blender/prop_pack.py, SeGear.model(); 52 Tests.",
       "by": "Claude Code"
     },
     {

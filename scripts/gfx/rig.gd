@@ -97,6 +97,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	SeMesh.inst(SeMesh.tube([Vector3(0, 0.04, -0.19), Vector3(0, -0.15, -0.23), Vector3(0, -0.34, -0.21)] as Array[Vector3], [0.08, 0.09, 0.08] as Array[float], 10, 0.2, Vector3.FORWARD), m_cloth, loin)
 	_attach("Hips", loin, gear.get("hips", {}))
 	var helm := SeGear.helmet(kind, m_metal, m_crest, m_ink)
+	_adopt(helm)
 	_helm = helm
 	_attach("Head", helm, gear.get("helm", {}))
 	if bool(k["manica"]):
@@ -114,6 +115,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 			_attach(side + "Leg", g, gear.get("greave", {}))
 	_shield_node = Node3D.new()
 	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"])
+	_adopt(s)
 	_shield_node.add_child(s)
 	_attach("LeftForeArm", _shield_node, gear.get("shield", {}))
 	_grip_r = Node3D.new()
