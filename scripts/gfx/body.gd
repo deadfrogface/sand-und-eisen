@@ -101,7 +101,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 		var foot := _joint("foot" + side, knee, Vector3(0, -0.44, 0))
 		SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.04), Vector2(0.055, 0.03), Vector2(0.06, -0.02), Vector2(0.0, -0.035)]), 12, 1.0, 1.0, 2.6), m_leather, foot, Vector3(0, -0.01, -0.03))
 	_shield_node = _joint("shield", chest, Vector3(-0.35, 0.05, -0.3))
-	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"])
+	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"], kind)
 	_adopt(s)
 	_shield_node.add_child(s)
 	s.rotation_degrees.x = -90.0

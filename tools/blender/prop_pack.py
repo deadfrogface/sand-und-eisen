@@ -2,12 +2,13 @@
 
 Aufruf (Blender 5.3, ohne Oberfläche):
   blender -b --factory-startup -P tools/blender/prop_pack.py -- --in <tripo.fbx|glb|zip-Ordner> --out assets/gear/<name>.glb \
-      --kind weapon|shield|helmet --size <Meter> [--rot x,y,z] [--grip 0.12] [--faces 6000] [--tex 1024]
+      --kind weapon|shield|helmet|prop --size <Meter> [--rot x,y,z] [--grip 0.12] [--faces 6000] [--tex 1024]
 
 Lage wie SeGear (scripts/gfx/gear.gd):
 - weapon: längste Achse wird −Y, Griff im Ursprung (--grip = Anteil der Länge vom oberen Ende), --size = Gesamtlänge
 - shield: flachste Achse wird +Y (Vorderseite), Mitte im Ursprung, --size = Durchmesser
 - helmet: Mitte der Öffnung im Ursprung, oben +Y, --size = Breite; vorn = −Z (mit --rot nachdrehen)
+- prop: steht auf dem Boden (Unterkante y = 0), Mitte über dem Ursprung, --size = Höhe; vorn = +Z (zur Kamera)
 --rot dreht vorher (Grad, XYZ), falls Tripo die Form anders hinstellt. --faces verringert die Flächen (Decimate).
 """
 import bpy
@@ -110,6 +111,9 @@ def main() -> None:
         o.data.transform(Matrix.Scale(SIZE / d, 4))
         if "flip" in args:
             o.data.transform(Matrix.Rotation(radians(180), 4, "X"))
+    elif KIND == "prop":
+        o.data.transform(Matrix.Translation(Vector((-c.x, -c.y, -lo.z))))
+        o.data.transform(Matrix.Scale(SIZE / ext.z, 4))
     else:  # helmet
         o.data.transform(Matrix.Translation(Vector((-c.x, -c.y, -lo.z))))
         o.data.transform(Matrix.Scale(SIZE / max(ext.x, ext.y), 4))

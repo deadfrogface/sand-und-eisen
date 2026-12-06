@@ -75,7 +75,9 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 			var m := _m(skin, 0.0)
 			if src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:
 				var bm := src as BaseMaterial3D
-				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.94))
+				# Hautton je Kämpfer: Textur relativ zur Grundhaut einfärben (Gegner sehen nicht gleich aus)
+				var t := Vector3(skin.r / SeLook.SKIN.r, skin.g / SeLook.SKIN.g, skin.b / SeLook.SKIN.b)
+				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.94) * t.lerp(Vector3.ONE, 0.25))
 				m.set_shader_parameter("use_tex", true)
 				m.set_shader_parameter("albedo_tex", bm.albedo_texture)
 				if bm.normal_enabled and bm.normal_texture != null:
@@ -99,7 +101,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var helm := SeGear.helmet(kind, m_metal, m_crest, m_ink)
 	_adopt(helm)
 	_helm = helm
-	_attach("Head", helm, gear.get("helm", {}))
+	_attach("Head", helm, gear.get("helm_" + kind, gear.get("helm", {})))
 	if bool(k["manica"]):
 		var manica := Node3D.new()
 		for i in 5:
@@ -114,7 +116,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.07, 0.4), Vector2(0.085, 0.36), Vector2(0.083, 0.22), Vector2(0.06, 0.04), Vector2(0.055, 0.0)]), 16, 1.0, 1.0, 1.3, false), m_metal, g)
 			_attach(side + "Leg", g, gear.get("greave", {}))
 	_shield_node = Node3D.new()
-	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"])
+	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"], kind)
 	_adopt(s)
 	_shield_node.add_child(s)
 	_attach("LeftForeArm", _shield_node, gear.get("shield", {}))

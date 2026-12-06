@@ -32,6 +32,7 @@ func build() -> void:
 	_gates()
 	_braziers()
 	_banners()
+	_props()
 	var rows := _cavea()
 	_arcade()
 	_velarium()
@@ -314,6 +315,26 @@ func _banners() -> void:
 		add_child(n)
 		SeMesh.inst(sheet, red if i % 2 == 0 else ochre, n)
 		SeMesh.inst(rod, trim, n)
+
+
+## Statuen auf den Torpfeilern, Waffenständer neben den Toren – nur wenn die Modelle da sind (assets/gear, Tripo).
+func _props() -> void:
+	for a: float in [PI * 0.5, PI * 1.5]:
+		var g := Node3D.new()
+		g.position = Vector3(sin(a), 0, cos(a)) * (_wall - 0.05)
+		g.rotation.y = a - PI * 0.5  # lokales x = nach außen, Modelle schauen nach +Z → zur Mitte drehen
+		add_child(g)
+		for side: float in [-1.0, 1.0]:
+			var st := SeGear.model("statue")
+			if st != null:
+				st.position = Vector3(-0.2, 3.53, side * 2.0)
+				st.rotation.y = -PI * 0.5
+				g.add_child(st)
+			var rack := SeGear.model("rack")
+			if rack != null:
+				rack.position = Vector3(-0.32, 0.0, side * 3.3)
+				rack.rotation.y = -PI * 0.5
+				g.add_child(rack)
 
 
 # --- Ränge, Arkaden, Sonnensegel -------------------------------------------------------

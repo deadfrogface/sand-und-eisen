@@ -5,6 +5,8 @@ extends RefCounted
 ## Liegt ein Modell in assets/gear/ (Tripo, Lage und Maß über tools/blender/prop_pack.py), wird es statt der Code-Form genutzt.
 
 const MODELS := "res://assets/gear/%s.glb"
+## Helmart → Modell (fehlt es, nimmt der Kämpfer den Grundhelm in seiner Metallfarbe)
+const HELM_MODEL := {"galea": "helmet", "murmillo": "helmet", "secutor": "helmet_secutor", "thraex": "helmet_thraex"}
 
 static var _scenes: Dictionary = {}
 
@@ -97,8 +99,13 @@ static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leat
 	return n
 
 
-static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMaterial) -> Node3D:
-	var mdl := model("shield")
+## kind: Helmart des Trägers – der Spieler (galea) trägt den runden Schild, Gegner den eckigen, falls vorhanden.
+static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMaterial, kind: String = "galea") -> Node3D:
+	var mdl: Node3D = null
+	if kind != "galea":
+		mdl = model("shield_square")
+	if mdl == null:
+		mdl = model("shield")
 	if mdl != null:
 		return mdl
 	var n := Node3D.new()
@@ -112,7 +119,12 @@ static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMat
 
 ## Helmarten: galea (Spieler, Federbusch), secutor (glattes Ei), murmillo (breite Krempe, Fischkamm), thraex (Greifenkamm).
 static func helmet(kind: String, metal: ShaderMaterial, crest: ShaderMaterial, ink: ShaderMaterial) -> Node3D:
-	var mdl := model("helmet", tint_of(metal, SeLook.BRONZE))
+	var own := String(HELM_MODEL.get(kind, "helmet"))
+	var mdl := model(own)
+	if mdl == null or own == "helmet" and kind != "galea":
+		if mdl != null:
+			mdl.free()
+		mdl = model("helmet", tint_of(metal, SeLook.BRONZE))
 	if mdl != null:
 		return mdl
 	var n := Node3D.new()
