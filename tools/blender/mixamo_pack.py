@@ -3,7 +3,7 @@
 Aufruf (Blender 5.3, ohne Oberfläche):
   blender -b --factory-startup -P tools/blender/mixamo_pack.py -- --char <figur.fbx> --anims <ordner> --out <datei.glb>
 
-- Figur: Mixamo-Download „FBX Binary, With Skin, T-Pose“.
+- Figur: Mixamo-Download „FBX Binary, With Skin, T-Pose“ oder eine .blend aus tools/blender/tripo_rig.py.
 - Animationen: Mixamo-Downloads „FBX Binary, Without Skin“ (Laufen mit „In Place“). Dateiname = Animationsname in Godot,
   z. B. idle.fbx, run.fbx, slash.fbx. Andere Namen lassen sich über anims.json (Dateiname → Name) abbilden.
 - Das Netz wird nach dem stärksten Knochen je Fläche in Teile getrennt (part_head, part_armR, part_armL, part_legR,
@@ -101,7 +101,11 @@ def _face_in(f, vpart, part) -> bool:
 
 def main() -> None:
     reset()
-    new = import_fbx(CHAR)
+    if CHAR.lower().endswith(".blend"):  # z. B. aus tools/blender/tripo_rig.py
+        bpy.ops.wm.open_mainfile(filepath=CHAR)
+        new = list(bpy.data.objects)
+    else:
+        new = import_fbx(CHAR)
     arm = next(o for o in new if o.type == "ARMATURE")
     meshes = [o for o in new if o.type == "MESH"]
     # alle Netze zu einem, dann in Teile trennen
@@ -149,7 +153,8 @@ def main() -> None:
                 g.name = clean(g.name)
 
     for img in list(bpy.data.images):
-        if TEX <= 0:
+        low = (img.filepath + img.name).lower()
+        if TEX <= 0 or any(k in low for k in ("normal", "rough", "metal")):  # Toon-Shader braucht nur die Farbe
             bpy.data.images.remove(img)
         elif max(img.size) > TEX:
             f = TEX / max(img.size)

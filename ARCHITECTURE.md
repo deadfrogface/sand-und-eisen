@@ -61,11 +61,13 @@ scripts/
                       step(delta) ist ohne Fenster lauffähig (Rauchtest).
   arena_view.gd       SeArenaView: nur Bild
   fighter.gd          SeFighter: Zustände, Bewegung ohne Physik, hält Waffe/Schild, Verletzungen über SeWounds;
-                      Aussehen über scripts/gfx/body.gd
+                      Aussehen über scripts/gfx/rig.gd (Mixamo-Figur), Rückfall body.gd
   camera_rig.gd       Kamera, Lock-on, Screen-Shake        hud.gd   Anzeige + Stil-Shader
   world.gd            Arena-Bauwerk, Publikum, Licht       input_map.gd  Tastatur, Maus, Controller
   sfx.gd              Platzhalter-Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
-scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, body.gd, gear.gd, fx.gd
+scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd
+assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
+tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack.py (Figur + Clips → GLB)
 shaders/              toon.gdshaderinc (gemeinsames Licht) + toon/outline/stone/sand/cloth/crowd/fire, post
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/

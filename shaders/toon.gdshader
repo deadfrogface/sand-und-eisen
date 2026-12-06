@@ -12,6 +12,7 @@ uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform bool vcol = false;  // MultiMesh-Farbe (Publikum)
 uniform bool use_tex = false;  // Textur der Figur (Mixamo-Modelle), albedo färbt sie ein
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float tex_sat = 0.75;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -26,6 +27,8 @@ void fragment() {
 		float tl = dot(t, vec3(0.299, 0.587, 0.114));
 		float q = floor(tl * 5.0 + 0.5) / 5.0;
 		base = albedo * mix(t, t * (q / max(tl, 0.01)), 0.45);
+		// KI-Texturen sind oft zu satt: etwas entsättigen, damit Haut nicht orange wird
+		base = mix(vec3(dot(base, vec3(0.299, 0.587, 0.114))), base, tex_sat);
 	}
 	vec3 c = mix(base, base * vec3(0.35, 0.28, 0.22), grime);
 	// feine Pinselstriche quer, damit Flächen nicht wie Plastik wirken

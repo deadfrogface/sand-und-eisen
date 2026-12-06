@@ -1,19 +1,24 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T22:58:40Z",
-  "version": "0.5.0",
-  "now": "Packen und Finisher: Wankende oder Schwerverletzte packen (F), im Griff hinrichten (Klinge Kopf ab, Wucht Schädel, Faust Genick), zuschlagen oder in andere schleudern; Gegner reißen sich je nach Leben los. Neues Addon se_grab (PR auf claude/systeme-trennen).",
+  "updated": "2026-12-06T04:13:50Z",
+  "version": "0.6.0",
+  "now": "Optik: Gladiator aus Tripo auf Mixamo-Skelett mit 17 Mocap-Animationen (Schwert und Schild), neues Licht (Volumen-Staub, SSAO/SSIL, AgX) und Sand mit Relief – PR wartet auf Prüfung.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "PRs der Reihe nach mergen: #2 (0.3/0.4) → #3 (Systeme trennen) → Packen und Finisher",
-    "Selbst spielen: Griff-Werte in addons/se_grab/grab.json nachstellen (Losreißen, Finisher-Schwelle)",
-    "Gegner packen auch den Spieler (Losreißen per Tastenhämmern)",
-    "Spieltest mit 5 Leuten (docs/spieltest.md)",
-    "Echte Klänge (OGG) für Knochen, Schädel, Menge"
+    "PR „Optik“ prüfen und nach den anderen PRs mergen",
+    "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur, Gegner-Varianten (Farben, Helme)",
+    "Bronze wirkt im Glanzlicht blass – Metallglanz im Spieltest einstellen",
+    "Trefferfenster der Schlag-Clips (clips.json) im Spiel nachstellen; Ausweichen-Clip fehlt noch (Mixamo)",
+    "Spieltest mit 5 Leuten (docs/spieltest.md)"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-06",
+      "summary": "0.6.0 Optik: Blender-Kette (tripo_rig.py, mixamo_pack.py), Tripo-Gladiator auf Mixamo-Skelett, 17 Mixamo-Clips, SeRig mit gleicher Schnittstelle wie SeBody (Abtrennen, Brüche), neues Licht und Sand-Relief; 51 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-04",
       "summary": "0.5.0: Packen und Finisher (addons/se_grab + SeGrabFlow): drei Finisher je Waffenart, Schlag aus dem Griff, Gegner werfen, Losreißen; Selbstspieler nutzt es; Prüfbilder 13/14; 48 Tests.",

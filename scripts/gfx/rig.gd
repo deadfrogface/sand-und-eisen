@@ -74,14 +74,18 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 			var src := mi.mesh.surface_get_material(s)
 			var m := _m(skin, 0.0)
 			if src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:
+				# Textur trägt die Farben; nur leicht zur warmen Palette ziehen
+				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.93))
 				m.set_shader_parameter("use_tex", true)
 				m.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
 			mi.set_surface_override_material(s, m)
 	# Ausrüstung an den Knochen (Maße aus clips.json → gear, im Modellmaßstab)
 	var gear: Dictionary = _clips.get("gear", {})
-	# Lendenschurz (subligaculum) und breiter Gürtel (balteus), wie bei SeBody
+	# Lendenschurz (subligaculum) und breiter Gürtel (balteus), wie bei SeBody – nur wenn die Figur keine eigene Kleidung hat
 	var m_cloth := _m(cloth, 0.0)
 	var loin := Node3D.new()
+	if bool(_clips.get("clothes", false)):
+		loin.visible = false
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.17, 0.08), Vector2(0.2, 0.0), Vector2(0.23, -0.12), Vector2(0.25, -0.22), Vector2(0.0, -0.22)]), 20, 1.2, 0.9), m_cloth, loin)
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.175, 0.15), Vector2(0.19, 0.13), Vector2(0.195, 0.04), Vector2(0.18, 0.02)]), 24, 1.2, 0.95, 1.0, false), m_metal, loin)
 	SeMesh.inst(SeMesh.tube([Vector3(0, 0.04, -0.19), Vector3(0, -0.15, -0.23), Vector3(0, -0.34, -0.21)] as Array[Vector3], [0.08, 0.09, 0.08] as Array[float], 10, 0.2, Vector3.FORWARD), m_cloth, loin)

@@ -1,5 +1,7 @@
 {
   "_": "Zuordnung Zustand → Mixamo-Clip für SeRig. hit = Anteil des Clips, an dem der Schlag trifft [Anfang, Ende]. gear: Lage der Ausrüstung am Knochen in Metern/Grad.",
+  "figure": "Tripo-Gladiator (KI-Rohbasis, Nacharbeit offen) auf Mixamo-Skelett, tools/blender/tripo_rig.py",
+  "clothes": true,
   "scale": 1.06,
   "walk_speed": 1.4,
   "run_speed": 4.0,
