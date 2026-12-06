@@ -38,14 +38,27 @@ func build() -> void:
 
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32, 40, 0)
-	sun.light_color = Color("ffe2b8")
-	sun.light_energy = 0.95
+	sun.rotation_degrees = Vector3(-30, 40, 0)
+	sun.light_color = Color("ffdcae")
+	sun.light_energy = 1.05
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 32.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_blur = 1.5
+	sun.directional_shadow_max_distance = 40.0
+	# vier Stufen: scharfe Schatten an den Kämpfern, weiche an den Rängen
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_blur = 1.0
+	sun.shadow_normal_bias = 1.2
+	# Lichtbahnen durch den Staub unter dem Sonnensegel
+	sun.light_volumetric_fog_energy = 1.4
 	add_child(sun)
+	# schwaches Gegenlicht von der Schattenseite: Figuren lösen sich vom Sand
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-18, 220, 0)
+	fill.light_color = Color("b48a96")
+	fill.light_energy = 0.22
+	fill.light_specular = 0.0
+	fill.light_volumetric_fog_energy = 0.0
+	add_child(fill)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
@@ -62,18 +75,44 @@ func _light() -> void:
 	# kühleres, gedecktes Umgebungslicht (Malve) als Gegenpol zur warmen Sonne
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("6a5560")
-	e.ambient_light_energy = 0.55
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.ambient_light_energy = 0.75
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_white = 6.0
+	e.tonemap_exposure = 1.15
+	# Kontakt-Schatten: Füße stehen im Sand, Rüstungsteile liegen am Körper
+	e.ssao_enabled = true
+	e.ssao_radius = 0.9
+	e.ssao_intensity = 2.2
+	e.ssao_power = 1.6
+	e.ssao_detail = 0.6
+	e.ssao_light_affect = 0.15
+	# warmes Streulicht vom hellen Sand auf Beine und Mauern
+	e.ssil_enabled = true
+	e.ssil_radius = 4.0
+	e.ssil_intensity = 0.7
 	e.glow_enabled = true
-	e.glow_intensity = 0.35
-	e.glow_hdr_threshold = 1.5
+	e.glow_intensity = 0.4
+	e.glow_hdr_threshold = 1.3
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	# nur feine Glanz-Stufen (die groben machten Blöcke auf dem hellen Sand)
 	for i in 7:
 		e.set_glow_level(i, 1.0 if i in [1, 2, 3] else 0.0)
 	e.fog_enabled = true
 	e.fog_light_color = Color("c99a7a")
-	e.fog_density = 0.004
+	e.fog_density = 0.003
 	e.fog_sky_affect = 0.3
+	e.fog_sun_scatter = 0.25
+	# Staub in der Luft: Sonnenbahnen und Fackelschein
+	e.volumetric_fog_enabled = true
+	e.volumetric_fog_density = 0.012
+	e.volumetric_fog_albedo = Color("e8c9a0")
+	e.volumetric_fog_anisotropy = 0.55
+	e.volumetric_fog_length = 48.0
+	e.volumetric_fog_ambient_inject = 0.15
+	e.volumetric_fog_sky_affect = 0.0
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.12
+	e.adjustment_contrast = 1.04
 	env.environment = e
 	add_child(env)
 

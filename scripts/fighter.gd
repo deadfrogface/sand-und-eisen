@@ -409,7 +409,7 @@ func _die() -> void:
 func _build() -> void:
 	for c in get_children():
 		c.queue_free()
-	body = SeBody.new()
+	body = SeRig.new() if SeRig.available() else SeBody.new()
 	add_child(body)
 	body.build(look, color, skin)
 	_refresh_gear()
@@ -438,7 +438,9 @@ func _animate(delta: float, v: Vector3) -> void:
 	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x, "t": _t})
 	body.set_flash(clampf(flash / 0.12, 0.0, 1.0))
 	body.set_wear(1.0 - weapon.ratio())
-	if state == DEAD:
+	if state == DEAD and not body.tilt_on_death:
+		_dead_t += delta
+	elif state == DEAD:
 		_dead_t += delta
 		rotation_degrees.x = lerpf(rotation_degrees.x, 82.0, clampf(delta * 5.0, 0.0, 1.0))
 		position.y = lerpf(position.y, -0.05, clampf(delta * 3.0, 0.0, 1.0))

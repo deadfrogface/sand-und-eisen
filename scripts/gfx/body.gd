@@ -28,6 +28,8 @@ var _grip_r: Node3D
 var _grip_l: Node3D
 var _stump_mat: ShaderMaterial
 var _bone_mat: ShaderMaterial
+## Kämpfer kippt beim Tod um (SeRig hat eine Sterbe-Animation und braucht das nicht)
+var tilt_on_death := true
 
 
 func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
