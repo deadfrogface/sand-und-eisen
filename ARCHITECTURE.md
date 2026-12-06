@@ -1,6 +1,6 @@
 # Architektur – Sand und Eisen (Kampf-Prototyp)
 
-Godot 4.7.2, GDScript (streng typisiert), 3D im Stil „Tusche und Bronze“ (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
+Godot 4.7.2, GDScript (streng typisiert), 3D als stilisiertes PBR (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
 
 ## Systemkarte
 
@@ -66,9 +66,10 @@ scripts/
   world.gd            Arena-Bauwerk, Publikum, Licht       input_map.gd  Tastatur, Maus, Controller
   sfx.gd              Platzhalter-Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
 scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd
+assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
 assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
 tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack.py (Figur + Clips → GLB)
-shaders/              toon.gdshaderinc (gemeinsames Licht) + toon/outline/stone/sand/cloth/crowd/fire, post
+shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
 ```

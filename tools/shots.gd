@@ -39,6 +39,8 @@ func _ready() -> void:
 	# Übersicht und Tor mit freier Kamera
 	for v: Array in [["06_uebersicht", Vector3(0, 9, 12), Vector3(0, 4, -20)], ["07_tor", Vector3(-6, 1.8, 3), Vector3(-14, 2.2, 0)],
 			["08_raenge", Vector3(4, 1.4, 4), Vector3(14, 9, 14)]]:
+		if a.hud != null:
+			a.hud.visible = false  # freie Kamera: Bild ohne Anzeige
 		var cam := Camera3D.new()
 		cam.fov = 62.0
 		add_child(cam)

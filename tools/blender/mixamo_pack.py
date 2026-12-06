@@ -8,6 +8,7 @@ Aufruf (Blender 5.3, ohne Oberfläche):
   z. B. idle.fbx, run.fbx, slash.fbx. Andere Namen lassen sich über anims.json (Dateiname → Name) abbilden.
 - Das Netz wird nach dem stärksten Knochen je Fläche in Teile getrennt (part_head, part_armR, part_armL, part_legR,
   part_legL, part_torso), damit Godot Glieder einzeln abtrennen kann. Alle Teile bleiben am selben Skelett.
+- --maps pbr (Standard) behält Normalen- und Rauheitskarte, --maps color nur die Farbe.
 - --tex 0 lässt Texturen weg (Figur wird im Shader eingefärbt), sonst werden sie auf höchstens --tex Pixel verkleinert.
 - Knochen verlieren das Präfix „mixamorig:“ (Godot-Pfade ohne Doppelpunkt).
 """
@@ -22,6 +23,7 @@ args = {argv[i].lstrip("-"): argv[i + 1] for i in range(0, len(argv) - 1, 2)}
 CHAR = args["char"]
 ANIMS = args.get("anims", "")
 OUT = args["out"]
+MAPS = args.get("maps", "pbr")  # pbr = Farbe + Normale + Rauheit, color = nur Farbe
 TEX = int(args.get("tex", "1024"))  # 0 = Texturen weglassen, sonst größte Kantenlänge
 
 # Knochen → Teil (Kinder erben über die Kette)
@@ -154,7 +156,8 @@ def main() -> None:
 
     for img in list(bpy.data.images):
         low = (img.filepath + img.name).lower()
-        if TEX <= 0 or any(k in low for k in ("normal", "rough", "metal")):  # Toon-Shader braucht nur die Farbe
+        drop = ("metal",) if MAPS == "pbr" else ("normal", "rough", "metal")
+        if TEX <= 0 or any(k in low for k in drop):
             bpy.data.images.remove(img)
         elif max(img.size) > TEX:
             f = TEX / max(img.size)

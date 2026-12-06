@@ -66,7 +66,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var loops: Array = _clips.get("loop", [])
 	for n: StringName in _player.get_animation_list():
 		_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if loops.has(String(n)) else Animation.LOOP_NONE
-	# Netze: Tusche-und-Bronze-Shader mit der Mixamo-Textur, Haut/Stoff leicht zur Palette gezogen
+	# Netze: PBR mit den Tripo-Karten (Farbe, Normale, Rauheit)
 	for mi: MeshInstance3D in _meshes(model):
 		var part := String(mi.name).trim_prefix("part_")
 		_parts[part] = mi
@@ -74,10 +74,16 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 			var src := mi.mesh.surface_get_material(s)
 			var m := _m(skin, 0.0)
 			if src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:
-				# Textur trägt die Farben; nur leicht zur warmen Palette ziehen
-				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.93))
+				var bm := src as BaseMaterial3D
+				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.94))
 				m.set_shader_parameter("use_tex", true)
-				m.set_shader_parameter("albedo_tex", (src as BaseMaterial3D).albedo_texture)
+				m.set_shader_parameter("albedo_tex", bm.albedo_texture)
+				if bm.normal_enabled and bm.normal_texture != null:
+					m.set_shader_parameter("use_nrm", true)
+					m.set_shader_parameter("normal_tex", bm.normal_texture)
+				if bm.roughness_texture != null:
+					m.set_shader_parameter("use_rough", true)
+					m.set_shader_parameter("rough_tex", bm.roughness_texture)
 			mi.set_surface_override_material(s, m)
 	# Ausrüstung an den Knochen (Maße aus clips.json → gear, im Modellmaßstab)
 	var gear: Dictionary = _clips.get("gear", {})

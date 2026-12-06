@@ -1,22 +1,26 @@
 class_name SeWorld
 extends Node3D
-## Die Arena im Stil „Tusche und Bronze“: geharkter Sand, Podiumsmauer mit bemaltem Fries und Brüstung, zwei Tore,
+## Die Arena (PBR, Sand- und Steinkarten von Poly Haven, CC0, Abendhimmel als HDRI): geharkter Sand, Podiumsmauer mit bemaltem Fries und Brüstung, zwei Tore,
 ## Feuerschalen mit flackerndem Licht, Banner, drei Ränge mit Publikum (MultiMesh, Bewegung im Shader), Arkaden oben,
-## Sonnensegel. Alles im Code gebaut (keine Modell-Dateien). Keine Physik – die Arena hält Kämpfer selbst im Kreis.
+## Sonnensegel. Formen im Code gebaut, Materialkarten aus assets/textures. Keine Physik – die Arena hält Kämpfer selbst im Kreis.
 
 const TREAD := 0.85
 const RISER := 0.45
 const TIERS := [7, 7, 6]  # Sitzreihen je Rang
 const AISLES := 12  # Treppengänge ohne Publikum
+const SUN_SKY_YAW := 0.0  # dreht den Himmel, damit die Sonne im Bild zur Lichtrichtung passt
+
+const TEX := "res://assets/textures/%s_%s.jpg"
+const SKY := "res://assets/sky/kiara_7_late-afternoon_2k.hdr"
 
 var _crowd_mat: ShaderMaterial
-var _crowd_outline: ShaderMaterial
 var _fires: Array[OmniLight3D] = []
 var _fire_phase: Array[float] = []
 var _r := 13.0
 var _wall := 13.6
 var _top_r := 0.0
 var _top_y := 0.0
+var _stones: Dictionary = {}
 
 
 func build() -> void:
@@ -39,7 +43,7 @@ func build() -> void:
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-30, 40, 0)
-	sun.light_color = Color("ffdcae")
+	sun.light_color = Color("ffe2c0")
 	sun.light_energy = 1.05
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 40.0
@@ -53,6 +57,7 @@ func _light() -> void:
 	add_child(sun)
 	# schwaches Gegenlicht von der Schattenseite: Figuren lösen sich vom Sand
 	var fill := DirectionalLight3D.new()
+	fill.visible = false
 	fill.rotation_degrees = Vector3(-18, 220, 0)
 	fill.light_color = Color("b48a96")
 	fill.light_energy = 0.22
@@ -62,20 +67,19 @@ func _light() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("4a2c2e")
-	sm.sky_horizon_color = Color("f2a462")
-	sm.sky_curve = 0.12
-	sm.ground_horizon_color = Color("c08a58")
-	sm.ground_bottom_color = Color("3a2a20")
-	sm.sun_angle_max = 8.0
+	var sm := PanoramaSkyMaterial.new()
+	sm.panorama = load(SKY)
+	sm.energy_multiplier = 0.75
 	sky.sky_material = sm
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
-	# kühleres, gedecktes Umgebungslicht (Malve) als Gegenpol zur warmen Sonne
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("6a5560")
-	e.ambient_light_energy = 0.75
+	e.sky_rotation = Vector3(0, deg_to_rad(SUN_SKY_YAW), 0)
+	# Umgebungslicht und Spiegelungen aus dem Himmel (Metall spiegelt den Abend)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.ambient_light_sky_contribution = 1.0
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_white = 6.0
 	e.tonemap_exposure = 1.15
@@ -100,7 +104,7 @@ func _light() -> void:
 	e.fog_enabled = true
 	e.fog_light_color = Color("c99a7a")
 	e.fog_density = 0.003
-	e.fog_sky_affect = 0.3
+	e.fog_sky_affect = 0.0
 	e.fog_sun_scatter = 0.25
 	# Staub in der Luft: Sonnenbahnen und Fackelschein
 	e.volumetric_fog_enabled = true
@@ -111,31 +115,42 @@ func _light() -> void:
 	e.volumetric_fog_ambient_inject = 0.15
 	e.volumetric_fog_sky_affect = 0.0
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.04
+	e.adjustment_saturation = 0.95
+	e.adjustment_contrast = 1.06
 	env.environment = e
 	add_child(env)
 
 
 # --- Boden und Mauern ---------------------------------------------------------------
 
-func _stone(c: Color, band: Vector2 = Vector2(-100, -100), outline: float = 1.6) -> ShaderMaterial:
+## Stein mit Materialkarten. kind: old_sandstone_02 (grobe Quader), white_sandstone_bricks (kleine Ziegel).
+func _stone(c: Color, band: Vector2 = Vector2(-100, -100), kind: String = "old_sandstone_02", tiling: float = 0.45) -> ShaderMaterial:
+	var key := "%s|%s|%s|%.2f" % [c.to_html(), band, kind, tiling]
+	if _stones.has(key):
+		return _stones[key]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/stone.gdshader")
-	m.set_shader_parameter("albedo", Vector3(c.r, c.g, c.b))
+	_maps(m, kind)
+	# Farbe relativ zum Grundstein: die Karte trägt die Farbe, c hellt nur auf oder ab
+	m.set_shader_parameter("albedo", Vector3(c.r / SeLook.STONE.r, c.g / SeLook.STONE.g, c.b / SeLook.STONE.b))
+	m.set_shader_parameter("tiling", tiling)
 	m.set_shader_parameter("band_lo", band.x)
 	m.set_shader_parameter("band_hi", band.y)
-	if outline > 0.0:
-		var o := ShaderMaterial.new()
-		o.shader = load("res://shaders/outline.gdshader")
-		o.set_shader_parameter("width", outline)
-		m.next_pass = o
+	_stones[key] = m
 	return m
+
+
+static func _maps(m: ShaderMaterial, kind: String) -> void:
+	m.set_shader_parameter("tex_albedo", load(TEX % [kind, "diff"]))
+	m.set_shader_parameter("tex_normal", load(TEX % [kind, "nor_gl"]))
+	m.set_shader_parameter("tex_arm", load(TEX % [kind, "arm"]))
 
 
 func _ground() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/sand.gdshader")
+	_maps(m, "dense_sand")
+	m.set_shader_parameter("albedo", Vector3(1.08, 0.98, 0.86))
 	m.set_shader_parameter("radius", _wall)
 	var cy := CylinderMesh.new()
 	cy.top_radius = _wall + 0.2
@@ -159,13 +174,16 @@ func _podium() -> void:
 
 func _gates() -> void:
 	var stone := _stone(SeLook.STONE.lightened(0.05))
-	var dark := SeLook.mat(Color("1c1210"), 0.0, 0.0)
-	var wood := SeLook.mat(SeLook.WOOD.darkened(0.15), 0.0, 1.6)
-	var iron := SeLook.mat(SeLook.IRON.darkened(0.3), 0.8, 1.4)
+	# Tordurchgang: fast schwarz, ohne Umgebungslicht (wirkt tief)
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.albedo_color = Color("0b0807")
+	var wood := _stone(SeLook.STONE.darkened(0.45), Vector2(-100, -100), "weathered_planks", 1.6)
+	var iron := SeLook.mat(SeLook.IRON.darkened(0.45), 0.8)
 	for a: float in [PI * 0.5, PI * 1.5]:
 		var g := Node3D.new()
 		g.position = Vector3(sin(a), 0, cos(a)) * (_wall - 0.05)
-		g.rotation.y = a + PI * 0.5  # lokales z = entlang der Mauer, lokales x = nach außen
+		g.rotation.y = a - PI * 0.5  # lokales z = entlang der Mauer, lokales x = nach außen
 		add_child(g)
 		var box := BoxMesh.new()
 		box.size = Vector3(0.3, 3.3, 3.4)
@@ -186,11 +204,11 @@ func _gates() -> void:
 		for i in 9:
 			var bar := BoxMesh.new()
 			bar.size = Vector3(0.12, 2.7, 0.14)
-			SeMesh.inst(bar, wood, g, Vector3(-0.08, 1.35, -1.4 + i * 0.35))
+			SeMesh.inst(bar, wood, g, Vector3(-0.22, 1.35, -1.4 + i * 0.35))
 		for y: float in [0.6, 1.5, 2.4]:
 			var band := BoxMesh.new()
 			band.size = Vector3(0.08, 0.12, 3.0)
-			SeMesh.inst(band, iron, g, Vector3(-0.17, y, 0))
+			SeMesh.inst(band, iron, g, Vector3(-0.3, y, 0))
 
 
 static func _const(n: int, v: float) -> Array[float]:
@@ -268,19 +286,21 @@ func _braziers() -> void:
 		_fire_phase.append(i * 1.7)
 
 
-func _cloth(a: Color, b: Color, stripes: float, wave: float) -> ShaderMaterial:
+func _cloth(a: Color, b: Color, stripes: float, wave: float, translucent: float = 0.55, folds: float = 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/cloth.gdshader")
 	m.set_shader_parameter("color_a", Vector3(a.r, a.g, a.b))
 	m.set_shader_parameter("color_b", Vector3(b.r, b.g, b.b))
 	m.set_shader_parameter("stripes", stripes)
 	m.set_shader_parameter("wave", wave)
+	m.set_shader_parameter("translucent", translucent)
+	m.set_shader_parameter("folds", folds)
 	return m
 
 
 func _banners() -> void:
-	var red := _cloth(SeLook.BLOOD_RED, SeLook.BLOOD_RED.darkened(0.2), 1.0, 0.08)
-	var ochre := _cloth(Color("c08a2e"), Color("8a5a1e"), 1.0, 0.08)
+	var red := _cloth(SeLook.BLOOD_RED.darkened(0.35), SeLook.BLOOD_RED.darkened(0.3), 1.0, 0.08, 0.0, 5.0)
+	var ochre := _cloth(Color("7e5420"), Color("6e4818"), 1.0, 0.08, 0.0, 5.0)
 	var trim := SeLook.mat(SeLook.BRONZE, 0.8, 1.2)
 	var sheet := SeMesh.sheet(1.0, 1.9, 3, 6)
 	var rod := SeMesh.tube([Vector3(-0.6, 0, 0), Vector3(0.6, 0, 0)] as Array[Vector3], [0.03, 0.03] as Array[float], 6, 1.0, Vector3.UP)
@@ -323,15 +343,15 @@ func _cavea() -> Array[Vector2]:
 	_top_r = r
 	_top_y = y
 	var cav := SeMesh.ring(SeMesh.p(pts), 160)
-	_noshadow(SeMesh.inst(cav, _stone(SeLook.STONE.darkened(0.06), Vector2(-100, -100), 1.2), self))
+	_noshadow(SeMesh.inst(cav, _stone(SeLook.STONE.darkened(0.06), Vector2(-100, -100), "white_sandstone_bricks", 0.55), self))
 	# Rangmauern mit rotem Band
 	for b in bands:
-		var m := _stone(SeLook.STONE.darkened(0.06), b, 0.0)
+		var m := _stone(SeLook.STONE.darkened(0.06), b, "white_sandstone_bricks", 0.55)
 		var lo := b.x - 0.35
 		var rad := _radius_at(pts, lo)
 		SeMesh.inst(SeMesh.ring(SeMesh.p([Vector2(rad - 0.01, lo), Vector2(rad - 0.01, lo + 1.3)]), 160), m, self)
 	# Treppengänge: hellere Stufenkanten
-	var stair := SeLook.mat(SeLook.STONE.lightened(0.18), 0.0, 1.0)
+	var stair := _stone(SeLook.STONE.lightened(0.1), Vector2(-100, -100), "white_sandstone_bricks", 0.9)
 	for i in AISLES:
 		var a := TAU * (i + 0.5) / AISLES
 		var sw := 0.55 / ((_wall + _top_r) * 0.5)
@@ -352,7 +372,7 @@ func _radius_at(pts: Array, y: float) -> float:
 
 
 func _arcade() -> void:
-	var stone := _stone(SeLook.STONE.lightened(0.08), Vector2(-100, -100), 1.6)
+	var stone := _stone(SeLook.STONE.lightened(0.08))
 	var r := _top_r + 0.6
 	var floor_ := SeMesh.ring(SeMesh.p([Vector2(_top_r, _top_y), Vector2(r + 1.2, _top_y)]), 160)
 	SeMesh.inst(floor_, stone, self)
@@ -371,7 +391,7 @@ func _arcade() -> void:
 		node.scale = Vector3(1, 0.6, chord * 0.5)
 	var top := SeMesh.ring(SeMesh.p([Vector2(r - 0.5, _top_y + 4.2), Vector2(r - 0.5, _top_y + 5.4), Vector2(r - 0.7, _top_y + 5.5),
 		Vector2(r - 0.7, _top_y + 5.75), Vector2(r + 0.7, _top_y + 5.75)]), 160)
-	SeMesh.inst(top, _stone(SeLook.STONE.lightened(0.08), Vector2(_top_y + 4.45, _top_y + 5.15), 1.6), self)
+	SeMesh.inst(top, _stone(SeLook.STONE.lightened(0.08), Vector2(_top_y + 4.45, _top_y + 5.15)), self)
 	var under := SeMesh.ring(SeMesh.p([Vector2(r + 0.7, _top_y + 4.2), Vector2(r - 0.5, _top_y + 4.2)]), 160)
 	SeMesh.inst(under, stone, self)
 
@@ -407,13 +427,20 @@ func _velarium() -> void:
 # --- Publikum --------------------------------------------------------------------------
 
 func _person() -> ArrayMesh:
-	var torso := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.21, 0.0), Vector2(0.23, 0.22), Vector2(0.2, 0.42), Vector2(0.18, 0.56), Vector2(0.09, 0.63), Vector2(0.0, 0.64)]), 7, 1.0, 0.7)
-	var head := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.64), Vector2(0.05, 0.66), Vector2(0.095, 0.74), Vector2(0.1, 0.82), Vector2(0.07, 0.89), Vector2(0.0, 0.91)]), 7)
-	var parts: Array = [[torso, Transform3D.IDENTITY, Vector2(0, 0)], [head, Transform3D.IDENTITY, Vector2(1, 0)]]
+	# Tunika mit Schultern, Hals, Kopf, Haar; UV.x = 1 Haut, UV.y = 1 Arme, UV = (0.5, 0) Haar
+	var torso := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.23, 0.12), Vector2(0.22, 0.3), Vector2(0.2, 0.44),
+		Vector2(0.21, 0.52), Vector2(0.17, 0.58), Vector2(0.06, 0.62), Vector2(0.0, 0.62)]), 10, 1.0, 0.68)
+	var neck := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.58), Vector2(0.045, 0.58), Vector2(0.045, 0.67), Vector2(0.0, 0.67)]), 6)
+	var head := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.64), Vector2(0.06, 0.66), Vector2(0.09, 0.72), Vector2(0.095, 0.79), Vector2(0.085, 0.85), Vector2(0.05, 0.89), Vector2(0.0, 0.9)]), 9, 1.0, 1.1)
+	var hair := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.92), Vector2(0.06, 0.905), Vector2(0.095, 0.86), Vector2(0.1, 0.8), Vector2(0.08, 0.79), Vector2(0.0, 0.84)]), 9, 1.0, 1.15)
+	var parts: Array = [[torso, Transform3D.IDENTITY, Vector2(0, 0)], [neck, Transform3D.IDENTITY, Vector2(1, 0)],
+		[head, Transform3D.IDENTITY, Vector2(1, 0)], [hair, Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.012)), Vector2(0.5, 0)]]
 	for side: float in [-1.0, 1.0]:
-		var arm := SeMesh.tube([Vector3(side * 0.18, 0.56, 0.0), Vector3(side * 0.22, 0.4, -0.04), Vector3(side * 0.17, 0.26, -0.13)] as Array[Vector3],
-			[0.055, 0.05, 0.045] as Array[float], 5)
-		parts.append([arm, Transform3D.IDENTITY, Vector2(1, 1)])
+		var arm := SeMesh.tube([Vector3(side * 0.19, 0.54, 0.0), Vector3(side * 0.23, 0.38, -0.04), Vector3(side * 0.18, 0.24, -0.14)] as Array[Vector3],
+			[0.06, 0.05, 0.045] as Array[float], 6)
+		parts.append([arm, Transform3D.IDENTITY, Vector2(0, 1)])
+		var hand := SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.035, 0.01), Vector2(0.035, 0.05), Vector2(0.0, 0.06)]), 5)
+		parts.append([hand, Transform3D(Basis.IDENTITY, Vector3(side * 0.17, 0.18, -0.17)), Vector2(1, 1)])
 	return SeMesh.merge(parts)
 
 
@@ -422,11 +449,8 @@ func _people(rows: Array[Vector2]) -> void:
 	rng.seed = 7
 	_crowd_mat = ShaderMaterial.new()
 	_crowd_mat.shader = load("res://shaders/crowd.gdshader")
-	_crowd_outline = ShaderMaterial.new()
-	_crowd_outline.shader = load("res://shaders/crowd_outline.gdshader")
-	_crowd_mat.next_pass = _crowd_outline
 	var mesh := _person()
-	var cloth: Array[Color] = [SeLook.BLOOD_RED, SeLook.LINEN, Color("6b5a3a"), Color("b07a3a"), Color("4f4236"), Color("d9c9a3"), Color("7a3a2a"), Color("8a7a4a"), Color("e8dcc0")]
+	var cloth: Array[Color] = [SeLook.BLOOD_RED.darkened(0.1), Color("b8a98a"), Color("6b5a3a"), Color("9a6a34"), Color("4f4236"), Color("a89878"), Color("6e3426"), Color("7a6e48"), Color("3e3a34"), Color("5a4a6a").darkened(0.3), Color("8a4a2a")]
 	var skins: Array[Color] = [SeLook.SKIN, SeLook.SKIN_DARK, Color("d9a47a"), Color("a87650"), Color("7a4a30")]
 	var xfs: Array[Transform3D] = []
 	var gap := 0.75 / ((_wall + _top_r) * 0.5)
@@ -464,10 +488,9 @@ func animate(mood: int, t: float) -> void:
 		var amp := [0.02, 0.07, 0.15, 0.26][mood] as float
 		var spd := 3.0 + mood * 2.5
 		var cheer := [0.0, 0.25, 0.6, 1.0][mood] as float
-		for m: ShaderMaterial in [_crowd_mat, _crowd_outline]:
-			m.set_shader_parameter("amp", amp)
-			m.set_shader_parameter("speed", spd)
-			m.set_shader_parameter("cheer", cheer)
+		_crowd_mat.set_shader_parameter("amp", amp)
+		_crowd_mat.set_shader_parameter("speed", spd)
+		_crowd_mat.set_shader_parameter("cheer", cheer)
 	for i in _fires.size():
 		var ph := _fire_phase[i]
 		_fires[i].light_energy = 2.0 + sin(t * 11.0 + ph) * 0.3 + sin(t * 23.0 + ph * 2.0) * 0.2

@@ -1,19 +1,24 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-06T04:13:50Z",
-  "version": "0.6.0",
-  "now": "Optik: Gladiator aus Tripo auf Mixamo-Skelett mit 17 Mocap-Animationen (Schwert und Schild), neues Licht (Volumen-Staub, SSAO/SSIL, AgX) und Sand mit Relief – PR wartet auf Prüfung.",
+  "updated": "2026-12-06T06:00:00Z",
+  "version": "0.7.0",
+  "now": "Optik 0.7: Umstieg auf stilisiertes PBR – Sand, Stein und Holz mit echten Materialkarten (Poly Haven, CC0), Abendhimmel als HDRI für Licht und Spiegelungen, Metall mit Dellen und Patina, Tor mit Gitter, besseres Publikum, Banner mit Falten. PR wartet auf Prüfung.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
     "PR „Optik“ prüfen und nach den anderen PRs mergen",
+    "Helm, Schild, Waffen als Tripo-Modelle (Export macht der Nutzer oder Claude in Chrome) statt der Code-Formen",
     "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur, Gegner-Varianten (Farben, Helme)",
-    "Bronze wirkt im Glanzlicht blass – Metallglanz im Spieltest einstellen",
     "Trefferfenster der Schlag-Clips (clips.json) im Spiel nachstellen; Ausweichen-Clip fehlt noch (Mixamo)",
     "Spieltest mit 5 Leuten (docs/spieltest.md)"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-06",
+      "summary": "0.7.0 Optik PBR: Toon-Licht und Tuschekontur entfernt; stone/sand mit Poly-Haven-Karten (dreiseitige Projektion), HDRI-Himmel (Umgebungslicht + Spiegelungen), prop.gdshader (Metall gehämmert, Patina, Tripo-Normalen/Rauheit), Tor-Drehung korrigiert, Publikum mit Haar/Hals/Händen, Banner mit Falten; 51 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-06",
       "summary": "0.6.0 Optik: Blender-Kette (tripo_rig.py, mixamo_pack.py), Tripo-Gladiator auf Mixamo-Skelett, 17 Mixamo-Clips, SeRig mit gleicher Schnittstelle wie SeBody (Abtrennen, Brüche), neues Licht und Sand-Relief; 51 Tests.",
