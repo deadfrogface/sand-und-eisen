@@ -1,13 +1,18 @@
 class_name SeCameraRig
 extends Node3D
 ## Kamera hinter dem Kämpfer: Maus/rechter Stick drehen; mit fixiertem Ziel (Lock-on) schwenkt sie so, dass Spieler und
-## Gegner im Bild sind. Screen-Shake über „Trauma“ (klingt quadratisch ab).
+## Gegner im Bild sind. Screen-Shake über „Trauma“ (klingt quadratisch ab). Die Kamera bleibt innerhalb der Arenawand
+## (bound): am Rand rückt sie näher an den Kämpfer, statt durch Wand und Publikum zu fahren.
 
 var target: SeFighter
 var lock: SeFighter
 var yaw := 0.0
 var pitch := -0.32
 var dist := 6.5
+## Radius, den die Kamera nicht verlassen darf (0 = keine Grenze)
+var bound := 0.0
+var _cur := 6.5
+var _tilt := -0.32
 var trauma := 0.0
 var _pivot: Node3D
 var _cam: Camera3D
@@ -55,12 +60,45 @@ func _process(delta: float) -> void:
 		focus = target.position.lerp(lock.position, 0.3)
 	position = position.lerp(focus, clampf(10.0 * delta, 0.0, 1.0))
 	rotation.y = yaw
-	_pivot.rotation.x = pitch
+	var want := dist
+	var tilt := pitch
+	if bound > 0.0:
+		var p := Vector2(position.x, position.z)
+		var back := Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3.BACK
+		want = reach(p, Vector2(back.x, back.z), bound, dist)
+		if want < dist:
+			# an der Wand steiler von oben schauen, dann passt mehr Abstand in die Arena
+			tilt = minf(pitch, lerpf(pitch, -0.6, 1.0 - want / dist))
+			back = Basis.from_euler(Vector3(tilt, yaw, 0.0)) * Vector3.BACK
+			want = reach(p, Vector2(back.x, back.z), bound, dist)
+	_tilt = tilt if tilt < _tilt else lerpf(_tilt, tilt, clampf(3.0 * delta, 0.0, 1.0))
+	_pivot.rotation.x = _tilt
+	# an die Wand heran schnell, zurück weich
+	_cur = want if want < _cur else lerpf(_cur, want, clampf(3.0 * delta, 0.0, 1.0))
+	_cam.position.z = _cur
 	trauma = maxf(0.0, trauma - 1.6 * delta)
 	var s := trauma * trauma
 	_cam.h_offset = _noise.get_noise_2d(_t * 60.0, 0.0) * 0.4 * s
 	_cam.v_offset = _noise.get_noise_2d(0.0, _t * 60.0) * 0.4 * s
 	_cam.rotation.z = _noise.get_noise_2d(_t * 60.0, 99.0) * 0.06 * s
+
+
+## Wie weit die Kamera von p aus in Richtung d (waagerecht) zurück darf, ohne den Kreis mit Radius r zu verlassen.
+static func reach(p: Vector2, d: Vector2, r: float, most: float) -> float:
+	var a := d.length_squared()
+	var c := p.length_squared() - r * r
+	if c >= 0.0:
+		return 1.2
+	if a < 0.000001:
+		return most
+	var b := 2.0 * p.dot(d)
+	var t := (-b + sqrt(b * b - 4.0 * a * c)) / (2.0 * a)
+	return clampf(t, 1.2, most)
+
+
+## Diese Kamera wieder zur aktiven machen (nach freien Kameras in Werkzeugen).
+func make_current_cam() -> void:
+	_cam.make_current()
 
 
 ## Kamera-Drehung für die Laufrichtung des Spielers.

@@ -51,3 +51,12 @@ func test_quality_levels() -> void:
 	SeQuality.apply(null, e, sun, 2)
 	check(e.ssao_enabled and e.volumetric_fog_enabled, "hoch mit allen Effekten")
 	sun.free()
+
+
+func test_camera_stays_inside_wall() -> void:
+	check_eq(SeCameraRig.reach(Vector2.ZERO, Vector2(0, 1), 13.0, 6.5), 6.5, "Mitte: volle Entfernung")
+	var t := SeCameraRig.reach(Vector2(0, 11), Vector2(0, 1), 13.0, 6.5)
+	check(absf(t - 2.0) < 0.01, "am Rand nur bis zur Wand (%.2f)" % t)
+	t = SeCameraRig.reach(Vector2(0, 12.5), Vector2(0, -1), 13.0, 6.5)
+	check_eq(t, 6.5, "zur Mitte hin frei")
+	check_eq(SeCameraRig.reach(Vector2(0, 14), Vector2(0, 1), 13.0, 6.5), 1.2, "außerhalb: ganz nah")
