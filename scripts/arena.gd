@@ -39,6 +39,8 @@ var grabs := SeGrabFlow.new()  # Packen, Finisher, Gegner werfen (addons/se_grab
 var _down: Dictionary = {}  # gezählte besiegte Gegner
 var _idle_t := 0.0
 var _ended := false
+var _end_t := 0.0
+var pause_menu: SePauseMenu
 
 
 func _ready() -> void:
@@ -51,6 +53,8 @@ func start(p_visual: bool) -> void:
 		rng.randomize()
 	else:
 		rng.seed = seed_value
+	if visual and not autoplay and SeQuality.ensure_renderer(get_tree()):
+		return
 	if visual:
 		SeInput.setup()
 		view = SeArenaView.new()
@@ -68,6 +72,9 @@ func start(p_visual: bool) -> void:
 		hud = SeHud.new()
 		hud.arena = self
 		add_child(hud)
+		pause_menu = SePauseMenu.new()
+		pause_menu.arena = self
+		add_child(pause_menu)
 		view.add_marker()
 		if not autoplay:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -200,7 +207,10 @@ func _process(delta: float) -> void:
 		return
 	message_t = maxf(0.0, message_t - delta)
 	view.update(delta)
-	if result != "" and Input.is_action_just_pressed("restart"):
+	if result != "":
+		_end_t += delta / maxf(Engine.time_scale, 0.05)
+	# kurz warten, damit ein Knopfdruck aus dem Kampf (✕ = aufheben) nicht gleich neu startet
+	if result != "" and _end_t > 1.2 and Input.is_action_just_pressed("restart"):
 		Engine.time_scale = 1.0
 		get_tree().reload_current_scene()
 
@@ -208,8 +218,15 @@ func _process(delta: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not visual or autoplay:
 		return
-	if e.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	SeInput.note(e)
+	if e.is_action_pressed("pause"):
+		pause_menu.open()
+		get_viewport().set_input_as_handled()
+	elif e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_F10 and view != null:
+		var lv := (SeQuality.level() + 1) % SeQuality.NAMES.size()
+		SeQuality.save(lv)
+		view.world.set_quality(lv)
+		_say(("Grafik: %s – ganz nach Neustart" if SeQuality.needs_restart(lv) else "Grafik: %s") % SeQuality.NAMES[lv])
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
@@ -549,6 +566,7 @@ func _hitstop(t: float) -> void:
 func _shake(amount: float) -> void:
 	if cam != null:
 		cam.add_trauma(amount)
+	SeInput.rumble(amount * 0.6, amount, 0.12 + amount * 0.15)
 
 
 func _sfx(id: String) -> void:

@@ -39,6 +39,8 @@ func _ready() -> void:
 	# Übersicht und Tor mit freier Kamera
 	for v: Array in [["06_uebersicht", Vector3(0, 9, 12), Vector3(0, 4, -20)], ["07_tor", Vector3(-6, 1.8, 3), Vector3(-14, 2.2, 0)],
 			["08_raenge", Vector3(4, 1.4, 4), Vector3(14, 9, 14)]]:
+		if a.hud != null:
+			a.hud.visible = false  # freie Kamera: Bild ohne Anzeige
 		var cam := Camera3D.new()
 		cam.fov = 62.0
 		add_child(cam)
@@ -48,6 +50,19 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OUT + String(v[0]) + ".png")
 		cam.queue_free()
+	# Pausenmenü und Steuerungsübersicht
+	if a.hud != null and a.pause_menu != null:
+		a.hud.visible = true
+		a.pause_menu.open()
+		await get_tree().create_timer(0.3, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "15_pause.png")
+		a.pause_menu._toggle_controls()
+		await get_tree().create_timer(0.2, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "16_steuerung.png")
+		a.pause_menu._toggle_controls()
+		a.pause_menu.close()
 	var first := a.result
 	a.queue_free()
 	await get_tree().process_frame

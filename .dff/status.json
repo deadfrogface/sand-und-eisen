@@ -1,19 +1,39 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-04T22:58:40Z",
-  "version": "0.5.0",
-  "now": "Packen und Finisher: Wankende oder Schwerverletzte packen (F), im Griff hinrichten (Klinge Kopf ab, Wucht Schädel, Faust Genick), zuschlagen oder in andere schleudern; Gegner reißen sich je nach Leben los. Neues Addon se_grab (PR auf claude/systeme-trennen).",
+  "updated": "2026-12-07T03:00:00Z",
+  "version": "0.8.0",
+  "now": "0.8.0: Pausenmenü, PS-Controller-Belegung mit Vibration, Optimierung (Mobile-Renderer auf Laptop-Grafik, Effekt-Pool, sparsame Schatten). PR #7 wartet auf Prüfung; 60 Bilder/s im Spiel selbst prüfen (Firefox zu).",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "PRs der Reihe nach mergen: #2 (0.3/0.4) → #3 (Systeme trennen) → Packen und Finisher",
-    "Selbst spielen: Griff-Werte in addons/se_grab/grab.json nachstellen (Losreißen, Finisher-Schwelle)",
-    "Gegner packen auch den Spieler (Losreißen per Tastenhämmern)",
-    "Spieltest mit 5 Leuten (docs/spieltest.md)",
-    "Echte Klänge (OGG) für Knochen, Schädel, Menge"
+    "PR #7 prüfen, mit Controller spielen, Bildrate bei geschlossenem Browser mit tools/bench prüfen",
+    "Gegner-Farben je Art feiner abstimmen",
+    "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur",
+    "Ausweichen-Clip (Mixamo) und Trefferfenster in clips.json",
+    "Spieltest mit 5 Leuten (docs/spieltest.md)"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-07",
+      "summary": "0.8.0: Pausenmenü (SePauseMenu, Esc/Options), PS-Belegung (R1/R2 Angriffe, L1 Block, ○ Ausweichen, ✕ Aufheben, □ Packen, △ Werfen, R3 Ziel, L2 Anfeuern) mit Vibration und Controller-Hinweisen; Leistung: Mobile-Renderer für mittel/niedrig (Neustart bei Bedarf), Effekt-Pool + Vorwärmen (Treffer-Ruckler 40–90 ms weg), Schattenfilter/-größe je Stufe, Sand einfach, Bildschirm-Shader ohne Mipmaps, Telemetrie hält Datei offen; Tripo-Helme/Schild/Statuen/Ständer; 54 Tests.",
+      "by": "Claude Code"
+    },
+    {
+      "date": "2026-12-06",
+      "summary": "0.7.1 Leistung: Texturen mit Mipmaps/VRAM-Kompression, Rauschen als globale Textur, Stein mit einer Projektion, Publikum als Karten aus gebackenem Bildbogen (people.gd, bake_crowd.gd; 2,7 Mio → 0,66 Mio Dreiecke), Grafikstufen SeQuality (F10, Laptop-Grafik = mittel), Messwerkzeug tools/bench; Ryzen-iGPU 7,5 → 50 Bilder/s (mittel); Stufenkanten, feinere Säulen/Bögen; 52 Tests. Dazu Tripo: Secutor-/Thraex-Helm, eckiger Schild, Statuen auf den Torstürzen, Waffenständer neben den Toren; prop_pack --rot repariert.",
+      "by": "Claude Code"
+    },
+    {
+      "date": "2026-12-06",
+      "summary": "0.7.0 Optik PBR: Toon-Licht und Tuschekontur entfernt; stone/sand mit Poly-Haven-Karten (dreiseitige Projektion), HDRI-Himmel (Umgebungslicht + Spiegelungen), prop.gdshader (Metall gehämmert, Patina, Tripo-Normalen/Rauheit), Tor-Drehung korrigiert, Publikum mit Haar/Hals/Händen, Banner mit Falten; 51 Tests. Dazu Tripo-Ausrüstung (Helm, Schild, Gladius, Keule) über tools/blender/prop_pack.py, SeGear.model(); 52 Tests.",
+      "by": "Claude Code"
+    },
+    {
+      "date": "2026-12-06",
+      "summary": "0.6.0 Optik: Blender-Kette (tripo_rig.py, mixamo_pack.py), Tripo-Gladiator auf Mixamo-Skelett, 17 Mixamo-Clips, SeRig mit gleicher Schnittstelle wie SeBody (Abtrennen, Brüche), neues Licht und Sand-Relief; 51 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-04",
       "summary": "0.5.0: Packen und Finisher (addons/se_grab + SeGrabFlow): drei Finisher je Waffenart, Schlag aus dem Griff, Gegner werfen, Losreißen; Selbstspieler nutzt es; Prüfbilder 13/14; 48 Tests.",

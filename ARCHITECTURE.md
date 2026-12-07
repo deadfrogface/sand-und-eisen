@@ -1,6 +1,6 @@
 # Architektur – Sand und Eisen (Kampf-Prototyp)
 
-Godot 4.7.2, GDScript (streng typisiert), 3D im Stil „Tusche und Bronze“ (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
+Godot 4.7.2, GDScript (streng typisiert), 3D als stilisiertes PBR (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
 
 ## Systemkarte
 
@@ -61,14 +61,22 @@ scripts/
                       step(delta) ist ohne Fenster lauffähig (Rauchtest).
   arena_view.gd       SeArenaView: nur Bild
   fighter.gd          SeFighter: Zustände, Bewegung ohne Physik, hält Waffe/Schild, Verletzungen über SeWounds;
-                      Aussehen über scripts/gfx/body.gd
+                      Aussehen über scripts/gfx/rig.gd (Mixamo-Figur), Rückfall body.gd
   camera_rig.gd       Kamera, Lock-on, Screen-Shake        hud.gd   Anzeige + Stil-Shader
   world.gd            Arena-Bauwerk, Publikum, Licht       input_map.gd  Tastatur, Maus, Controller
   sfx.gd              Platzhalter-Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
-scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, body.gd, gear.gd, fx.gd
-shaders/              toon.gdshaderinc (gemeinsames Licht) + toon/outline/stone/sand/cloth/crowd/fire, post
+scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd,
+                      people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen)
+assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
+assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
+assets/gear/          helmet/shield/sword/club.glb (Tripo, LFS) – SeGear.model() nimmt sie statt der Code-Formen
+tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack.py (Figur + Clips → GLB), prop_pack.py (Requisit → Maß/Lage von SeGear)
+shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
+scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Steuerung, Beenden
+tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
+tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```
 
 Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → `SeGrabFlow.step` → Verbluten →

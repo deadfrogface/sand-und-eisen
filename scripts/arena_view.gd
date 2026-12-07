@@ -17,6 +17,7 @@ func build() -> void:
 	world.build()
 	fx = SeFx.new()
 	add_child(fx)
+	fx.prewarm()
 
 
 ## Ziel-Marke: kleine Bronzespitze mit Tuschekontur.

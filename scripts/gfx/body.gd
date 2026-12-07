@@ -28,6 +28,8 @@ var _grip_r: Node3D
 var _grip_l: Node3D
 var _stump_mat: ShaderMaterial
 var _bone_mat: ShaderMaterial
+## Kämpfer kippt beim Tod um (SeRig hat eine Sterbe-Animation und braucht das nicht)
+var tilt_on_death := true
 
 
 func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
@@ -64,6 +66,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var head := _joint("head", neck, Vector3(0, 0.15, 0))
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.2), Vector2(0.12, 0.17), Vector2(0.155, 0.08), Vector2(0.15, -0.02), Vector2(0.11, -0.1), Vector2(0.0, -0.12)]), 16, 0.95, 1.05, 1.08), m_skin, head)
 	var helm := SeGear.helmet(kind, m_metal, m_crest, m_ink)
+	_adopt(helm)
 	_helm = helm
 	head.add_child(helm)
 	helm.position = Vector3(0, 0.03, 0)
@@ -98,7 +101,8 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 		var foot := _joint("foot" + side, knee, Vector3(0, -0.44, 0))
 		SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.04), Vector2(0.055, 0.03), Vector2(0.06, -0.02), Vector2(0.0, -0.035)]), 12, 1.0, 1.0, 2.6), m_leather, foot, Vector3(0, -0.01, -0.03))
 	_shield_node = _joint("shield", chest, Vector3(-0.35, 0.05, -0.3))
-	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"])
+	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"], kind)
+	_adopt(s)
 	_shield_node.add_child(s)
 	s.rotation_degrees.x = -90.0
 	var grip := _joint("grip", j["handR"], Vector3(0, -0.06, -0.02))
@@ -139,6 +143,7 @@ func set_weapon(id: String) -> void:
 	if id == "fists":
 		return
 	_weapon_node = SeGear.weapon(id, weapon_mats["metal"], weapon_mats["wood"], weapon_mats["leather"])
+	_adopt(_weapon_node)
 	(j["grip"] as Node3D).add_child(_weapon_node)
 
 
@@ -154,6 +159,15 @@ func set_flash(v: float) -> void:
 func set_wear(w: float) -> void:
 	for k: String in ["metal", "wood", "leather"]:
 		(weapon_mats[k] as ShaderMaterial).set_shader_parameter("wear", w)
+	if _weapon_node != null:
+		for m: ShaderMaterial in _weapon_node.get_meta("se_mats", []):
+			m.set_shader_parameter("wear", w)
+
+
+## Materialien eines Modells (SeGear.model) blitzen mit auf.
+func _adopt(n: Node3D) -> void:
+	for m: ShaderMaterial in n.get_meta("se_mats", []):
+		mats.append(m)
 
 
 ## Pose für diesen Augenblick. c: state, kind, k (0..1 Fortschritt im Zustand), speed (m/s), side (Seitenschritt −1..1),
