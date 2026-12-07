@@ -1,0 +1,414 @@
+class_name SeFighter
+extends Node3D
+## Ein Kämpfer (Spieler oder Gegner) als Greybox: Körper, Kopf, Waffe rechts, Schild links.
+## Zustände: idle, windup, active, recover, block, dodge, stagger, dead. Bewegung ohne Physik-Engine (flacher Boden,
+## Arena hält alle im Kreis) – dadurch deterministisch und headless testbar. Die Arena ruft step(delta) auf.
+
+const IDLE := "idle"
+const WINDUP := "windup"
+const ACTIVE := "active"
+const RECOVER := "recover"
+const BLOCK := "block"
+const DODGE := "dodge"
+const STAGGER := "stagger"
+const DEAD := "dead"
+
+var team := "enemy"
+var hp := 100.0
+var max_hp := 100.0
+var speed := 4.0
+var weapon: SeWeapon = SeWeapon.fists()
+var shield: SeWeapon = null
+var state := IDLE
+var state_t := 0.0  # verbleibende Zeit im Zustand
+var attack_kind := ""
+var swing_hits: Array[SeFighter] = []
+var facing := Vector3.FORWARD
+var face_target := Vector3.ZERO  # gewünschte Blickrichtung (0 = Bewegungsrichtung)
+var move_dir := Vector3.ZERO
+var knock := Vector3.ZERO
+var dodge_dir := Vector3.ZERO
+var dodge_cd := 0.0
+var iframes := 0.0
+var block_age := 0.0
+var flash := 0.0
+var color := Color("8e2a22")
+var visual := true
+
+var look := "secutor"
+var missing: Array[String] = []  # abgetrennte Körperteile (SeGore.PARTS)
+var broken: Array[String] = []  # gebrochene Teile ("head" = zertrümmert)
+var helmet := 0.0  # Haltbarkeit des Helms
+var bleed := 0.0  # Leben pro Sekunde
+var bled_out := false
+var base_speed := 4.0
+var skin := SeLook.SKIN
+var body: SeBody
+var _t := 0.0
+var _dead_t := 0.0
+
+
+func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_shield: bool, p_color: Color, p_look: String = "secutor", p_skin: Color = SeLook.SKIN) -> void:
+	look = p_look
+	skin = p_skin
+	team = p_team
+	hp = p_hp
+	max_hp = p_hp
+	speed = p_speed
+	base_speed = p_speed
+	helmet = SeGore.helmet_max(p_look)
+	weapon = SeWeapon.new(weapon_id)
+	shield = SeWeapon.new("shield") if with_shield else null
+	color = p_color
+	if visual:
+		_build()
+
+
+func alive() -> bool:
+	return state != DEAD
+
+
+## Kann gerade eine neue Aktion beginnen.
+func free_to_act() -> bool:
+	return state == IDLE or state == BLOCK
+
+
+func acting() -> bool:
+	return state == WINDUP or state == ACTIVE or state == RECOVER
+
+
+# --- Aktionen ----------------------------------------------------------------------
+
+func set_move(dir: Vector3) -> void:
+	move_dir = Vector3(dir.x, 0.0, dir.z).limit_length(1.0)
+
+
+func try_attack(kind: String) -> bool:
+	if not free_to_act():
+		return false
+	if kind == SeCombat.BASH and (shield == null or state != BLOCK):
+		return false
+	attack_kind = kind
+	swing_hits.clear()
+	_enter(WINDUP, SeCombat.timings(weapon, kind)[0])
+	return true
+
+
+func set_block(on: bool) -> void:
+	if on and state == IDLE:
+		state = BLOCK
+		block_age = 0.0
+	elif not on and state == BLOCK:
+		state = IDLE
+
+
+func can_dodge() -> bool:
+	return (free_to_act() or state == RECOVER) and dodge_cd <= 0.0 and _legs_ok()
+
+
+func _legs_ok() -> bool:
+	return bool(SeGore.effects(missing, broken)["dodge"])
+
+
+func try_dodge(dir: Vector3) -> bool:
+	var d: Dictionary = SeConfig.rules()["dodge"]
+	if not (free_to_act() or state == RECOVER) or dodge_cd > 0.0 or not _legs_ok():
+		return false
+	dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+	if dodge_dir == Vector3.ZERO:
+		dodge_dir = -facing
+	iframes = float(d["iframes"])
+	dodge_cd = float(d["time"]) + float(d["cooldown"])
+	_enter(DODGE, float(d["time"]))
+	return true
+
+
+func reach() -> Vector2:
+	return SeCombat.reach_of(weapon, attack_kind if attack_kind != "" else SeCombat.LIGHT)
+
+
+## Treffer einstecken. Rückgabe: true, wenn tödlich.
+func take_hit(res: Dictionary, from: Vector3) -> bool:
+	if not alive():
+		return false
+	hp = maxf(0.0, hp - float(res["damage"]))
+	var away := position - from
+	away.y = 0.0
+	knock = away.normalized() * float(res["knock"])
+	flash = 0.12 if float(res["damage"]) > 0.0 else 0.0
+	if hp <= 0.0:
+		_die()
+		return true
+	if float(res["stagger"]) > 0.0:
+		_enter(STAGGER, float(res["stagger"]))
+	return false
+
+
+func stagger(t: float) -> void:
+	if alive() and t > 0.0:
+		_enter(STAGGER, t)
+
+
+func block_front(from: Vector3) -> bool:
+	var to := from - position
+	to.y = 0.0
+	if to.length() < 0.001:
+		return true
+	return rad_to_deg(facing.angle_to(to.normalized())) <= float(SeConfig.rules()["block"]["front"]) * 0.5
+
+
+func defense() -> Dictionary:
+	return {"blocking": state == BLOCK, "block_age": block_age, "shield": shield, "weapon": weapon}
+
+
+func equip(w: SeWeapon) -> SeWeapon:
+	## Neue Waffe in die Hand, Rückgabe: was dafür abgelegt wird (oder null; w selbst, wenn er sie nicht halten kann).
+	## Mit nur einer brauchbaren Hand trägt er genau ein Teil; ohne linke Hand keinen Schild.
+	var eff := SeGore.effects(missing, broken)
+	var hands := int(eff["hands"])
+	var old: SeWeapon = null
+	if w.id == "shield":
+		if not bool(eff["left_hand"]):
+			return w
+		old = shield
+		if hands == 1 and not weapon.is_fists():
+			old = weapon  # eine Hand: Waffe und Schild nie zugleich, also war kein Schild da
+			weapon = SeWeapon.fists()
+		shield = w
+	else:
+		if hands == 0:
+			return w
+		old = weapon if not weapon.is_fists() else null
+		weapon = w
+		if hands == 1 and shield != null:
+			old = shield
+			shield = null
+	_refresh_gear()
+	return old
+
+
+## Kann diese Waffe gerade aufgenommen werden?
+func can_hold(id: String) -> bool:
+	var eff := SeGore.effects(missing, broken)
+	if int(eff["hands"]) == 0:
+		return false
+	return not (id == "shield" and not bool(eff["left_hand"]))
+
+
+## Körperteil abtrennen (Kurzform für injure).
+func sever(part: String) -> Dictionary:
+	return injure(part, SeGore.SEVER)
+
+
+## Verletzung (SeGore.SEVER, BREAK, CRUSH). Rückgabe: {dropped: Array[SeWeapon], dead: bool}.
+func injure(part: String, kind: String) -> Dictionary:
+	var dropped: Array[SeWeapon] = []
+	if missing.has(part) or (kind != SeGore.SEVER and broken.has(part)):
+		return {"dropped": dropped, "dead": false}
+	var was_alive := alive()
+	if kind == SeGore.SEVER:
+		missing.append(part)
+	else:
+		broken.append(part)
+	if part == SeGore.HEAD:
+		helmet = 0.0
+	var eff := SeGore.effects(missing, broken)
+	if not bool(eff["right_hand"]) and not weapon.is_fists():
+		dropped.append(weapon)
+		weapon = SeWeapon.fists()
+	if not bool(eff["left_hand"]) and shield != null:
+		dropped.append(shield)
+		shield = null
+	if int(eff["hands"]) == 1 and shield != null and not weapon.is_fists():
+		dropped.append(shield)
+		shield = null
+	speed = base_speed * float(eff["speed"])
+	bleed = float(eff["bleed"])
+	if state == BLOCK and shield == null and weapon.is_fists():
+		state = IDLE
+	var dead := was_alive and not bool(eff["alive"])
+	if dead:
+		hp = 0.0
+		_die()
+	elif was_alive and SeGore.is_limb(part):
+		_enter(STAGGER, 0.7 if kind == SeGore.SEVER else 0.5)
+	if body != null:
+		_refresh_gear()
+	return {"dropped": dropped, "dead": dead}
+
+
+## Kopftreffer: Helm fängt ab. Rückgabe: Schaden, der durchkommt; zerbricht der Helm, ist helmet_broke gesetzt.
+var helmet_broke := false
+
+
+func helmet_absorb(weapon_id: String, damage: float) -> float:
+	helmet_broke = false
+	if helmet <= 0.0:
+		return damage
+	var h := SeGore.helmet_hit(weapon_id, damage, helmet)
+	helmet = maxf(0.0, helmet - h.y)
+	if helmet <= 0.0:
+		helmet_broke = true
+		if body != null:
+			body.break_helmet()
+	return h.x
+
+
+## Waffe (sonst Schild) werfen: aus der Hand, kurze Wurfbewegung. Rückgabe das Geworfene oder null.
+func throw_item() -> SeWeapon:
+	if not free_to_act():
+		return null
+	var w: SeWeapon = null
+	if not weapon.is_fists():
+		w = weapon
+		weapon = SeWeapon.fists()
+	elif shield != null:
+		w = shield
+		shield = null
+	if w == null:
+		return null
+	state = IDLE
+	attack_kind = "throw"
+	_enter(RECOVER, float(SeConfig.rules()["throw"]["recover"]))
+	_refresh_gear()
+	return w
+
+
+## Die Menge anfeuern: kurze, ungeschützte Pose.
+func appeal() -> bool:
+	if not free_to_act():
+		return false
+	state = IDLE
+	attack_kind = "appeal"
+	_enter(RECOVER, float(SeConfig.rules()["crowd"]["appealTime"]))
+	return true
+
+
+func drop_broken() -> Array[String]:
+	## Zerbrochenes ablegen. Rückgabe: was zerbrach.
+	var out: Array[String] = []
+	if weapon.broken():
+		out.append(weapon.id)
+		weapon = SeWeapon.fists()
+	if shield != null and shield.broken():
+		out.append("shield")
+		shield = null
+	if not out.is_empty():
+		_refresh_gear()
+	return out
+
+
+# --- Ablauf ------------------------------------------------------------------------
+
+func step(delta: float) -> void:
+	dodge_cd = maxf(0.0, dodge_cd - delta)
+	iframes = maxf(0.0, iframes - delta)
+	flash = maxf(0.0, flash - delta)
+	if state == BLOCK:
+		block_age += delta
+	if bleed > 0.0 and state != DEAD:
+		hp = maxf(0.0, hp - bleed * delta)
+		if hp <= 0.0:
+			bled_out = true
+			_die()
+	if state != DEAD:
+		state_t -= delta
+		if state_t <= 0.0:
+			_next()
+	var v := Vector3.ZERO
+	match state:
+		IDLE:
+			v = move_dir * speed
+		BLOCK:
+			v = move_dir * speed * 0.45
+		WINDUP:
+			v = move_dir * speed * 0.25
+		RECOVER:
+			v = move_dir * speed * 0.35
+		DODGE:
+			v = dodge_dir * float(SeConfig.rules()["dodge"]["speed"])
+	position += (v + knock) * delta
+	knock = knock.move_toward(Vector3.ZERO, 14.0 * delta)
+	_t += delta
+	_turn(delta, v)
+	_animate(delta, v)
+
+
+func _turn(delta: float, v: Vector3) -> void:
+	if state == DEAD or state == STAGGER or state == ACTIVE:
+		return
+	var want := face_target
+	if want == Vector3.ZERO and v.length() > 0.1 and state != DODGE:
+		want = v
+	if want == Vector3.ZERO:
+		return
+	want = Vector3(want.x, 0.0, want.z).normalized()
+	var rate := 4.0 if state == WINDUP else 12.0
+	facing = facing.slerp(want, clampf(rate * delta, 0.0, 1.0)).normalized()
+	rotation.y = atan2(-facing.x, -facing.z)
+
+
+func _enter(s: String, t: float) -> void:
+	state = s
+	state_t = t
+
+
+func _next() -> void:
+	match state:
+		WINDUP:
+			_enter(ACTIVE, SeCombat.timings(weapon, attack_kind)[1])
+		ACTIVE:
+			_enter(RECOVER, SeCombat.timings(weapon, attack_kind)[2])
+		RECOVER, STAGGER, DODGE:
+			attack_kind = ""
+			_enter(IDLE, 0.0)
+		_:
+			state_t = 0.0
+
+
+func _die() -> void:
+	state = DEAD
+	attack_kind = ""
+	move_dir = Vector3.ZERO
+
+
+# --- Aussehen ------------------------------------------------------------------------------
+
+func _build() -> void:
+	for c in get_children():
+		c.queue_free()
+	body = SeBody.new()
+	add_child(body)
+	body.build(look, color, skin)
+	_refresh_gear()
+
+
+func _refresh_gear() -> void:
+	if body == null:
+		return
+	body.set_broken(broken)
+	body.set_weapon(weapon.id)
+	body.set_shield(shield != null)
+
+
+## Pose aus dem Zustand, Aufblitzen bei Treffer, Abnutzung der Waffe, Fallen beim Tod.
+func _animate(delta: float, v: Vector3) -> void:
+	if body == null:
+		return
+	var total := 1.0
+	match state:
+		WINDUP, ACTIVE, RECOVER:
+			total = SeCombat.timings(weapon, attack_kind)[[WINDUP, ACTIVE, RECOVER].find(state)]
+		STAGGER, DODGE:
+			total = 0.4
+	var k := 1.0 - clampf(state_t / maxf(total, 0.01), 0.0, 1.0)
+	var local := global_transform.basis.inverse() * v if is_inside_tree() else v
+	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x, "t": _t})
+	body.set_flash(clampf(flash / 0.12, 0.0, 1.0))
+	body.set_wear(1.0 - weapon.ratio())
+	if state == DEAD:
+		_dead_t += delta
+		rotation_degrees.x = lerpf(rotation_degrees.x, 82.0, clampf(delta * 5.0, 0.0, 1.0))
+		position.y = lerpf(position.y, -0.05, clampf(delta * 3.0, 0.0, 1.0))
+	else:
+		rotation_degrees.x = 0.0

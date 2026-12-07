@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "at": "2026-12-04T07:57:15.661Z",
+  "engine": "Godot 4.7",
+  "score": 93,
+  "auto": [
+    {
+      "id": "engine",
+      "label": "Godot-Version einheitlich (Projekt, CI, Editor 4.7)",
+      "state": "ok",
+      "detail": "Projekt 4.7, Editor am Laptop 4.7.2"
+    },
+    {
+      "id": "godot3",
+      "label": "Keine Godot-3-APIs",
+      "state": "ok",
+      "detail": "nichts gefunden"
+    },
+    {
+      "id": "typed",
+      "label": "GDScript streng typisiert",
+      "state": "ok",
+      "detail": "100 % der Funktionen mit Rückgabetyp, 100 % der Variablen mit Typ"
+    },
+    {
+      "id": "tests",
+      "label": "Kernlogik mit automatischen Tests (in CI, Testanzahl > 0)",
+      "state": "ok",
+      "detail": "7 Testdateien, laufen in CI – Anzahl im Log prüfen"
+    },
+    {
+      "id": "git",
+      "label": "Git sauber: Import-Cache ignoriert, große Binärdateien über LFS",
+      "state": "ok",
+      "detail": "LFS aktiv"
+    },
+    {
+      "id": "secrets",
+      "label": "Keine Signierschlüssel oder Zugangsdaten im Repo",
+      "state": "ok",
+      "detail": "nichts gefunden"
+    },
+    {
+      "id": "audio",
+      "label": "Audio: OGG, keine KI-Stimmen, eigenes Hauptthema",
+      "state": "warn",
+      "detail": "keine Audiodateien"
+    },
+    {
+      "id": "prose",
+      "label": "Keine Claude-Prosa in Spieler- und Store-Texten",
+      "state": "ok",
+      "detail": "keine typischen Floskeln gefunden"
+    },
+    {
+      "id": "theme",
+      "label": "UI über ein zentrales Theme (einheitlich in Menü, HUD, Spiel)",
+      "state": "ok",
+      "detail": "Projekt-Theme gesetzt"
+    },
+    {
+      "id": "shader",
+      "label": "Gemeinsamer Post-Processing-Shader bindet den Stil",
+      "state": "ok",
+      "detail": "post.gdshader"
+    },
+    {
+      "id": "juice",
+      "label": "Spielgefühl-Bausteine vorhanden",
+      "state": "ok",
+      "detail": "da: Hitstop, Screen-Shake, Input-Puffer, Tonhöhen-Variation · fehlt: Coyote Time (Coyote Time nur bei Sprüngen nötig)"
+    },
+    {
+      "id": "telemetry",
+      "label": "Playtest-Telemetrie (Sitzungsdauer, Tode, Leerlauf als CSV)",
+      "state": "ok",
+      "detail": "Logger gefunden"
+    },
+    {
+      "id": "loc",
+      "label": "Lokalisierung vorbereitet (Texte über Übersetzungsdateien)",
+      "state": "warn",
+      "detail": "Übersetzungen eingetragen – Ziel 7–13"
+    },
+    {
+      "id": "rails",
+      "label": "ARCHITECTURE.md und Claude-Leitplanken in CLAUDE.md",
+      "state": "ok",
+      "detail": "ARCHITECTURE.md da, Leitplanken in CLAUDE.md"
+    },
+    {
+      "id": "size",
+      "label": "Keine Riesendateien (wartbar für eigene Bugfixes)",
+      "state": "ok",
+      "detail": "alle Code-Dateien unter 60 KB"
+    }
+  ]
+}

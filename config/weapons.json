@@ -1,0 +1,9 @@
+{
+  "fists": { "name": "WEAPON_FISTS", "dmg": 6, "heavy": 11, "range": 1.5, "arc": 80, "windup": 0.12, "heavyWindup": 0.34, "active": 0.08, "recover": 0.2, "durability": 0, "cost": 0, "stagger": 0.15, "heavyStagger": 0.35, "knock": 2.0, "heavyKnock": 4.0 , "profile": "none", "throwDmg": 0 },
+  "sword": { "name": "WEAPON_SWORD", "dmg": 14, "heavy": 24, "range": 2.1, "arc": 100, "windup": 0.18, "heavyWindup": 0.45, "active": 0.1, "recover": 0.28, "durability": 18, "cost": 1, "stagger": 0.25, "heavyStagger": 0.6, "knock": 3.0, "heavyKnock": 6.0 , "profile": "blade", "throwDmg": 16, "throwStagger": 0.5 },
+  "club": { "name": "WEAPON_CLUB", "dmg": 20, "heavy": 34, "range": 2.2, "arc": 120, "windup": 0.3, "heavyWindup": 0.68, "active": 0.12, "recover": 0.42, "durability": 12, "cost": 1, "stagger": 0.5, "heavyStagger": 1.0, "knock": 5.0, "heavyKnock": 9.0 , "profile": "blunt", "throwDmg": 14, "throwStagger": 0.8 },
+  "limb": { "name": "WEAPON_LIMB", "dmg": 9, "heavy": 17, "range": 1.9, "arc": 110, "windup": 0.22, "heavyWindup": 0.5, "active": 0.1, "recover": 0.32, "durability": 6, "cost": 1, "stagger": 0.4, "heavyStagger": 0.8, "knock": 4.0, "heavyKnock": 7.0 , "profile": "blunt", "throwDmg": 8, "throwStagger": 0.6, "gore": "limb" },
+  "head": { "name": "WEAPON_HEAD", "dmg": 5, "heavy": 9, "range": 1.6, "arc": 90, "windup": 0.2, "heavyWindup": 0.45, "active": 0.1, "recover": 0.3, "durability": 3, "cost": 1, "stagger": 0.3, "heavyStagger": 0.6, "knock": 3.0, "heavyKnock": 5.0, "profile": "blunt", "throwDmg": 12, "throwStagger": 1.0, "gore": "head" },
+  "bread": { "name": "ITEM_BREAD", "heal": 30, "durability": 1 },
+  "shield": { "name": "WEAPON_SHIELD", "durability": 16, "blockReduce": 0.85, "bashDmg": 4, "bashStagger": 0.6, "bashCost": 2, "bashWindup": 0.14, "bashActive": 0.08, "bashRecover": 0.3, "range": 1.6, "arc": 90 , "profile": "blunt", "throwDmg": 10, "throwStagger": 0.9 }
+}
