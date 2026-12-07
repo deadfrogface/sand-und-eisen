@@ -1,0 +1,130 @@
+class_name SePauseMenu
+extends CanvasLayer
+## Pausenmenü (Esc / Options): Weiter, Neu starten, Grafikstufe, Steuerung, Beenden. Hält den Baum an
+## (get_tree().paused), läuft selbst weiter. Bedienbar mit Maus, Tastatur und Controller (Fokus auf dem ersten Knopf).
+
+signal closed
+
+var arena: SeArena
+var _panel: PanelContainer
+var _buttons: VBoxContainer
+var _quality: Button
+var _controls: Label
+var _first: Button
+
+
+func _ready() -> void:
+	layer = 5
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if arena != null and arena.hud != null:
+		root.theme = arena.hud.ui_theme
+	add_child(root)
+	var shade := ColorRect.new()
+	shade.color = Color(0.04, 0.02, 0.01, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(440, 0)
+	center.add_child(_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_panel.add_child(box)
+	var title := Label.new()
+	title.text = tr("PAUSE_TITLE")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_color_override("font_color", Color("e2b45a"))
+	box.add_child(title)
+	_buttons = VBoxContainer.new()
+	_buttons.add_theme_constant_override("separation", 8)
+	box.add_child(_buttons)
+	_first = _button(tr("PAUSE_RESUME"), close)
+	_button(tr("PAUSE_RESTART"), _restart)
+	_quality = _button("", _cycle_quality)
+	_button(tr("PAUSE_CONTROLS"), _toggle_controls)
+	_button(tr("PAUSE_QUIT"), func() -> void: get_tree().quit())
+	_controls = Label.new()
+	_controls.visible = false
+	_controls.add_theme_font_size_override("font_size", 18)
+	box.add_child(_controls)
+	_refresh()
+	visible = false
+
+
+func _button(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 46)
+	b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(cb)
+	_buttons.add_child(b)
+	return b
+
+
+func open() -> void:
+	if visible:
+		return
+	visible = true
+	_controls.visible = false
+	_refresh()
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_first.grab_focus()
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	get_tree().paused = false
+	if not SeInput.pad:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	closed.emit()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not visible:
+		return
+	SeInput.note(e)
+	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and not e.is_action_pressed("pause")):
+		if _controls.visible:
+			_toggle_controls()
+		else:
+			close()
+		get_viewport().set_input_as_handled()
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	get_tree().reload_current_scene()
+
+
+func _cycle_quality() -> void:
+	var lv := (SeQuality.level() + 1) % SeQuality.NAMES.size()
+	SeQuality.save(lv)
+	if arena != null and arena.view != null:
+		arena.view.world.set_quality(lv)
+	_refresh()
+
+
+func _toggle_controls() -> void:
+	_controls.visible = not _controls.visible
+	var first := "HUD_HELP_PAD" if SeInput.pad else "HUD_HELP"
+	var second := "HUD_HELP" if SeInput.pad else "HUD_HELP_PAD"
+	_controls.text = "%s\n\n%s\n\n%s" % [tr(first), tr(second), tr("PAUSE_BACK")]
+	_buttons.visible = not _controls.visible
+	if not _controls.visible:
+		_first.grab_focus()
+
+
+func _refresh() -> void:
+	var lv := SeQuality.level()
+	_quality.text = tr("PAUSE_QUALITY") % SeQuality.NAMES[lv]
+	if SeQuality.needs_restart(lv):
+		_quality.text += " " + tr("PAUSE_RESTART_NEEDED")

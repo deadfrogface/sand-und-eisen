@@ -1,0 +1,10 @@
+{
+  "gains": { "hit": 3, "heavy": 5, "parry": 12, "kill": 15, "killBreak": 22, "dodge": 6, "break": 4, "hurt": -4,
+    "sever": 12, "behead": 20, "limbHit": 8, "limbKill": 28, "lostLimb": -6,
+    "crush": 22, "fracture": 9, "helmetBreak": 6, "throwHit": 10, "throwKill": 26, "appeal": 0,
+    "finisher": 18, "grabThrow": 8, "grabThrowHit": 14 },
+  "repeatFactor": 0.5, "memory": 3, "idleAfter": 6.0, "idleDecay": 2.0, "giftAt": 60, "gifts": ["sword", "club", "shield"],
+  "boost": 2.0, "boostTime": 6.0, "appealCooldown": 8.0, "appealTime": 0.9, "smallGiftAt": 25, "smallGifts": ["bread", "", "club"],
+  "catch": { "head": 30, "limb": 18, "sword": 5, "club": 5, "shield": 4 },
+  "catchReward": { "head": 1.0, "limb": 0.6, "sword": 0.15, "club": 0.15, "shield": 0.1 }, "rewards": ["bread", "sword", "club", "shield"],
+  "excitedBy": ["limb", "head"] }

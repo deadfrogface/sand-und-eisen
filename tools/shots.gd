@@ -8,7 +8,7 @@ const OUT := "res://tools/.out/"
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# Für die Bilder öfter abtrennen, damit Stümpfe und Glieder im Sand zu sehen sind (Spielwerte bleiben in config/)
-	SeConfig.rules()["gore"]["chance"]["sword"] = {"light": 0.6, "heavy": 1.0}
+	SeGore.cfg()["chance"]["sword"] = {"light": 0.6, "heavy": 1.0}
 	SeConfig.rules()["enemy"]["weapons"] = ["club", "club", "club"]
 	SeConfig.rules()["player"]["hp"] = 400
 	var a := SeArena.new()
@@ -39,6 +39,8 @@ func _ready() -> void:
 	# Übersicht und Tor mit freier Kamera
 	for v: Array in [["06_uebersicht", Vector3(0, 9, 12), Vector3(0, 4, -20)], ["07_tor", Vector3(-6, 1.8, 3), Vector3(-14, 2.2, 0)],
 			["08_raenge", Vector3(4, 1.4, 4), Vector3(14, 9, 14)]]:
+		if a.hud != null:
+			a.hud.visible = false  # freie Kamera: Bild ohne Anzeige
 		var cam := Camera3D.new()
 		cam.fov = 62.0
 		add_child(cam)
@@ -48,6 +50,19 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OUT + String(v[0]) + ".png")
 		cam.queue_free()
+	# Pausenmenü und Steuerungsübersicht
+	if a.hud != null and a.pause_menu != null:
+		a.hud.visible = true
+		a.pause_menu.open()
+		await get_tree().create_timer(0.3, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "15_pause.png")
+		a.pause_menu._toggle_controls()
+		await get_tree().create_timer(0.2, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "16_steuerung.png")
+		a.pause_menu._toggle_controls()
+		a.pause_menu.close()
 	var first := a.result
 	a.queue_free()
 	await get_tree().process_frame
@@ -71,11 +86,11 @@ func _staged() -> void:
 	es[2].position = Vector3(0, 0, -7)
 	for e in es:
 		e.stagger(6.0)
-	b._fracture(p, es[0], "armR")
-	b._fracture(p, es[0], "legL")
+	b.hits.fracture(p, es[0], "armR")
+	b.hits.fracture(p, es[0], "legL")
 	es[1].helmet = 0.0
 	es[1].body.break_helmet()
-	b._crush(p, es[1])
+	b.hits.crush(p, es[1])
 	es[0].stagger(6.0)
 	es[2].stagger(6.0)
 	var c := Camera3D.new()
@@ -98,3 +113,38 @@ func _staged() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OUT + "12_menge.png")
 	print("STAGED: crowdThrows=%d Gunst=%.0f" % [int(b.stats.get("crowdThrows", 0)), b.crowd.favor])
+	b.queue_free()
+	await get_tree().process_frame
+	await _grab()
+
+
+## Gestellt: Griff und Finisher.
+func _grab() -> void:
+	var g := SeArena.new()
+	g.seed_value = 11
+	add_child(g)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	var p := g.player
+	p.position = Vector3.ZERO
+	p.facing = Vector3(0, 0, 1)
+	var es := g.alive_enemies()
+	es[0].position = Vector3(0, 0, 1.0)
+	es[0].hp = es[0].max_hp * 0.3
+	for i in es.size():
+		if i > 0:
+			es[i].position = Vector3(6.0 * i - 9.0, 0, -8)
+		es[i].stagger(6.0)
+	g.grab()
+	var c := Camera3D.new()
+	c.fov = 45.0
+	add_child(c)
+	c.look_at_from_position(Vector3(3.2, 1.6, 1.4), Vector3(0, 0.9, 0.6))
+	c.make_current()
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "13_griff.png")
+	var kind := g.grabs.finish(p)
+	await get_tree().create_timer(0.5, true, false, true).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OUT + "14_finisher.png")
+	print("GRAB: %s, Waffe %s, Gegner tot=%s" % [kind, p.weapon.id, not es[0].alive()])

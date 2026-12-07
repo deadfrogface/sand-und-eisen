@@ -1,38 +1,84 @@
 # Architektur – Sand und Eisen (Kampf-Prototyp)
 
-Godot 4.7.2, GDScript (streng typisiert), 3D im Stil „Tusche und Bronze“ (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
+Godot 4.7.2, GDScript (streng typisiert), 3D als stilisiertes PBR (docs/stil.md). Ziel der Phase: beweisen, dass der Arena-Kampf Spaß macht.
+
+## Systemkarte
 
 ```
-config/
-  rules.json          Werte: Leben, Tempo, Ausweichen, Block/Parade, KI, Gunst der Menge, Spielgefühl
-  weapons.json        Waffen: Schaden, Reichweite, Winkel, Zeiten, Haltbarkeit (Fäuste, Schwert, Keule, Schild)
-scripts/core/         rein rechnend, ohne Szene testbar
-  se_config.gd        lädt die JSON-Werte
-  se_weapon.gd        Waffe mit Haltbarkeit (bricht)
-  se_combat.gd        Trefferzone, Schaden, Block (Schild/Waffe/Fäuste), Parade, Abnutzung
-  se_crowd.gd         Gunst der Menge: Abwechslung lohnt, Langeweile kostet, Geschenk ab 60
-  se_gore.gd          Verletzungen: Körperteil, Abtrennen (Klinge), Brüche/Schädel (Wucht), Helme, Folgen (Hand, Tempo, Bluten)
-  se_brain.gd         Gegner-Entscheidung (Token-Angreifer, kreisen, Abstand, blocken, Waffe holen)
-  se_input_buffer.gd  Input-Puffer für Kombos
+                         ┌───────────────────────── Spiel (scripts/, scenes/) ─────────────────────────┐
+ Eingabe / Bot ──► SeArena (arena.gd: verdrahtet, Spieler-Steuerung, Ende) ──► SeHud, SeCameraRig, Sfx, Telemetry
+                     │  Signale ▲                    │                        │
+                     ▼          │                    ▼                        ▼
+   SeEnemyDirector (flow)  SeHitFlow (flow)     SeFighter (Kämpfer)      SeArenaView (nur Bild:
+   Token + SeBrain         Schlag/Wurf/          hält SeWeapon,          SeWorld, SeFx, Marke,
+   wants_throw/pickup      Verletzungen          SeWounds                 liegende Teile, Körperteile)
+                     │                    │          │                        ▲ hört auf Signale
+ ════════════════════╪════════════════════╪══════════╪═══ addons/ (übernehmbar, ohne Spielcode) ═══════════
+                     ▼                    ▼          ▼
+   se_brain          se_throw        se_pickup     se_gore           se_crowd
+   SeBrain,SeTokens  SeThrows        SePickups     SeGore,SeWounds   SeCrowd, SeCrowdStage
+        │               │  └──────┬──────┘  │          │                 │
+        │               └────────►se_weapons◄──────────┘                 │
+        │                         SeWeapons, SeWeapon, SeCombat          │
+        └──────────────────────►  se_shared (SeData, SeTestCase, SeTestRunner) ◄──────┘
+```
+
+| System | Ordner | Einstieg | Werte | Tests |
+|---|---|---|---|---|
+| Gemeinsam | `addons/se_shared` | `SeData` | – | (Läufer) |
+| Waffen/Haltbarkeit | `addons/se_weapons` | `SeWeapons` (+ `SeWeapon`, `SeCombat`) | `weapons.json`, `combat.json` | `tests/test_weapons.gd` |
+| Aufheben | `addons/se_pickup` | `SePickups` (Knoten) | `pickup.json` | `tests/test_pickups.gd` |
+| Werfen | `addons/se_throw` | `SeThrows` (Knoten) | `throw.json` | `tests/test_throws.gd` |
+| Verletzungen | `addons/se_gore` | `SeGore` (+ `SeWounds`) | `gore.json` | `tests/test_gore_rules.gd` |
+| Gunst der Menge | `addons/se_crowd` | `SeCrowdStage` (Knoten, + `SeCrowd`) | `crowd.json` | `tests/test_crowd.gd` |
+| Packen/Finisher | `addons/se_grab` | `SeGrab` | `grab.json` | `tests/test_grab.gd` |
+| KI | `addons/se_brain` | `SeBrain` (+ `SeTokens`) | `brain.json` | `tests/test_brain.gd` |
+
+Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in ein anderes Spiel: docs/systeme.md.
+
+## Abhängigkeitsregeln (geprüft von `tests/test_dependencies.gd`)
+
+1. `addons/<system>` nutzt nur sich selbst und: `se_shared` (alle), `se_weapons` (nur `se_gore`, `se_pickup`, `se_throw`).
+   Keine Klasse aus `scripts/`, keine Szenen (`.tscn`), keine Autoloads (`/root/…`), keine Dateien außerhalb der erlaubten Addons.
+2. Regeln und Abläufe des Spiels (`scripts/core`, `scripts/flow`) nutzen keine Optik (`scripts/gfx`, `world.gd`, `hud.gd`,
+   `camera_rig.gd`, `arena_view.gd`). Bild entsteht nur in `SeArenaView`, der auf Signale hört.
+3. Systeme reden über Signale (Ablauf → Arena) und Callables (Arena → System: Aussehen `make_node`, Ziele `targets`,
+   Filter `can_hold`/`can_hit`, Spielfeld `bounds`). Niemand greift in die Innereien eines anderen.
+4. Zahlen stehen in den JSON-Dateien des jeweiligen Systems; `config/rules.json` hält nur Spielwerte (Arena, Kämpfer,
+   Ausweichen, Spielgefühl). Eigene Werte für ein System: `SeData.redirect(standard, eigen)`.
+5. Ein Zufallsgenerator (`SeArena.rng`) wird an alle Systeme gereicht – feste Seeds spielen exakt gleich (Rauchtests).
+
+## Spiel (scripts/)
+
+```
+config/rules.json     Spielwerte: Arena-Radius, Spieler, Gegner, Ausweichen, Spielgefühl (Hitstop, Shake, Input-Puffer)
+scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Kombos)
+scripts/flow/         hit_flow.gd (SeHitFlow: Schläge, Würfe, Verletzungen → Signale),
+                      enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale),
+                      grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale)
 scripts/
-  fighter.gd          Kämpfer (Spieler/Gegner): Zustände, Bewegung ohne Physik; Aussehen über scripts/gfx/body.gd
-  arena.gd            Ablauf: Steuerung, KI mit Angriffs-Token (höchstens einer greift an), Treffer, Waffen am Boden,
-                      Geschenke der Menge, Ende. step(delta) ist ohne Fenster lauffähig (Rauchtest).
-  camera_rig.gd       Kamera hinter dem Kämpfer, Lock-on, Screen-Shake
-  hud.gd              Anzeige + Stil-Shader (shaders/post.gdshader)
-  world.gd            Arena: Sand, Podium mit Fries, Tore, Feuerschalen, Banner, Ränge, Arkaden, Sonnensegel,
-                      Publikum (MultiMesh, Bewegung im Shader), Licht
-scripts/gfx/          nur Aussehen (headless nie gebaut): look.gd (Palette, Material), mesh_kit.gd (Formen im Code),
-                      body.gd (Gladiator + Posen), gear.gd (Waffen, Schilde, Helme), fx.gd (Effekte)
-shaders/              toon.gdshaderinc (gemeinsames Licht) + toon/outline/stone/sand/cloth/crowd/fire, post
-  input_map.gd        Tastatur, Maus, Controller im Code
-  sfx.gd              Platzhalter-Klänge (im Code erzeugt, Tonhöhen-Variation) – Autoload „Sfx“
-  telemetry.gd        Spieltest-Protokoll user://playtest.csv – Autoload „Telemetry“
-tests/                run_tests.gd lädt test_*.gd (Regeln, Rauchtest mit Bot, Mesh-Baukasten)
+  arena.gd            SeArena: hängt die Systeme ein (_wire), Spieler (Eingabe/Bot), Besiegt, Ende.
+                      step(delta) ist ohne Fenster lauffähig (Rauchtest).
+  arena_view.gd       SeArenaView: nur Bild
+  fighter.gd          SeFighter: Zustände, Bewegung ohne Physik, hält Waffe/Schild, Verletzungen über SeWounds;
+                      Aussehen über scripts/gfx/rig.gd (Mixamo-Figur), Rückfall body.gd
+  camera_rig.gd       Kamera, Lock-on, Screen-Shake        hud.gd   Anzeige + Stil-Shader
+  world.gd            Arena-Bauwerk, Publikum, Licht       input_map.gd  Tastatur, Maus, Controller
+  sfx.gd              Platzhalter-Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
+scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd,
+                      people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen)
+assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
+assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
+assets/gear/          helmet/shield/sword/club.glb (Tripo, LFS) – SeGear.model() nimmt sie statt der Code-Formen
+tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack.py (Figur + Clips → GLB), prop_pack.py (Requisit → Maß/Lage von SeGear)
+shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
+tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
+scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Steuerung, Beenden
+tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
+tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```
 
-Systeme zum Wiederverwenden (Waffen, Aufheben, Menge, Zerstückelung): docs/systeme.md.
-
-Regeln: Kampflogik gehört nach `scripts/core` (testbar), Werte nach `config/`. Kamera, Ton und HUD lesen nur.
+Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → `SeGrabFlow.step` → Verbluten →
+Abstand halten → `SeHitFlow.resolve` → `SePickups.step` → `SeThrows.step` → Ende prüfen.
 Hitstop über `Engine.time_scale`, Trefferauswertung je Schwung einmal pro Ziel.

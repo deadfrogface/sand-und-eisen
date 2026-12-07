@@ -13,9 +13,17 @@ var _trails: Dictionary = {}  # Kämpfer -> Array von [tip, base, zeit]
 var _trail_mesh: ImmediateMesh
 var _t := 0.0
 var _mats: Dictionary = {}
+var _pool: Dictionary = {}  # Schlüssel der Einstellungen -> freie Emitter
+var _kinds: Dictionary = {}  # Schlüssel -> [Prozess-Material, Mesh]
+var _fade: GradientTexture1D
 
 
 func _ready() -> void:
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 1))
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	_fade = GradientTexture1D.new()
+	_fade.gradient = ramp
 	_trail_mesh = ImmediateMesh.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _trail_mesh
@@ -30,6 +38,25 @@ func _ready() -> void:
 	if _splat_tex.is_empty():
 		for i in 4:
 			_splat_tex.append(_make_splat(i))
+
+
+## Einmal jeden Effekt unsichtbar unter dem Boden abspielen: legt die Emitter im Pool an und lässt die Grafikkarte
+## die Shader vorab übersetzen – sonst ruckelt der erste Treffer (gemessen 40 ms).
+func prewarm() -> void:
+	var at := Vector3(0, -40, 0)
+	for s: float in [0.0, 0.5, 1.0]:
+		blood(at, Vector3.FORWARD, s)
+	sparks(at, Vector3.UP, true)
+	sparks(at, Vector3.UP, false)
+	splinters(at, Vector3.UP)
+	shatter(at, true)
+	shatter(at, false)
+	bone(at)
+	dust(at, 0.3)
+	dust(at, 1.0)
+	for d: Decal in _splats:
+		d.queue_free()
+	_splats.clear()
 
 
 # --- Ausbrüche ------------------------------------------------------------------------
@@ -111,44 +138,63 @@ func splat(at: Vector3, size: float) -> void:
 		_splats.pop_front().queue_free()
 
 
+## Ausbruch aus einem Pool: gleiche Einstellungen teilen sich Prozess-Material und Mesh, fertige Emitter werden
+## wiederverwendet. Vorher baute jeder Treffer neue Partikel samt Verlaufstexturen (40–90 ms Ruckler je Treffer).
 func _burst(at: Vector3, dir: Vector3, amount: int, life: float, vel: Vector2, spread: float, gravity: Vector3, mat: Material, size: Vector2, grow: float) -> void:
+	amount = maxi(4, int(ceil(amount / 4.0)) * 4)
+	var key := "%d|%d|%.2f|%s|%.0f|%s|%s|%.2f" % [mat.get_instance_id(), amount, life, vel, spread, gravity, size, grow]
+	var free: Array = _pool.get(key, [])
+	_pool[key] = free
+	var p: GPUParticles3D
+	if free.is_empty():
+		p = _emitter(key, amount, life, vel, spread, gravity, mat, size, grow)
+	else:
+		p = free.pop_back()
+	var d := dir.normalized() if dir.length() > 0.01 else Vector3.UP
+	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
+	p.global_transform = Transform3D(Basis.looking_at(d, up), at)
+	p.restart()
+	get_tree().create_timer(life + 0.3, false).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.emitting = false
+			free.append(p))
+
+
+func _emitter(key: String, amount: int, life: float, vel: Vector2, spread: float, gravity: Vector3, mat: Material, size: Vector2, grow: float) -> GPUParticles3D:
+	if not _kinds.has(key):
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3.FORWARD  # Emitter wird in Schlagrichtung gedreht
+		pm.spread = spread
+		pm.initial_velocity_min = vel.x
+		pm.initial_velocity_max = vel.y
+		pm.gravity = gravity
+		pm.damping_min = 0.5
+		pm.damping_max = 2.0
+		pm.scale_min = 0.6
+		pm.scale_max = 1.4
+		var sc := Curve.new()
+		sc.add_point(Vector2(0, 1.0))
+		sc.add_point(Vector2(1, 1.0 + grow * 2.0 if grow > 0.0 else 0.2))
+		var sct := CurveTexture.new()
+		sct.curve = sc
+		pm.scale_curve = sct
+		pm.color_ramp = _fade
+		var q := QuadMesh.new()
+		q.size = Vector2(size.y, size.y) if grow > 0.0 else Vector2(size.x, size.y)
+		q.material = mat
+		_kinds[key] = [pm, q]
 	var p := GPUParticles3D.new()
-	p.amount = maxi(1, amount)
+	p.amount = amount
 	p.lifetime = life
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.local_coords = false
-	var pm := ParticleProcessMaterial.new()
-	pm.direction = dir.normalized() if dir.length() > 0.01 else Vector3.UP
-	pm.spread = spread
-	pm.initial_velocity_min = vel.x
-	pm.initial_velocity_max = vel.y
-	pm.gravity = gravity
-	pm.damping_min = 0.5
-	pm.damping_max = 2.0
-	pm.scale_min = 0.6
-	pm.scale_max = 1.4
-	var sc := Curve.new()
-	sc.add_point(Vector2(0, 1.0))
-	sc.add_point(Vector2(1, 1.0 + grow * 2.0 if grow > 0.0 else 0.2))
-	var sct := CurveTexture.new()
-	sct.curve = sc
-	pm.scale_curve = sct
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 1))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	var rt := GradientTexture1D.new()
-	rt.gradient = ramp
-	pm.color_ramp = rt
-	p.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(size.y, size.y) if grow > 0.0 else Vector2(size.x, size.y)
-	q.material = mat
-	p.draw_pass_1 = q
-	p.position = at
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.process_material = _kinds[key][0]
+	p.draw_pass_1 = _kinds[key][1]
 	add_child(p)
-	p.emitting = true
-	get_tree().create_timer(life + 0.3, false).timeout.connect(p.queue_free)
+	return p
 
 
 func _mat(kind: String, c: Color) -> StandardMaterial3D:

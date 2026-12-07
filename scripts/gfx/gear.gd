@@ -2,9 +2,62 @@ class_name SeGear
 extends RefCounted
 ## Waffen, Schilde und Helme aus dem Mesh-Baukasten. Waffen: Griff im Ursprung, Klinge entlang −Y.
 ## Schild: Scheibe um +Y (Halter dreht sie nach vorn). Helme sitzen auf dem Kopf-Gelenk.
+## Liegt ein Modell in assets/gear/ (Tripo, Lage und Maß über tools/blender/prop_pack.py), wird es statt der Code-Form genutzt.
+
+const MODELS := "res://assets/gear/%s.glb"
+## Helmart → Modell (fehlt es, nimmt der Kämpfer den Grundhelm in seiner Metallfarbe)
+const HELM_MODEL := {"galea": "helmet", "murmillo": "helmet", "secutor": "helmet_secutor", "thraex": "helmet_thraex"}
+
+static var _scenes: Dictionary = {}
+
+
+## Modell aus assets/gear/ oder null. Materialien werden zu prop.gdshader (Karten des Modells, tint färbt ein);
+## die neuen Materialien stehen in meta "se_mats" (Aufblitzen, Abnutzung).
+static func model(name: String, tint: Color = Color.WHITE) -> Node3D:
+	if not _scenes.has(name):
+		var path := MODELS % name
+		_scenes[name] = load(path) if ResourceLoader.exists(path) else null
+	var ps := _scenes[name] as PackedScene
+	if ps == null:
+		return null
+	var n := ps.instantiate() as Node3D
+	var made: Array[ShaderMaterial] = []
+	for node: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			var m := SeLook.mat(tint, 0.0, 0.0, false)
+			if src != null:
+				if src.albedo_texture != null:
+					m.set_shader_parameter("use_tex", true)
+					m.set_shader_parameter("albedo_tex", src.albedo_texture)
+					m.set_shader_parameter("tex_sat", 1.0)
+				if src.normal_enabled and src.normal_texture != null:
+					m.set_shader_parameter("use_nrm", true)
+					m.set_shader_parameter("normal_tex", src.normal_texture)
+				if src.roughness_texture != null:
+					m.set_shader_parameter("use_rough", true)
+					m.set_shader_parameter("rough_tex", src.roughness_texture)
+					m.set_shader_parameter("use_metal", src.metallic_texture != null)
+				elif src.metallic > 0.5:
+					m.set_shader_parameter("metal", src.metallic)
+			mi.set_surface_override_material(s, m)
+			made.append(m)
+	n.set_meta("se_mats", made)
+	return n
+
+
+## Farbe eines Code-Materials relativ zu einer Grundfarbe (färbt Modelle wie die Code-Form).
+static func tint_of(m: ShaderMaterial, base: Color) -> Color:
+	var v: Vector3 = m.get_shader_parameter("albedo")
+	return Color(v.x / base.r, v.y / base.g, v.z / base.b)
 
 
 static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leather: ShaderMaterial) -> Node3D:
+	if id in ["sword", "club"]:
+		var mdl := model(id)
+		if mdl != null:
+			return mdl
 	var n := Node3D.new()
 	match id:
 		"sword":
@@ -46,7 +99,15 @@ static func weapon(id: String, metal: ShaderMaterial, wood: ShaderMaterial, leat
 	return n
 
 
-static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMaterial) -> Node3D:
+## kind: Helmart des Trägers – der Spieler (galea) trägt den runden Schild, Gegner den eckigen, falls vorhanden.
+static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMaterial, kind: String = "galea") -> Node3D:
+	var mdl: Node3D = null
+	if kind != "galea":
+		mdl = model("shield_square")
+	if mdl == null:
+		mdl = model("shield")
+	if mdl != null:
+		return mdl
 	var n := Node3D.new()
 	# Parmula: leicht gewölbt, Bronzerand, Buckel in der Mitte, bemalter Ring
 	SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.06), Vector2(0.2, 0.05), Vector2(0.38, 0.02), Vector2(0.42, 0.0), Vector2(0.4, -0.02), Vector2(0.0, -0.02)]), 32), wood, n)
@@ -58,6 +119,14 @@ static func shield(wood: ShaderMaterial, metal: ShaderMaterial, paint: ShaderMat
 
 ## Helmarten: galea (Spieler, Federbusch), secutor (glattes Ei), murmillo (breite Krempe, Fischkamm), thraex (Greifenkamm).
 static func helmet(kind: String, metal: ShaderMaterial, crest: ShaderMaterial, ink: ShaderMaterial) -> Node3D:
+	var own := String(HELM_MODEL.get(kind, "helmet"))
+	var mdl := model(own)
+	if mdl == null or own == "helmet" and kind != "galea":
+		if mdl != null:
+			mdl.free()
+		mdl = model("helmet", tint_of(metal, SeLook.BRONZE))
+	if mdl != null:
+		return mdl
 	var n := Node3D.new()
 	match kind:
 		"galea":
