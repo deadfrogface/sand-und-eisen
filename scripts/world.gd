@@ -343,12 +343,12 @@ func _props() -> void:
 		for side: float in [-1.0, 1.0]:
 			var st := SeGear.model("statue")
 			if st != null:
-				st.position = Vector3(-0.2, 3.53, side * 2.0)
+				st.position = Vector3(-0.2, 4.9, side * 1.9)  # oben auf dem Torsturz
 				st.rotation.y = -PI * 0.5
 				g.add_child(st)
 			var rack := SeGear.model("rack")
 			if rack != null:
-				rack.position = Vector3(-0.32, 0.0, side * 3.3)
+				rack.position = Vector3(-1.02, 0.0, side * 3.4)  # Mauerfläche liegt bei x ≈ −0.55
 				rack.rotation.y = -PI * 0.5
 				g.add_child(rack)
 

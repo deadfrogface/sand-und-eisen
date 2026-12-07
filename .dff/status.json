@@ -1,13 +1,13 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-06T23:55:00Z",
+  "updated": "2026-12-07T01:30:00Z",
   "version": "0.7.1",
   "now": "Leistung + Publikum 0.7.1: 7,5 → 50 Bilder/s auf Laptop-Grafik (Grafikstufen, Texturen mit Mipmaps, Rauschen als Textur), Publikum als gebackene Figuren-Karten mit Haltungen, Arena feiner. PR #7 wartet auf Prüfung.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
     "PR „Optik“ (#7) prüfen und nach den anderen PRs mergen",
-    "Gegner-Varianten: Secutor-/Thraex-Helm, eckiger Schild, Statue, Waffenständer aus Tripo exportieren und einbauen",
+    "Gegner-Farben je Art feiner abstimmen (Secutor dunkel, Thraex Bronze)",
     "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur",
     "Trefferfenster der Schlag-Clips (clips.json) im Spiel nachstellen; Ausweichen-Clip fehlt noch (Mixamo)",
     "Spieltest mit 5 Leuten (docs/spieltest.md)"
@@ -16,7 +16,7 @@
   "log": [
     {
       "date": "2026-12-06",
-      "summary": "0.7.1 Leistung: Texturen mit Mipmaps/VRAM-Kompression, Rauschen als globale Textur, Stein mit einer Projektion, Publikum als Karten aus gebackenem Bildbogen (people.gd, bake_crowd.gd; 2,7 Mio → 0,66 Mio Dreiecke), Grafikstufen SeQuality (F10, Laptop-Grafik = mittel), Messwerkzeug tools/bench; Ryzen-iGPU 7,5 → 50 Bilder/s (mittel); Stufenkanten, feinere Säulen/Bögen; 52 Tests.",
+      "summary": "0.7.1 Leistung: Texturen mit Mipmaps/VRAM-Kompression, Rauschen als globale Textur, Stein mit einer Projektion, Publikum als Karten aus gebackenem Bildbogen (people.gd, bake_crowd.gd; 2,7 Mio → 0,66 Mio Dreiecke), Grafikstufen SeQuality (F10, Laptop-Grafik = mittel), Messwerkzeug tools/bench; Ryzen-iGPU 7,5 → 50 Bilder/s (mittel); Stufenkanten, feinere Säulen/Bögen; 52 Tests. Dazu Tripo: Secutor-/Thraex-Helm, eckiger Schild, Statuen auf den Torstürzen, Waffenständer neben den Toren; prop_pack --rot repariert.",
       "by": "Claude Code"
     },
     {

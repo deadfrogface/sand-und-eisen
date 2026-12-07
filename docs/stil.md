@@ -65,8 +65,8 @@ Neu bauen (Blender 5.3, `C:\Program Files\Blender Foundation\Blender 5.3\blender
 Rohdateien (Mixamo-FBX, Tripo-Export) liegen nicht im Repo.
 
 ## Ausrüstung aus Tripo (seit 0.7)
-Helm, Schild, Gladius und Keule sind Tripo-Modelle (KI-Rohbasis, **braucht menschliche Nacharbeit**, Steam-KI-Angabe).
+Helm, Schild, Gladius und Keule (seit 0.7.1 auch Secutor- und Thraex-Helm, eckiger Schild, Statue, Waffenständer) sind Tripo-Modelle (KI-Rohbasis, **braucht menschliche Nacharbeit**, Steam-KI-Angabe).
 Tripo-Export als GLB (ohne Rig), dann auf Maß und Lage von `SeGear` bringen (Flächen auf 8000, Texturen 1024):
 `blender -b --factory-startup -P tools/blender/prop_pack.py -- --in <tripo.glb> --out assets/gear/<helmet|shield|sword|club>.glb --kind <helmet|shield|weapon> --size <m>`
-(`--rot x,y,z` und `--flip 1` drehen nach). Prüfbilder: `godot --path . --resolution 960x720 res://tools/gear_shots.tscn`.
-Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`.
+(`--rot x,y,z` dreht das Netz, `--flip 1` wendet; Requisiten mit `--kind prop`, Höhe als `--size`). Prüfbilder: `godot --path . --resolution 960x720 res://tools/gear_shots.tscn`.
+Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`, je Art `gear.helm_<art>`; prüfen mit `rig_shots.tscn -- --helme`.

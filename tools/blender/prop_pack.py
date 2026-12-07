@@ -57,10 +57,11 @@ def main() -> None:
         if x is not o:
             bpy.data.objects.remove(x, do_unlink=True)
     o.name = os.path.splitext(os.path.basename(args["out"]))[0]
-    if "rot" in args:
-        r = [radians(float(v)) for v in args["rot"].split(",")]
-        o.rotation_euler = Euler(r, "XYZ")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if "rot" in args:
+        # direkt am Netz drehen: glTF-Objekte stehen auf Quaternion, rotation_euler würde nichts bewirken
+        r = [radians(float(v)) for v in args["rot"].split(",")]
+        o.data.transform(Euler(r, "XYZ").to_matrix().to_4x4())
 
     if FACES > 0 and len(o.data.polygons) > FACES:
         d = o.modifiers.new("weniger", "DECIMATE")

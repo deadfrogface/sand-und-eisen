@@ -26,13 +26,20 @@ func _ready() -> void:
 	cam.fov = 40.0
 	add_child(cam)
 	cam.make_current()
-	for name: String in ["helmet", "shield", "sword", "club"]:
+	var names: Array = ["helmet", "shield", "sword", "club"]
+	if not OS.get_cmdline_user_args().is_empty():
+		names = Array(OS.get_cmdline_user_args())
+	for name: String in names:
 		var n := SeGear.model(name)
 		if n == null:
 			continue
 		add_child(n)
-		for v: Array in [["vorn", Vector3(0, 0.1, -2.2)], ["seite", Vector3(2.2, 0.1, 0)], ["oben", Vector3(0, 2.2, 0.01)]]:
-			cam.look_at_from_position(v[1], Vector3.ZERO)
+		# große Requisiten (Statue, Ständer) aus mehr Abstand, Blick auf die Mitte
+		var big := name in ["statue", "rack"]
+		var d := 5.5 if big else 2.2
+		var mid := Vector3(0, 0.9 if big else 0.0, 0)
+		for v: Array in [["vorn", Vector3(0, 0.1, -d)], ["seite", Vector3(d, 0.1, 0)], ["oben", Vector3(0, d, 0.01)]]:
+			cam.look_at_from_position(mid + (v[1] as Vector3), mid)
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(OUT + "gear_%s_%s.png" % [name, v[0]])
