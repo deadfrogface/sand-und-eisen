@@ -1,9 +1,9 @@
 extends SeTestCase
-## Wucht, Helme, Werfen und Anfeuern: Regeln (SeGore, SeCrowd), Folgen am Kämpfer, Würfe in der Arena.
+## Wucht, Helme und Werfen im Spiel: Folgen am Kämpfer, Würfe in der Arena (Regeln selbst: addons/se_gore, se_throw).
 
 
-func _with(section: String, changes: Dictionary, body: Callable) -> void:
-	var g: Dictionary = SeConfig.rules()[section]
+func _with(changes: Dictionary, body: Callable) -> void:
+	var g: Dictionary = SeGore.cfg()
 	var keep := g.duplicate(true)
 	for k: String in changes:
 		g[k] = changes[k]
@@ -17,40 +17,6 @@ func _fighter(weapon_id: String, shield: bool, look: String = "secutor") -> SeFi
 	f.visual = false
 	f.setup("enemy", 80.0, 4.0, weapon_id, shield, Color.RED, look)
 	return f
-
-
-func test_profiles() -> void:
-	check_eq(SeGore.profile("sword"), "blade", "Schwert schneidet")
-	for id in ["club", "limb", "head", "shield"]:
-		check_eq(SeGore.profile(id), "blunt", "%s ist Wucht" % id)
-	check_eq(SeGore.profile("fists"), "none", "Fäuste: weder noch")
-
-
-func test_blunt_breaks_but_never_severs() -> void:
-	var d := {"hp_ratio": 0.8, "lethal": false, "look": ""}
-	var light := SeGore.blunt_chance("light", "armR", d)
-	var heavy := SeGore.blunt_chance("heavy", "armR", d)
-	check(heavy > light and light >= 0.0, "schwer bricht eher (%.2f > %.2f)" % [heavy, light])
-	check(SeGore.blunt_chance("heavy", "armR", {"look": "murmillo"}) < heavy, "Armschiene hilft etwas")
-	check(SeGore.blunt_chance("heavy", "armR", {"look": "murmillo"}) > 0.0, "aber bricht trotzdem")
-	check_eq(SeGore.blunt_chance("heavy", "armR", {"broken": ["armR"]}), 0.0, "schon gebrochen")
-	check_eq(SeGore.blunt_chance("heavy", "legL", {"blocked": true}), 0.0, "geblockt bricht nichts")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	var seen := {}
-	for i in 400:
-		seen[SeGore.trauma("club", "heavy", "armR", {"lethal": true}, rng)] = true
-	check(seen.has(SeGore.BREAK) and not seen.has(SeGore.SEVER), "Keule bricht, trennt nie ab")
-	for i in 400:
-		check(SeGore.trauma("sword", "heavy", "armR", {"lethal": true}, rng) != SeGore.BREAK, "Klinge bricht nicht")
-
-
-func test_crush_needs_broken_helmet() -> void:
-	var lethal := {"lethal": true, "hp_ratio": 0.0}
-	check_eq(SeGore.blunt_chance("heavy", "head", lethal.merged({"helmet": 5.0})), 0.0, "Helm schützt den Schädel")
-	check_eq(SeGore.blunt_chance("heavy", "head", {"helmet": 0.0, "hp_ratio": 0.9}), 0.0, "nicht bei vollem Leben")
-	check(SeGore.blunt_chance("heavy", "head", lethal.merged({"helmet": 0.0})) > 0.5, "ohne Helm, tödlich: Schädel bricht")
-	check_eq(SeGore.blunt_chance("light", "head", {"helmet": 0.0, "hp_ratio": 0.1}), 0.0, "leichte Schläge zertrümmern nicht")
 
 
 func test_helmet_absorbs_and_breaks() -> void:
@@ -91,41 +57,6 @@ func test_broken_limbs() -> void:
 	var r3 := g.injure("head", SeGore.CRUSH)
 	check(bool(r3["dead"]), "Schädel eingeschlagen: tot")
 	g.free()
-
-
-func test_crowd_appeal_boost_and_catch() -> void:
-	var c := SeCrowd.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	c.favor = 5.0
-	var r := c.appeal(rng)
-	check(bool(r["ok"]) and String(r["gift"]) == "", "kalte Menge gibt nichts")
-	check(not bool(c.appeal(rng)["ok"]), "Abklingzeit")
-	c.tick(30.0)
-	c.favor = 100.0
-	var r2 := c.appeal(rng)
-	check(String(r2["gift"]) != "" and c.boost_t > 0.0, "volle Gunst: Geschenk und Verdopplung")
-	check(c.favor < 100.0, "Geschenk kostet Gunst")
-	var f0 := c.favor
-	c.event("hit")
-	var boosted := c.favor - f0
-	c.boost_t = 0.0
-	c.recent.clear()
-	var f1 := c.favor
-	c.event("hit")
-	check(boosted > c.favor - f1 + 0.01, "während der Verdopplung zählt mehr (%.1f)" % boosted)
-	var d := SeCrowd.new()
-	d.favor = 10.0
-	d.catch_item("head", rng)
-	var head_gain := d.favor - 10.0
-	var e := SeCrowd.new()
-	e.favor = 10.0
-	e.catch_item("sword", rng)
-	check(head_gain > e.favor - 10.0, "ein Kopf begeistert mehr als ein Schwert")
-	var first := head_gain
-	var before := d.favor
-	d.catch_item("head", rng)
-	check(d.favor - before < first, "Wiederholung langweilt")
 
 
 func _arena() -> SeArena:
@@ -188,7 +119,7 @@ func test_throw_hits_enemy() -> void:
 
 
 func test_arena_with_heavy_blunt_trauma() -> void:
-	_with("gore", {"blunt": {"break": {"light": 0.06, "heavy": 0.3}, "crush": {"light": 0.0, "heavy": 1.0}, "lethalBonus": 0.4, "armorAgainstBreak": 0.5}}, func() -> void:
+	_with({"blunt": {"break": {"light": 0.06, "heavy": 0.3}, "crush": {"light": 0.0, "heavy": 1.0}, "lethalBonus": 0.4, "armorAgainstBreak": 0.5}}, func() -> void:
 		var breaks := 0
 		var crushes := 0
 		for s in range(1, 9):

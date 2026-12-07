@@ -1,6 +1,6 @@
 class_name SeCrowd
 extends RefCounted
-## Gunst der Menge (0..100): Abwechslung zahlt sich aus – dieselbe Aktion hintereinander bringt jedes Mal nur halb so viel.
+## Gunst der Menge (0..100), reine Regel (Werte: crowd.json): Abwechslung zahlt sich aus – dieselbe Aktion hintereinander bringt jedes Mal nur halb so viel.
 ## Wer nichts tut, langweilt sie. Ab giftAt wirft die Menge eine Waffe in die Arena (kostet die Gunst).
 
 var favor := 0.0
@@ -10,8 +10,11 @@ var boost_t := 0.0  # Sekunden, in denen die Menge doppelt zählt (nach dem Anfe
 var appeal_cd := 0.0
 
 
-func cfg() -> Dictionary:
-	return SeConfig.rules()["crowd"]
+const CONFIG := "res://addons/se_crowd/crowd.json"
+
+
+static func cfg() -> Dictionary:
+	return SeData.load_json(CONFIG)
 
 
 ## Ereignis melden; Rückgabe: tatsächliche Änderung.

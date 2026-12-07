@@ -1,0 +1,4 @@
+{
+  "block": { "front": 140, "parryWindow": 0.15, "parryStagger": 0.9, "weaponReduce": 0.45, "fistReduce": 0.25, "weaponWear": 2, "heavyGuardStagger": 0.5 },
+  "heavyRecover": 1.4, "heavyWear": 2.0, "bashKnock": 2.5, "blockKnock": 0.4, "parryKnock": 0.5, "shieldWearPer": 8.0, "hitSlack": 0.35
+}

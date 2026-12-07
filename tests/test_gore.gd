@@ -1,51 +1,15 @@
 extends SeTestCase
-## Zerstückelung: Regeln (SeGore), Folgen am Kämpfer, abgetrennte Glieder als Waffe, Menge, Verbluten.
+## Zerstückelung im Spiel: Folgen am Kämpfer, abgetrennte Glieder als Waffe, Verbluten (Regeln selbst: addons/se_gore).
 
 
 func _with_gore(changes: Dictionary, body: Callable) -> void:
-	var g: Dictionary = SeConfig.rules()["gore"]
+	var g: Dictionary = SeGore.cfg()
 	var keep := g.duplicate(true)
 	for k: String in changes:
 		g[k] = changes[k]
 	body.call()
 	for k: String in keep:
 		g[k] = keep[k]
-
-
-func test_chance_rules() -> void:
-	var d := {"hp_ratio": 0.8, "lethal": false, "look": ""}
-	check_eq(SeGore.chance("club", "heavy", "armR", d), 0.0, "Keule trennt nie ab")
-	check_eq(SeGore.chance("fists", "heavy", "armR", d), 0.0, "Fäuste trennen nie ab")
-	var light := SeGore.chance("sword", "light", "armL", d)
-	var heavy := SeGore.chance("sword", "heavy", "armL", d)
-	var lethal := SeGore.chance("sword", "heavy", "armL", {"hp_ratio": 0.0, "lethal": true, "look": ""})
-	check(light > 0.0 and heavy > light and lethal > heavy, "leicht < schwer < tödlich (%.2f %.2f %.2f)" % [light, heavy, lethal])
-	check_eq(SeGore.chance("sword", "heavy", "head", d), 0.0, "Kopf nicht bei vollem Leben")
-	check(SeGore.chance("sword", "heavy", "head", {"hp_ratio": 0.0, "lethal": true, "look": ""}) > 0.0, "Kopf beim tödlichen Schlag")
-	var bare := SeGore.chance("sword", "heavy", "armR", d)
-	var armored := SeGore.chance("sword", "heavy", "armR", {"hp_ratio": 0.8, "lethal": false, "look": "murmillo"})
-	check(armored < bare, "Armschiene schützt")
-	check_eq(SeGore.chance("sword", "heavy", "armL", {"blocked": true}), 0.0, "geblockt trennt nie ab")
-
-
-func test_pick_part_skips_missing() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	for i in 200:
-		var p := SeGore.pick_part("light", ["armR", "legR"], rng)
-		check(p in ["armL", "legL"], "nur vorhandene Teile (%s)" % p)
-		if p not in ["armL", "legL"]:
-			return
-	check_eq(SeGore.pick_part("light", ["armR", "armL", "legR", "legL"], rng), "", "nichts mehr da")
-
-
-func test_effects() -> void:
-	var e := SeGore.effects(["legL"])
-	check(float(e["speed"]) < 1.0 and not bool(e["dodge"]), "ohne Bein langsam, kein Ausweichen")
-	check(bool(SeGore.effects(["armR"])["alive"]), "ein Arm reicht zum Leben")
-	check(not bool(SeGore.effects(["armR", "armL"])["alive"]), "ohne beide Arme ist Schluss")
-	check(not bool(SeGore.effects(["head"])["alive"]), "ohne Kopf tot")
-	check(float(SeGore.effects(["armR", "legL"])["bleed"]) > float(SeGore.effects(["armR"])["bleed"]), "mehr Wunden, mehr Blut")
 
 
 func test_fighter_loses_arm_and_switches_hand() -> void:
@@ -114,8 +78,3 @@ func test_arena_dismemberment_and_limb_weapons() -> void:
 		check(severs > 0, "es fliegen Glieder (%d)" % severs)
 		check(limbs_seen > 0, "abgetrennte Glieder liegen als Waffe im Sand")
 		check(limb_used, "jemand hebt ein Glied auf und kämpft damit"))
-
-
-func test_gore_can_be_switched_off() -> void:
-	_with_gore({"enabled": false}, func() -> void:
-		check_eq(SeGore.chance("sword", "heavy", "armL", {"lethal": true}), 0.0, "aus heißt aus"))
