@@ -1,6 +1,7 @@
 extends Node
 ## Leistung messen: Arena im Selbstspiel, 2 s Anlauf, 6 s Messung, ohne VSync.
 ## godot --path . --resolution 1920x1080 res://tools/bench.tscn -- --off=vfog,ssil,ssao,msaa,shadow,crowd,glow,post --scale=0.75
+## --cpu misst ohne Zeichnen (nur Spiel-Logik, Animation, Skripte).
 ## Ausgabe: BENCH <Schalter> fps=<Mittel> p95=<ms>
 
 var _times: Array[float] = []
@@ -95,6 +96,9 @@ func _ready() -> void:
 		await _scan(a)
 		get_tree().quit()
 		return
+	if "--cpu" in OS.get_cmdline_user_args():
+		# nur Rechenzeit: Bild wird nicht gezeichnet
+		RenderingServer.render_loop_enabled = false
 	_measure = true
 	await get_tree().create_timer(6.0).timeout
 	_measure = false
@@ -105,6 +109,14 @@ func _ready() -> void:
 	var avg := sum / maxf(1.0, _times.size())
 	var p95 := _times[int(_times.size() * 0.95)] if _times.size() > 0 else 0.0
 	print("BENCH off=%s scale=%.2f fps=%.1f p95=%.1fms frames=%d" % [",".join(off) + " q=%d" % SeQuality.level(), get_viewport().scaling_3d_scale, 1.0 / maxf(avg, 0.0001), p95 * 1000.0, _times.size()])
+	var slow := 0
+	for t in _times:
+		if t > 1.0 / 50.0:
+			slow += 1
+	print("BENCH verteilung p50=%.1fms p99=%.1fms max=%.1fms über20ms=%d" % [_times[_times.size() / 2] * 1000.0,
+		_times[int(_times.size() * 0.99)] * 1000.0, _times[-1] * 1000.0, slow])
+	print("BENCH langsam ", " ".join(_slow))
+
 	print("BENCH monitor process=%.1fms physics=%.1fms draws=%d prims=%d objects=%d nodes=%d" % [
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
@@ -112,9 +124,22 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _process(delta: float) -> void:
-	if _measure:
+var _slow: Array = []
+
+
+var _last_us := 0
+
+
+func _process(_delta: float) -> void:
+	# echte Uhrzeit statt delta: delta ist bei Trefferstopp (time_scale) verkleinert
+	var now := Time.get_ticks_usec()
+	var delta := (now - _last_us) / 1000000.0
+	_last_us = now
+	if _measure and delta < 1.0:
 		_times.append(delta)
+		if delta > 0.02 and _slow.size() < 12:
+			_slow.append("%.0fms(phys %.0f proc %.0f)" % [delta * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 
 
 func _fps(sec: float) -> float:

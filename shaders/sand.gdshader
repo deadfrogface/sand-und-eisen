@@ -30,10 +30,16 @@ void fragment() {
 	vec2 ub = rot * p * tiling * 0.37 + 0.31;
 	vec4 nz = texture(se_noise, p / 64.0);  // r: fbm fein, b: grob, a: Zufall
 	vec4 nzb = texture(se_noise, p / 640.0);
-	float mixk = smoothstep(0.35, 0.65, nzb.r);
-	vec3 c = mix(texture(tex_albedo, ua).rgb, texture(tex_albedo, ub).rgb, mixk);
-	vec3 arm = mix(texture(tex_arm, ua).rgb, texture(tex_arm, ub).rgb, mixk);
-	vec3 tn = normalize(mix(unpack_n(texture(tex_normal, ua)), unpack_n(texture(tex_normal, ub)), mixk));
+	vec3 c = texture(tex_albedo, ua).rgb;
+	vec3 arm = texture(tex_arm, ua).rgb;
+	vec3 tn = unpack_n(texture(tex_normal, ua));
+	if (se_detail > 0.5) {
+		// zweite, gedrehte Lage gegen sichtbare Wiederholung (nur Stufe hoch: 3 Abfragen mehr je Pixel)
+		float mixk = smoothstep(0.35, 0.65, nzb.r);
+		c = mix(c, texture(tex_albedo, ub).rgb, mixk);
+		arm = mix(arm, texture(tex_arm, ub).rgb, mixk);
+		tn = normalize(mix(tn, unpack_n(texture(tex_normal, ub)), mixk));
+	}
 
 	float n = nzb.b;
 	c *= albedo * (0.88 + n * 0.22);
@@ -52,6 +58,8 @@ void fragment() {
 	vec2 grad = -(p / r) * cos(ph) * 9.0 * 0.012 * inner * relief;
 	vec3 nw = normalize(vec3(tn.x + grad.x, tn.z, -tn.y + grad.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	float g = hash3(vec3(floor(p * 60.0), floor(dot(VIEW, vec3(3.0)))));
-	EMISSION = vec3(1.0, 0.85, 0.6) * step(0.997, g) * 0.3;
+	if (se_detail > 0.5) {
+		float g = hash3(vec3(floor(p * 60.0), floor(dot(VIEW, vec3(3.0)))));
+		EMISSION = vec3(1.0, 0.85, 0.6) * step(0.997, g) * 0.3;
+	}
 }

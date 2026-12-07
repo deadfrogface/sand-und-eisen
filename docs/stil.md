@@ -41,12 +41,20 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
 `dense_sand`, `old_sandstone_02`, `white_sandstone_bricks`, `weathered_planks` (je 2k: diff, nor_gl, arm) und
 `kiara_7_late-afternoon` (HDRI 2k). Neue Karten: `https://api.polyhaven.com/files/<id>`.
 
-## Leistung (seit 0.7.1)
-Ziel: flüssig auf Laptop-Grafik (gemessen: Ryzen 5 4650U, 1280×720). Grafikstufen in `SeQuality`: eingebaute Grafik startet auf
-„mittel“ (ohne Volumen-Staub, SSAO, SSIL, MSAA; FXAA, 75 % Auflösung mit FSR) ≈ 50 Bilder/s, „niedrig“ ≈ 64, „hoch“ ≈ 27.
-F10 wechselt im Spiel. Regeln: Texturen immer mit Mipmaps und VRAM-Kompression importieren (ohne Mipmaps kostete der
-Sand allein 22 ms); keine Rauschschleifen im Shader, stattdessen `se_noise` (globale Textur, `tools/bake_noise.gd`);
-große Mengen gleicher Dinge als Karten statt Meshes. Messen: `godot --path . --resolution 1280x720 res://tools/bench.tscn -- [--q=0|1|2] [--scan]`.
+## Leistung (seit 0.7.1, Ziel 60 Bilder/s auf Laptop-Grafik)
+Grafikstufen in `SeQuality` (F10 oder Pausenmenü). Eingebaute Grafik startet auf „mittel“.
+- **hoch**: Forward+, SSAO, SSIL, Volumen-Staub, Glanz, MSAA, 4 Schattenstufen, weiche Schatten, Sand doppelt gemischt.
+- **mittel**: Mobile-Renderer (auf Laptop-Grafik ~20 % schneller), 75 % Auflösung mit FSR, FXAA, 2 Schattenstufen mit
+  einfachem Filter, Schattenbild 4096, Sand einfach (`se_detail` = 0).
+- **niedrig**: wie mittel, 67 % Auflösung, harte Schatten (2048), ohne Bildschirm-Shader.
+Der Renderer steht beim Start fest: Wechsel zwischen hoch und mittel/niedrig wirkt ganz erst nach Neustart
+(`SeQuality.ensure_renderer` startet beim Spielbeginn neu, wenn er nicht passt).
+Regeln: Texturen mit Mipmaps und VRAM-Kompression; Rauschen als Textur (`se_noise`); Effekte aus dem Pool in `SeFx`
+(nie je Treffer neue Partikel/Materialien bauen) und beim Laden vorwärmen (`prewarm`); keine Datei je Ereignis öffnen;
+Bildschirm-Textur ohne Mipmaps; große Mengen gleicher Dinge als Karten.
+Messen: `godot --path . --resolution 1280x720 res://tools/bench.tscn -- [--q=0|1|2] [--empty] [--cpu] [--scan]`
+(gibt Mittel, p50/p99 und Ruckler über 20 ms aus). Vorher andere Programme mit Grafiklast schließen (Browser mit 3D/Video):
+sie verfälschen die Werte stark.
 
 ## Prüfen
 `godot --path . --resolution 1280x720 res://tools/shots.tscn` erzeugt Kampfbilder und drei Kamerafahrten

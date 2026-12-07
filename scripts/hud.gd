@@ -20,6 +20,9 @@ var _end: PanelContainer
 var _end_title: Label
 var _end_text: Label
 var _post: ShaderMaterial
+var _post_rect: ColorRect
+var _help_label: Label
+var ui_theme: Theme  # auch fürs Pausenmenü
 
 
 func _ready() -> void:
@@ -33,11 +36,13 @@ func _ready() -> void:
 	_post = ShaderMaterial.new()
 	_post.shader = load("res://shaders/post.gdshader")
 	post.material = _post
+	_post_rect = post
 	post_layer.add_child(post)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.theme = _theme()
+	ui_theme = _theme()
+	root.theme = ui_theme
 	add_child(root)
 	var tl := VBoxContainer.new()
 	tl.position = Vector2(24, 20)
@@ -90,7 +95,8 @@ func _ready() -> void:
 	_help = PanelContainer.new()
 	_help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_help.position = Vector2(24, -230)
-	var hl := _label(tr("HUD_HELP"))
+	var hl := _label(_t("HUD_HELP"))
+	_help_label = hl
 	_help.add_child(hl)
 	root.add_child(_help)
 	_end = PanelContainer.new()
@@ -111,6 +117,16 @@ func _ready() -> void:
 	ev.add_child(_end_text)
 	_end.visible = false
 	root.add_child(_end)
+
+
+## Text mit Controller-Variante (<KEY>_PAD), wenn zuletzt der Controller benutzt wurde.
+func _t(key: String) -> String:
+	if SeInput.pad:
+		var k := key + "_PAD"
+		var s := tr(k)
+		if s != k:
+			return s
+	return tr(key)
 
 
 func _label(t: String) -> Label:
@@ -203,16 +219,19 @@ func _process(_delta: float) -> void:
 	var here := arena.pickup_here()
 	var g := arena.grab_here()
 	if g != "":
-		_prompt.text = tr("HUD_GRAB_" + g.to_upper())
+		_prompt.text = _t("HUD_GRAB_" + g.to_upper())
 	elif here != "":
-		_prompt.text = tr("HUD_PICKUP") % tr(String(SeWeapons.def(here)["name"]))
+		_prompt.text = _t("HUD_PICKUP") % tr(String(SeWeapons.def(here)["name"]))
 	elif arena.crowd.can_gift() and arena.crowd.appeal_cd <= 0.0:
-		_prompt.text = tr("HUD_APPEAL")
+		_prompt.text = _t("HUD_APPEAL")
 	else:
 		_prompt.text = ""
 	_help.visible = arena.time < 12.0 and not arena.autoplay
+	if _help.visible:
+		_help_label.text = _t("HUD_HELP")
 	_post.set_shader_parameter("hurt", 1.0 - p.hp / p.max_hp)
+	_post_rect.visible = SeQuality.current != 0
 	if arena.result != "":
 		_end.visible = true
 		_end_title.text = tr("END_WON") if arena.result == "won" else tr("END_LOST")
-		_end_text.text = tr("END_STATS") % [arena.kills, int(arena.stats["hits"]), int(arena.stats["parries"]), int(arena.stats["breaks"]), int(arena.stats["gifts"])]
+		_end_text.text = _t("END_STATS") % [arena.kills, int(arena.stats["hits"]), int(arena.stats["parries"]), int(arena.stats["breaks"]), int(arena.stats["gifts"])]

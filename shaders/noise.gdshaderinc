@@ -3,6 +3,8 @@
 // R = fbm, G = einfaches Rauschen, B = grobes fbm, A = Zufall. 512 px = 64 Einheiten, nahtlos.
 // v_world setzt jeder Shader im vertex().
 
+// 1 = volle Details (Grafikstufe hoch), 0 = sparsam (SeQuality)
+global uniform float se_detail;
 global uniform sampler2D se_noise : filter_linear_mipmap, repeat_enable;
 
 varying vec3 v_world;

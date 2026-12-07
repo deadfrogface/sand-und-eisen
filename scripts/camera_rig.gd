@@ -43,8 +43,9 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var stick := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down") if InputMap.has_action("cam_left") else Vector2.ZERO
-	yaw -= stick.x * 2.5 * delta
-	pitch = clampf(pitch - stick.y * 1.5 * delta, -0.9, 0.15)
+	# Kurve: feines Zielen bei wenig Ausschlag, schnell drehen bei vollem
+	yaw -= stick.x * absf(stick.x) * 3.4 * delta
+	pitch = clampf(pitch - stick.y * absf(stick.y) * 1.8 * delta, -0.9, 0.15)
 	var focus := target.position
 	if lock != null and lock.alive():
 		var d := lock.position - target.position

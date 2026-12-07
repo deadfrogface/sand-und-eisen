@@ -13,13 +13,15 @@ Shift blocken (+ Links: Schildstoß)
 Leertaste ausweichen · Tab Ziel fixieren
 E aufheben · G werfen (ohne Ziel: in die Menge)
 F packen (Wankende, Schwerverletzte)
-Q Menge anfeuern","WASD move · Mouse camera
+Q Menge anfeuern
+Esc Pause","WASD move · Mouse camera
 Left light · Right heavy
 Shift block (+ Left: shield bash)
 Space dodge · Tab lock on
 E pick up · G throw (no target: into the crowd)
 F grab (staggered or badly hurt)
-Q rouse the crowd"
+Q rouse the crowd
+Esc pause"
 HUD_LEFT,Gegner: %d,Enemies: %d
 HUD_LIFE,Leben,Life
 HUD_PICKUP,E: %s aufheben,E: pick up %s
@@ -63,3 +65,34 @@ MSG_GRAB_THROW,Geschleudert!,Hurled!
 MSG_FINISHER_BEHEAD,Hingerichtet – Kopf ab!,Executed – head off!
 MSG_FINISHER_CRUSH,Hingerichtet – Schädel zertrümmert!,Executed – skull crushed!
 MSG_FINISHER_NECK,Hingerichtet – Genick gebrochen!,Executed – neck snapped!
+HUD_HELP_PAD,"Linker Stick laufen · Rechter Stick Kamera
+R1 leicht · R2 schwer
+L1 blocken (+ R1: Schildstoß)
+○ ausweichen · R3 Ziel fixieren
+✕ aufheben · △ werfen (ohne Ziel: in die Menge)
+□ packen (Wankende, Schwerverletzte)
+L2 Menge anfeuern · Options Pause","Left stick move · Right stick camera
+R1 light · R2 heavy
+L1 block (+ R1: shield bash)
+○ dodge · R3 lock on
+✕ pick up · △ throw (no target: into the crowd)
+□ grab (staggered or badly hurt)
+L2 rouse the crowd · Options pause"
+HUD_PICKUP_PAD,✕: %s aufheben,✕: pick up %s
+HUD_APPEAL_PAD,L2: Menge anfeuern,L2: Rouse the crowd
+HUD_GRAB_GRAB_PAD,□: packen,□: grab
+HUD_GRAB_HOLD_PAD,R1: zuschlagen · △: werfen,R1: strike · △: throw
+HUD_GRAB_FINISH_PAD,R1: Finisher · △: werfen,R1: finisher · △: throw
+END_STATS_PAD,"Besiegt: %d · Treffer: %d · Paraden: %d · Brüche: %d · Geschenke: %d
+
+✕: Nochmal","Defeated: %d · Hits: %d · Parries: %d · Breaks: %d · Gifts: %d
+
+✕: Again"
+PAUSE_TITLE,Pause,Paused
+PAUSE_RESUME,Weiter,Resume
+PAUSE_RESTART,Neu starten,Restart
+PAUSE_QUALITY,Grafik: %s,Graphics: %s
+PAUSE_RESTART_NEEDED,(ganz nach Neustart),(fully after restart)
+PAUSE_CONTROLS,Steuerung,Controls
+PAUSE_QUIT,Beenden,Quit
+PAUSE_BACK,○ / Esc: zurück,○ / Esc: back

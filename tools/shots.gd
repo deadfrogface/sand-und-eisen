@@ -50,6 +50,19 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OUT + String(v[0]) + ".png")
 		cam.queue_free()
+	# Pausenmenü und Steuerungsübersicht
+	if a.hud != null and a.pause_menu != null:
+		a.hud.visible = true
+		a.pause_menu.open()
+		await get_tree().create_timer(0.3, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "15_pause.png")
+		a.pause_menu._toggle_controls()
+		await get_tree().create_timer(0.2, true, false, true).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "16_steuerung.png")
+		a.pause_menu._toggle_controls()
+		a.pause_menu.close()
 	var first := a.result
 	a.queue_free()
 	await get_tree().process_frame

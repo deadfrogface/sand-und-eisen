@@ -74,6 +74,7 @@ tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack
 shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
+scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Steuerung, Beenden
 tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
 tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```

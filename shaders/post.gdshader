@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Über allem: leichte Filmkurve, Vignette, feines Korn; bei wenig Leben rötet sich der Rand.
 
-uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen : hint_screen_texture, filter_nearest;  // ohne Mipmaps: sonst baut Godot jedes Bild eine Mip-Kette
 uniform float hurt : hint_range(0.0, 1.0) = 0.0;
 uniform float vignette = 0.45;
 uniform float grain = 0.018;

@@ -4,6 +4,7 @@ extends Node
 
 const PATH := "user://playtest.csv"
 var session := ""
+var _file: FileAccess  # bleibt offen: Datei je Ereignis neu öffnen kostete bei Treffern spürbar Zeit (Virenscanner)
 
 
 func _ready() -> void:
@@ -15,8 +16,15 @@ func _ready() -> void:
 
 
 func log_event(event: String, detail: String, t: float) -> void:
-	var f := FileAccess.open(PATH, FileAccess.READ_WRITE)
-	if f == null:
-		return
-	f.seek_end()
-	f.store_csv_line(PackedStringArray([session, "%.2f" % t, event, detail]))
+	if _file == null:
+		_file = FileAccess.open(PATH, FileAccess.READ_WRITE)
+		if _file == null:
+			return
+		_file.seek_end()
+	_file.store_csv_line(PackedStringArray([session, "%.2f" % t, event, detail]))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		if _file != null:
+			_file.flush()
