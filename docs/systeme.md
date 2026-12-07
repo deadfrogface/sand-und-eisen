@@ -84,3 +84,14 @@ Abgeschlagene Köpfe (Klinge) liegen als Gegenstand `head` im Sand: schwache Sch
 ## 8. KI (`addons/se_brain`: `SeBrain`, `SeTokens`, `brain.json`)
 - `SeBrain.decide(lage, rng)`: mit Token angreifen (manchmal schwer), sonst Abstand halten und kreisen; bedroht: blocken; ohne Waffe: holen.
 - `SeTokens`: höchstens einer greift an, danach Abklingzeit `attackCooldown`. Umsetzen in Bewegung: `SeEnemyDirector` (Lenkwerte `steer`).
+
+## 9. Packen und Finisher (`addons/se_grab`: `SeGrab`, `grab.json`; im Spiel `scripts/flow/grab_flow.gd`: `SeGrabFlow`)
+- Taste F / rechter Stick drücken: packt den nächsten Gegner vorn (`range`, `front`), aber nur wenn er wankt, höchstens `lowHp` Leben hat
+  oder ein Bein gebrochen ist. Beide hängen fest (Kämpfer-Zustände `grab`/`held`), der Halter läuft langsam (`holderSlow`).
+- Im Griff: Links/Rechts = Finisher, wenn der Gehaltene höchstens `finisherHp` Leben hat – Klinge schlägt den Kopf ab, Wucht zertrümmert
+  den Schädel (auch durch den Helm), ohne Waffe bricht das Genick (`kinds`). Sonst ein Schlag (`strikeDamage`, Pause `strikeTime`).
+- G = den Gehaltenen nach vorn schleudern (`throwSpeed`): trifft andere (`throwHitDamage`, `throwStagger`), landet selbst mit `throwDamage`.
+- Losreißen: je Sekunde `escapeBase` × Lebensanteil (mindestens `escapeMin`), gebrochenes Bein × `escapeHeldBroken`; der Halter wankt dann kurz.
+  Wird der Halter getroffen und wankt, löst sich der Griff. Nach jedem Griff `cooldown` Sekunden Pause.
+- Menge: `gains.finisher`, `grabThrow`, `grabThrowHit` (dazu `behead`/`crush` aus den Verletzungen).
+- Regel ohne Spielcode: `SeGrab.can_grab(a, t)`, `escape_chance(hp, bein_gebrochen, delta)`, `can_finish(hp)`, `finisher(profil, hat_kopf)`.

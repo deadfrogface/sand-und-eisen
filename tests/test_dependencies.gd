@@ -12,6 +12,7 @@ const ALLOWED := {
 	"se_gore": ["se_shared", "se_weapons"],
 	"se_pickup": ["se_shared", "se_weapons"],
 	"se_throw": ["se_shared", "se_weapons"],
+	"se_grab": ["se_shared"],
 }
 const VISUAL_DIRS := ["res://scripts/gfx"]
 const VISUAL_FILES := ["res://scripts/world.gd", "res://scripts/hud.gd", "res://scripts/camera_rig.gd", "res://scripts/arena_view.gd"]

@@ -2,7 +2,7 @@ class_name SeInput
 extends RefCounted
 ## Tastenbelegung im Code (Tastatur, Maus, Controller), damit project.godot schlank bleibt.
 ## WASD bewegen, Maus Kamera, Links leicht, Rechts schwer, Shift blocken (+ Links = Schildstoß), Leertaste ausweichen,
-## Tab/Mausrad-Klick Ziel fixieren, E aufheben, G werfen, Q Menge anfeuern, R nochmal.
+## Tab/Mausrad-Klick Ziel fixieren, E aufheben, F packen (im Griff: Links Finisher, G werfen), G werfen, Q Menge anfeuern, R nochmal.
 
 const KEYS := {
 	"move_forward": [KEY_W, JOY_AXIS_LEFT_Y, -1.0],
@@ -22,6 +22,7 @@ const BUTTONS := {
 	"lock": [KEY_TAB, MOUSE_BUTTON_MIDDLE, JOY_BUTTON_RIGHT_SHOULDER],
 	"pickup": [KEY_E, -1, JOY_BUTTON_A],
 	"throw": [KEY_G, -1, JOY_BUTTON_DPAD_UP],
+	"grab": [KEY_F, -1, JOY_BUTTON_RIGHT_STICK],
 	"appeal": [KEY_Q, -1, JOY_BUTTON_BACK],
 	"restart": [KEY_R, -1, JOY_BUTTON_START],
 }
