@@ -1,9 +1,9 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-07T03:00:00Z",
-  "version": "0.8.0",
-  "now": "0.8.0: Pausenmenü, PS-Controller-Belegung mit Vibration, Optimierung (Mobile-Renderer auf Laptop-Grafik, Effekt-Pool, sparsame Schatten). PR #7 wartet auf Prüfung; 60 Bilder/s im Spiel selbst prüfen (Firefox zu).",
+  "updated": "2026-12-07T22:00:00Z",
+  "version": "0.8.1",
+  "now": "0.8.1: Kamera bleibt in der Arena (fuhr an der Wand durch Wand und Publikum). Windows-Testversion als Zip.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
     "PR #7 prüfen, mit Controller spielen, Bildrate bei geschlossenem Browser mit tools/bench prüfen",
@@ -14,6 +14,11 @@
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-07",
+      "summary": "0.8.1: Kamera an der Arenawand begrenzt (SeCameraRig.reach, rückt näher und schaut etwas steiler), Test und Prüfbild 17_rand; Export-Vorlage Windows.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-07",
       "summary": "0.8.0: Pausenmenü (SePauseMenu, Esc/Options), PS-Belegung (R1/R2 Angriffe, L1 Block, ○ Ausweichen, ✕ Aufheben, □ Packen, △ Werfen, R3 Ziel, L2 Anfeuern) mit Vibration und Controller-Hinweisen; Leistung: Mobile-Renderer für mittel/niedrig (Neustart bei Bedarf), Effekt-Pool + Vorwärmen (Treffer-Ruckler 40–90 ms weg), Schattenfilter/-größe je Stufe, Sand einfach, Bildschirm-Shader ohne Mipmaps, Telemetrie hält Datei offen; Tripo-Helme/Schild/Statuen/Ständer; 54 Tests.",

@@ -68,6 +68,8 @@ func start(p_visual: bool) -> void:
 		cam = SeCameraRig.new()
 		add_child(cam)
 		cam.target = player
+		# Wand steht bei arenaRadius + 0.6 (SeWorld); Kamera bleibt eine Handbreit davor
+		cam.bound = float(SeConfig.rules()["arenaRadius"]) + 0.15
 		cam.position = player.position
 		hud = SeHud.new()
 		hud.arena = self

@@ -50,6 +50,22 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OUT + String(v[0]) + ".png")
 		cam.queue_free()
+	# Kamera am Rand: Kämpfer an der Wand, Kamera schaut von der Wand her – darf nicht durch Wand/Publikum fahren
+	if a.cam != null:
+		a.hud.visible = true
+		a.cam.make_current_cam()
+		a.player.position = Vector3(0, 0, 12.4)
+		a.cam.position = a.player.position
+		a.cam.lock = null
+		a.cam.yaw = 0.0
+		a.cam.pitch = -0.2
+		for i in 20:
+			a.player.position = Vector3(0, 0, 12.4)
+			a.cam.position = a.player.position
+			a.cam.yaw = 0.0
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OUT + "17_rand.png")
 	# Pausenmenü und Steuerungsübersicht
 	if a.hud != null and a.pause_menu != null:
 		a.hud.visible = true
