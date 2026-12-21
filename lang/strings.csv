@@ -1,20 +1,22 @@
 keys,de,en
 END_LOST,Niederlage,Defeat
-END_STATS,"Besiegt: %d · Treffer: %d · Paraden: %d · Brüche: %d · Geschenke: %d
-
-R: Nochmal","Defeated: %d · Hits: %d · Parries: %d · Breaks: %d · Gifts: %d
-
-R: Again"
+END_SCORE,"%02d:%02d    ·    %d besiegt
+%d Treffer    ·    %d Paraden    ·    %d Brüche    ·    %d Geschenke","%02d:%02d    ·    %d defeated
+%d hits    ·    %d parries    ·    %d breaks    ·    %d gifts"
+END_AGAIN,R   Noch einmal,R   Fight again
+END_AGAIN_PAD,✕   Noch einmal,✕   Fight again
 END_WON,Sieg!,Victory!
 HUD_FAVOR,Gunst der Menge,Crowd favour
-HUD_HELP,"WASD laufen · Maus Kamera
+HUD_HELP,"WASD rennen · Strg gehen · C springen
+Maus Kamera · Mausrad Ziel wechseln
 Links leicht · Rechts schwer
 Shift blocken (+ Links: Schildstoß)
 Leertaste ausweichen · Tab Ziel fixieren
 E aufheben · G werfen (ohne Ziel: in die Menge)
 F packen (Wankende, Schwerverletzte)
 Q Menge anfeuern
-Esc Pause","WASD move · Mouse camera
+Esc Pause","WASD run · Ctrl walk · C jump
+Mouse camera · Wheel change target
 Left light · Right heavy
 Shift block (+ Left: shield bash)
 Space dodge · Tab lock on
@@ -65,13 +67,15 @@ MSG_GRAB_THROW,Geschleudert!,Hurled!
 MSG_FINISHER_BEHEAD,Hingerichtet – Kopf ab!,Executed – head off!
 MSG_FINISHER_CRUSH,Hingerichtet – Schädel zertrümmert!,Executed – skull crushed!
 MSG_FINISHER_NECK,Hingerichtet – Genick gebrochen!,Executed – neck snapped!
-HUD_HELP_PAD,"Linker Stick laufen · Rechter Stick Kamera
+HUD_HELP_PAD,"Linker Stick gehen / rennen · L3 springen
+Rechter Stick Kamera / Ziel wechseln
 R1 leicht · R2 schwer
 L1 blocken (+ R1: Schildstoß)
 ○ ausweichen · R3 Ziel fixieren
 ✕ aufheben · △ werfen (ohne Ziel: in die Menge)
 □ packen (Wankende, Schwerverletzte)
-L2 Menge anfeuern · Options Pause","Left stick move · Right stick camera
+L2 Menge anfeuern · Options Pause","Left stick walk / run · L3 jump
+Right stick camera / change target
 R1 light · R2 heavy
 L1 block (+ R1: shield bash)
 ○ dodge · R3 lock on
@@ -83,11 +87,6 @@ HUD_APPEAL_PAD,L2: Menge anfeuern,L2: Rouse the crowd
 HUD_GRAB_GRAB_PAD,□: packen,□: grab
 HUD_GRAB_HOLD_PAD,R1: zuschlagen · △: werfen,R1: strike · △: throw
 HUD_GRAB_FINISH_PAD,R1: Finisher · △: werfen,R1: finisher · △: throw
-END_STATS_PAD,"Besiegt: %d · Treffer: %d · Paraden: %d · Brüche: %d · Geschenke: %d
-
-✕: Nochmal","Defeated: %d · Hits: %d · Parries: %d · Breaks: %d · Gifts: %d
-
-✕: Again"
 PAUSE_TITLE,Pause,Paused
 PAUSE_RESUME,Weiter,Resume
 PAUSE_RESTART,Neu starten,Restart
@@ -96,3 +95,15 @@ PAUSE_RESTART_NEEDED,(ganz nach Neustart),(fully after restart)
 PAUSE_CONTROLS,Steuerung,Controls
 PAUSE_QUIT,Beenden,Quit
 PAUSE_BACK,○ / Esc: zurück,○ / Esc: back
+HUD_MOVE,WASD  Rennen    ·    Strg  Gehen    ·    C  Springen    ·    Esc  Steuerung,WASD  Run    ·    Ctrl  Walk    ·    C  Jump    ·    Esc  Controls
+HUD_MOVE_PAD,Linker Stick  Gehen / Rennen    ·    L3  Springen    ·    Options  Steuerung,Left stick  Walk / Run    ·    L3  Jump    ·    Options  Controls
+HUD_ATTACK,Links / Rechts  Schlagen    ·    Shift  Blocken    ·    Leertaste  Ausweichen,Left / Right  Strike    ·    Shift  Block    ·    Space  Dodge
+HUD_ATTACK_PAD,R1 / R2  Schlagen    ·    L1  Blocken    ·    ○  Ausweichen,R1 / R2  Strike    ·    L1  Block    ·    ○  Dodge
+HUD_LOCK,Tab  Ziel fixieren    ·    Mausrad  Ziel wechseln    ·    Shift + Links  Schildstoß,Tab  Lock on    ·    Wheel  Change target    ·    Shift + Left  Shield bash
+HUD_LOCK_PAD,R3  Ziel fixieren    ·    Rechter Stick  Ziel wechseln    ·    L1 + R1  Schildstoß,R3  Lock on    ·    Right stick  Change target    ·    L1 + R1  Shield bash
+PAUSE_MUSIC_ON,Musik an,Music on
+PAUSE_MUSIC_OFF,Musik aus,Music off
+ENTER_KEY,ENTER    KÄMPFEN,ENTER    FIGHT
+ENTER_PAD,✕    KÄMPFEN,✕    FIGHT
+ENTER_MENU,Esc    Menü,Esc    Menu
+ENTER_MENU_PAD,Options    Menü,Options    Menu

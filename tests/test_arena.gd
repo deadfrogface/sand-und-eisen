@@ -79,3 +79,25 @@ func test_one_attacker_at_a_time() -> void:
 			break
 	check(worst <= 1, "höchstens ein Gegner greift gleichzeitig an (%d)" % worst)
 	_free(a)
+
+
+func test_fight_result_stays_final() -> void:
+	var a := SeArena.new()
+	a.seed_value = 81
+	a.start(false)
+	var winner := a.enemies[0]
+	winner.set_move(Vector3.RIGHT)
+	winner.wounds.bleed = 50.0
+	a.player.take_hit({"damage": 500.0, "stagger": 0.0, "knock": 1.0}, Vector3.ZERO)
+	a.step(1.0 / 60.0)
+	check_eq(a.result, "lost", "Niederlage")
+	var final_time := a.time
+	var final_hp := winner.hp
+	var where := winner.position
+	for i in 180:
+		a.step(1.0 / 60.0)
+	check_eq(a.time, final_time, "Uhr steht nach dem Kampf")
+	check_eq(winner.hp, final_hp, "kein nachträglicher Schaden")
+	check_eq(winner.position, where, "kein Weiterlaufen")
+	check_eq(a.kills, 0, "keine nachträglichen Siege")
+	_free(a)

@@ -1,0 +1,26 @@
+SAND UND EISEN   ·   0.9.0
+Kampf-Prototyp von Dead Frog Face Studios
+
+Das Archiv vollständig entpacken. Die Datei SandUndEisen.pck muss im
+selben Ordner bleiben wie das Programm. Unter Windows SandUndEisen.exe
+öffnen, unter Linux ./SandUndEisen.x86_64 ausführen.
+
+Mit Enter oder ✕ beginnt der erste Kampf. Esc oder Options öffnet das
+Menü mit allen Tasten, der Grafikstufe und der Musik. Beim Wechsel der
+Grafikstufe werden einige Effekte erst nach einem Neustart umgestellt.
+
+WASD zum Rennen, Strg zum Gehen, C zum Springen, Leertaste zum Ausweichen.
+Linke und rechte Maustaste für leichte und schwere Angriffe. Shift halten
+zum Blocken. Für den Schildstoß dabei die linke Maustaste drücken.
+Tab fixiert das Ziel, das Mausrad wechselt den Gegner.
+E hebt auf, F packt, G wirft. Mit Q feuerst du die Menge an.
+Nach dem Ergebnis beginnt mit R direkt die nächste Runde.
+
+Das Spiel speichert die Einstellungen und ein lokales Kampfprotokoll
+(playtest.csv) im Godot-Benutzerverzeichnis. Es sendet keine Spieldaten.
+
+Engine und Lizenzen
+Godot Engine 4.7.2   https://godotengine.org/license/
+Texturen und Himmel von Poly Haven (CC0)
+Figuren und Ausrüstung mit Tripo, Animationen mit Mixamo
+Musik „Puls der Ränge“   Fassung für den Spieltest

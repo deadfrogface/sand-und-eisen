@@ -44,7 +44,7 @@ die detaillierte Tripo-Figur passte nicht dazu. Bis 0.6 galten Toon-Licht und Tu
 ## Leistung (seit 0.7.1, Ziel 60 Bilder/s auf Laptop-Grafik)
 Grafikstufen in `SeQuality` (F10 oder Pausenmenü). Eingebaute Grafik startet auf „mittel“.
 - **hoch**: Forward+, SSAO, SSIL, Volumen-Staub, Glanz, MSAA, 4 Schattenstufen, weiche Schatten, Sand doppelt gemischt.
-- **mittel**: Mobile-Renderer (auf Laptop-Grafik ~20 % schneller), 75 % Auflösung mit FSR, FXAA, 2 Schattenstufen mit
+- **mittel**: Mobile-Renderer (auf Laptop-Grafik ~20 % schneller), 75 % Auflösung mit bilinearer Skalierung, FXAA, 2 Schattenstufen mit
   einfachem Filter, Schattenbild 4096, Sand einfach (`se_detail` = 0).
 - **niedrig**: wie mittel, 67 % Auflösung, harte Schatten (2048), ohne Bildschirm-Shader.
 Der Renderer steht beim Start fest: Wechsel zwischen hoch und mittel/niedrig wirkt ganz erst nach Neustart
@@ -78,3 +78,10 @@ Tripo-Export als GLB (ohne Rig), dann auf Maß und Lage von `SeGear` bringen (Fl
 `blender -b --factory-startup -P tools/blender/prop_pack.py -- --in <tripo.glb> --out assets/gear/<helmet|shield|sword|club>.glb --kind <helmet|shield|weapon> --size <m>`
 (`--rot x,y,z` dreht das Netz, `--flip 1` wendet; Requisiten mit `--kind prop`, Höhe als `--size`). Prüfbilder: `godot --path . --resolution 960x720 res://tools/gear_shots.tscn`.
 Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`, je Art `gear.helm_<art>`; prüfen mit `rig_shots.tscn -- --helme`.
+
+## Arena 0.9.0
+
+- Gegner tragen Ocker, Petrol oder Violett. Die Maske in `prop.gdshader` färbt nur rote Textilflächen der Gegner um.
+- Die Startkamera fährt um den spielbaren Gladiator. Schrift, Schwert, Helm und Lorbeer im Bild werden im Spiel gezeichnet.
+- Die Musik „Puls der Ränge“ besteht aus einer Grundspur und zusätzlichen Trommeln. Beide Schleifen wurden für dieses Projekt synthetisiert, ohne Sprachaufnahmen oder Samples. Die Gunst steuert den Anteil der Trommeln.
+- TODO(Text) Die neuen Hinweise und Menüpunkte in `lang/strings.csv` sind Entwürfe. Texte, Musik und bearbeitete Tripo-Modelle vor Veröffentlichung menschlich prüfen und nacharbeiten.

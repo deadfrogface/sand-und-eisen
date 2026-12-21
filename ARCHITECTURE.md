@@ -10,7 +10,7 @@ Godot 4.7.2, GDScript (streng typisiert), 3D als stilisiertes PBR (docs/stil.md)
                      │  Signale ▲                    │                        │
                      ▼          │                    ▼                        ▼
    SeEnemyDirector (flow)  SeHitFlow (flow)     SeFighter (Kämpfer)      SeArenaView (nur Bild:
-   Token + SeBrain         Schlag/Wurf/          hält SeWeapon,          SeWorld, SeFx, Marke,
+   Token + SeBrain         Schlag/Wurf/          hält SeWeapon,          SeWorld, SeFx,
    wants_throw/pickup      Verletzungen          SeWounds                 liegende Teile, Körperteile)
                      │                    │          │                        ▲ hört auf Signale
  ════════════════════╪════════════════════╪══════════╪═══ addons/ (übernehmbar, ohne Spielcode) ═══════════
@@ -52,7 +52,7 @@ Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in 
 
 ```
 config/rules.json     Spielwerte: Arena-Radius, Spieler, Gegner, Ausweichen, Spielgefühl (Hitstop, Shake, Input-Puffer)
-scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Kombos)
+scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Folgeaktionen), motion.gd (SeMotion, Antritt und Sprung)
 scripts/flow/         hit_flow.gd (SeHitFlow: Schläge, Würfe, Verletzungen → Signale),
                       enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale),
                       grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale)
@@ -62,11 +62,14 @@ scripts/
   arena_view.gd       SeArenaView: nur Bild
   fighter.gd          SeFighter: Zustände, Bewegung ohne Physik, hält Waffe/Schild, Verletzungen über SeWounds;
                       Aussehen über scripts/gfx/rig.gd (Mixamo-Figur), Rückfall body.gd
-  camera_rig.gd       Kamera, Lock-on, Screen-Shake        hud.gd   Anzeige + Stil-Shader
+  camera_rig.gd       Wandabstand, Zielwechsel, Schulterblick        hud.gd   Anzeige + Stil-Shader
   world.gd            Arena-Bauwerk, Publikum, Licht       input_map.gd  Tastatur, Maus, Controller
-  sfx.gd              Platzhalter-Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
+  score.gd            SeScore, zwei synchrone Musikspuren, Lautstärke nach Gunst, user://musik.cfg
+  sfx.gd              Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
 scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd,
-                      people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen)
+                      people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen), entrance.gd (SeEntrance),
+                      combat_display.gd (SeCombatDisplay, Ziel-, Richtungs- und Statusanzeigen)
+assets/audio/         arena_theme.ogg und arena_pulse.ogg (LFS), je 16 Takte bei 96 BPM
 assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
 assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
 assets/gear/          helmet/shield/sword/club.glb (Tripo, LFS) – SeGear.model() nimmt sie statt der Code-Formen
@@ -74,7 +77,9 @@ tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack
 shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
-scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Steuerung, Beenden
+tools/movement_shots.gd  Feste Posen und Anzeigen für den Bildvergleich
+tools/controls_smoke.gd  Hauptszene mit simulierten Eingaben vom Titel bis zum zweiten Kampf
+scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Musik, Steuerung, Beenden
 tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
 tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```
@@ -82,3 +87,17 @@ tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.
 Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → `SeGrabFlow.step` → Verbluten →
 Abstand halten → `SeHitFlow.resolve` → `SePickups.step` → `SeThrows.step` → Ende prüfen.
 Hitstop über `Engine.time_scale`, Trefferauswertung je Schwung einmal pro Ziel.
+
+## Vom Titel zum nächsten Kampf
+
+Die Hauptszene `scenes/main.tscn` baut die Arena einmal auf. Beim ersten Start zeigt `SeEntrance` dieselben Figuren aus einer zweiten Kamera.
+Währenddessen ruht die Simulation. `entered` schaltet die Spielkamera, das HUD und die Eingabe frei. Nach dem Ergebnis steht die Kampfzeit,
+`SeFighter.finish_pose` spielt die letzten Posen aus. Beim erneuten Laden bleibt `SeEntrance.seen` bis zum Prozessende gesetzt.
+
+`SeMotion` führt Geschwindigkeit, Flughöhe und Landung getrennt von der Bodenposition. Angriffe prüfen weiterhin den Abstand auf dem Sand.
+`SeFighter.phase()` gibt der Animation und der Angriffswarnung denselben Zeitbezug. `swung`, `landed` und `SeRig.step_contact` lösen über
+`SeArenaView.watch` Geräusche und Staub aus. `SeCombatDisplay` liest den Zustand und erhält die Trefferrichtung über `struck` und `throw_struck`.
+`SeScore` läuft mit der Arena und pausiert mit ihr. Die Pause selbst verarbeitet weiter Eingaben.
+
+Beim Beenden über das Menü oder das Fenster stoppt `SePauseMenu.quit_game` die Musik und die Effektspieler vor der Abblende.
+Dadurch kann der Audiomixer die laufenden Streams freigeben. `tools/controls_smoke.gd` löst nach dem Neustart das Schließen des Fensters aus.

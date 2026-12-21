@@ -3,8 +3,8 @@ extends Node3D
 ## godot --path . --resolution 960x720 res://tools/rig_shots.tscn
 
 const OUT := "res://tools/.out/"
-const STATES := [["idle", "", 0.5, 0.0], ["walk", "", 0.5, 1.4], ["run", "", 0.5, 4.5], ["windup", "light", 0.2, 0.0], ["active", "light", 0.5, 0.0],
-	["windup", "heavy", 0.1, 0.0], ["active", "heavy", 0.5, 0.0], ["block", "", 0.5, 0.0], ["stagger", "", 0.5, 0.0], ["dead", "", 0.5, 0.0], ["held", "", 0.5, 0.0]]
+const STATES := [["idle", "", 0.5, 0.0], ["walk", "", 0.5, 1.4], ["run", "", 0.5, 4.5], ["windup", "light", 0.75, 0.0], ["active", "light", 0.5, 0.0],
+	["windup", "heavy", 0.85, 0.0], ["active", "heavy", 0.5, 0.0], ["block", "", 0.5, 0.0], ["stagger", "", 0.5, 0.0], ["dead", "", 0.5, 0.0], ["held", "", 0.5, 0.0], ["jump", "", 0.5, 4.5], ["active", "bash", 0.5, 0.0], ["block", "", 0.5, 1.8]]
 
 
 func _ready() -> void:
@@ -47,7 +47,7 @@ func _ready() -> void:
 		for i in STATES.size():
 			var st: Array = STATES[i]
 			for f in 12:
-				b.animate(1.0 / 30.0, {"state": st[0], "kind": st[1], "k": 1.0 - float(st[2]), "speed": st[3], "side": 0.0, "t": f / 30.0})
+				b.animate(1.0 / 30.0, {"state": st[0], "kind": st[1], "k": float(st[2]), "speed": st[3], "side": 0.0, "t": f / 30.0})
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(OUT + "rig_%s_%02d_%s%s.png" % [view[0], i, st[0], st[1]])
 	print("RIG: ok")

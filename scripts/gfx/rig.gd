@@ -5,6 +5,10 @@ extends SeBody
 ## und Effekte unverändert bleiben. Fehlt die Datei (z. B. CI ohne LFS), nimmt der Kämpfer SeBody.
 ## Angriffe laufen nicht frei, sondern werden über den Fortschritt im Zustand gespult: Treffer-Bild = Spielregel.
 
+signal step_contact
+
+## Erster Bodenkontakt je Schrittzyklus, zweiter Kontakt nach einer halben Periode.
+const CONTACT := {"run": 0.28, "walk": 0.25, "walk_back": 0.34, "strafe_l": 0.07, "strafe_r": 0.42}
 const SCENE := "res://assets/characters/gladiator.glb"
 const CLIPS := "res://assets/characters/clips.json"
 
@@ -18,10 +22,19 @@ static var _scene: PackedScene
 static var _clips: Dictionary = {}
 static var _checked := false
 
+var _model: Node3D
 var _skel: Skeleton3D
 var _player: AnimationPlayer
 var _parts: Dictionary = {}  # Teil → MeshInstance3D
 var _clip := ""
+var _guard: Dictionary[int, Quaternion] = {}
+var _guard_weight := 0.0
+var _guard_hips := Quaternion.IDENTITY
+var _spine := -1
+var _hips := -1
+var _stride := 0.0
+var _sole_offset := 0.0
+var _last_state := ""
 var _att: Dictionary = {}  # Knochen → BoneAttachment3D
 var _unit := 1.0  # Maßstab Skelett → Meter (Mixamo: cm)
 
@@ -53,6 +66,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	var m_leather := _m(SeLook.LEATHER, 0.1)
 	weapon_mats = {"metal": _m(SeLook.IRON, 0.9), "wood": _m(SeLook.WOOD, 0.0), "leather": m_leather, "paint": _m(cloth, 0.0)}
 	var model := _scene.instantiate() as Node3D
+	_model = model
 	add_child(model)
 	model.rotation_degrees.y = 180.0  # glTF schaut nach +Z, Kämpfer nach −Z
 	var sc := float(_clips.get("scale", 1.0))
@@ -78,6 +92,8 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 				# Hautton je Kämpfer: Textur relativ zur Grundhaut einfärben (Gegner sehen nicht gleich aus)
 				var t := Vector3(skin.r / SeLook.SKIN.r, skin.g / SeLook.SKIN.g, skin.b / SeLook.SKIN.b)
 				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.94) * t.lerp(Vector3.ONE, 0.25))
+				if kind != "galea":
+					m.set_shader_parameter("cloth_tint", Vector3(cloth.r, cloth.g, cloth.b))
 				m.set_shader_parameter("use_tex", true)
 				m.set_shader_parameter("albedo_tex", bm.albedo_texture)
 				if bm.normal_enabled and bm.normal_texture != null:
@@ -113,8 +129,15 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	for side: String in ["Left", "Right"]:
 		if greave == "both" or (greave == "left" and side == "Left"):
 			var g := Node3D.new()
-			SeMesh.inst(SeMesh.lathe(SeMesh.p([Vector2(0.07, 0.4), Vector2(0.085, 0.36), Vector2(0.083, 0.22), Vector2(0.06, 0.04), Vector2(0.055, 0.0)]), 16, 1.0, 1.0, 1.3, false), m_metal, g)
-			_attach(side + "Leg", g, gear.get("greave", {}))
+			# Der Wadenmuskel liegt im Tripo-Netz seitlich vom Mixamo-Knochen.
+			# Die beiden Beinschienen sitzen deshalb spiegelbildlich versetzt.
+			var shell := SeMesh.p([Vector2(0.069, 0.37), Vector2(0.085, 0.32), Vector2(0.093, 0.22),
+				Vector2(0.084, 0.13), Vector2(0.08, 0.055), Vector2(0.088, 0.026)])
+			SeMesh.inst(SeMesh.lathe(shell, 20, 1.0, 1.23), m_metal, g)
+			for band: Vector2 in [Vector2(0.085, 0.073), Vector2(0.09, 0.31)]:
+				var profile := SeMesh.p([band + Vector2(0, 0.016), band + Vector2(0.002, 0), band - Vector2(0, 0.016)])
+				SeMesh.inst(SeMesh.lathe(profile, 20, 1.0, 1.23), weapon_mats["leather"], g)
+			_attach(side + "Leg", g, gear.get("greave_" + side, {}))
 	_shield_node = Node3D.new()
 	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"], kind)
 	_adopt(s)
@@ -127,6 +150,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	j["grip"] = _grip_r
 	_stump_mat = _m(Color("5a0f0b"), 0.0, 1.6)
 	_bone_mat = _m(Color("e8dcc0"), 0.0, 1.2)
+	_cache_guard()
 	_play("idle", 0.0)
 
 
@@ -186,35 +210,85 @@ func _play(clip: String, blend: float = -1.0) -> void:
 	_player.play(clip, blend)
 
 
-## Pose für diesen Augenblick: Zustand → Mixamo-Clip; Angriffe im Takt der Spielregel gespult.
+## Der Block-Clip hat eine feste Schutzhaltung. Beim Gehen nur den Oberkörper
+## übernehmen, damit das Becken und beide Beine ihren Schritt fortsetzen.
+func _cache_guard() -> void:
+	var pose := _player.get_animation("block")
+	_spine = _skel.find_bone("Spine")
+	_hips = _skel.find_bone("Hips")
+	for track in pose.get_track_count():
+		if pose.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := pose.track_get_path(track)
+		if path.get_subname_count() == 0:
+			continue
+		var bone := _skel.find_bone(path.get_subname(0))
+		if bone == _hips:
+			_guard_hips = pose.rotation_track_interpolate(track, 0.0)
+		var at := bone
+		while at >= 0 and at != _spine:
+			at = _skel.get_bone_parent(at)
+		if at >= 0:
+			_guard[bone] = pose.rotation_track_interpolate(track, 0.0)
+
+
+func _gait(speed: float, side: float, forward: float) -> String:
+	if speed < 0.18:
+		return "idle"
+	if absf(side) > absf(forward):
+		return "strafe_r" if side > 0.0 else "strafe_l"
+	if forward < 0.0:
+		return "walk_back"
+	return "run" if speed > (2.65 if _clip == "run" else 3.2) else "walk"
+
+
+## Die Animation folgt dem Fortschritt der Kampfphase (0 = Start, 1 = Ende).
 func animate(delta: float, c: Dictionary) -> void:
 	var st := String(c["state"])
-	var ka := String(c.get("kind", ""))
+	var kind_a := String(c.get("kind", ""))
 	var k := float(c.get("k", 0.0))
 	var spd := float(c.get("speed", 0.0))
 	var side := float(c.get("side", 0.0))
+	var forward := float(c.get("forward", spd if is_zero_approx(side) else 0.0))
 	var map: Dictionary = _clips["map"]
-	var legless := missing.has("legR") or missing.has("legL")
 	var clip := "idle"
-	var scrub := -1.0  # 0..1 im Clip, −1 = frei laufen
+	var scrub := -1.0
 	var rate := 1.0
+	var drive := 0.0
+	var lean := Vector3.ZERO
+	var dip := 0.0
+	var moving := false
 	match st:
 		"windup", "active", "recover":
-			var key := ka if map.has(ka) else "light"
-			var e: Dictionary = map[key]
-			clip = e["clip"]
-			var a := float(e.get("hit", [0.35, 0.55])[0])
-			var b := float(e.get("hit", [0.35, 0.55])[1])
-			var q := 1.0 - k
-			scrub = q * a if st == "windup" else (a + q * (b - a) if st == "active" else b + q * (1.0 - b))
-		"block":
-			clip = "block"
+			if kind_a == "bash":
+				# Der alte „bash“-Clip schwingt das Schwert. Stoß aus der Deckung,
+				# Gewichtsverlagerung nach vorne, dann in den Stand zurück.
+				clip = "block"
+				drive = smoothstep(0.35, 1.0, k) if st == "windup" else (1.0 if st == "active" else 1.0 - smoothstep(0.0, 0.8, k))
+				lean.x = -0.17 * drive
+			elif kind_a in ["throw", "appeal"]:
+				clip = map[kind_a]["clip"]
+				scrub = k
+			elif map.has(kind_a):
+				var e: Dictionary = map[kind_a]
+				clip = e["clip"]
+				var a := float(e["hit"][0])
+				var b := float(e["hit"][1])
+				scrub = k * a if st == "windup" else (lerpf(a, b, k) if st == "active" else lerpf(b, 1.0, k))
+		"jump":
+			# Ein aufgezogener Laufschritt. Das Knie bleibt am Scheitel kurz oben.
+			clip = "run"
+			scrub = lerpf(0.16, 0.42, 0.5 - 0.5 * cos(k * PI))
+			lean.x = -0.07 * sin(k * PI)
 		"dodge":
 			clip = "dodge"
-			scrub = 1.0 - k
+			scrub = k
+			var weight := sin(k * PI) / maxf(spd, 0.01)
+			lean = Vector3(-forward * weight * 0.26, 0, -side * weight * 0.33)
+			dip = 0.06 * sin(k * PI)
 		"stagger":
 			clip = "hit"
-			scrub = 1.0 - k
+			scrub = k
 		"grab":
 			clip = "grab"
 		"held":
@@ -222,29 +296,55 @@ func animate(delta: float, c: Dictionary) -> void:
 		"dead":
 			clip = "death"
 		_:
-			if legless:
+			if missing.has("legR") or missing.has("legL"):
 				clip = "held"
-			elif spd > 3.2:
-				clip = "run"
-				rate = spd / float(_clips.get("run_speed", 5.0))
-			elif spd > 0.35:
-				# im Lock-on seitlich gehen, sonst vorwärts
-				clip = "strafe_r" if side > spd * 0.6 else ("strafe_l" if side < -spd * 0.6 else "walk")
-				rate = spd / float(_clips.get("walk_speed", 1.6))
+			else:
+				clip = _gait(spd, side, forward)
+				moving = clip != "idle"
+				if moving:
+					rate = spd / float(_clips["run_speed"] if clip == "run" else _clips["walk_speed"])
+				elif st == "block":
+					clip = "block"
+			var landing := float(c.get("landing", 0.0))
+			dip = 0.085 * sin(landing * PI)
+			lean.x = -dip
+	# Nur das Modell neigen, nie das Kampfsystem oder die Kamera.
+	rotation = lean
+	position.z = -0.17 * drive
+	# Im Stand liegen die Sohlen des Tripo-Netzes rund drei Zentimeter
+	# über dem Sand. Beim Gehen stimmt der Kontakt schon ohne Korrektur.
+	var soles: Dictionary = _clips.get("sole_offset", {})
+	_sole_offset = move_toward(_sole_offset, float(soles.get(clip, 0.0)), delta * 0.38)
+	_model.position.y = -dip - _sole_offset
 	if not _player.has_animation(clip):
 		clip = "idle"
 		scrub = -1.0
-	_play(clip, 0.06 if scrub >= 0.0 else -1.0)
+	var changed := clip != _clip
+	_play(clip, 0.06 if scrub >= 0.0 or st == "block" else -1.0)
 	if scrub >= 0.0:
 		var target := clampf(scrub, 0.0, 1.0) * _player.current_animation_length
-		var now := _player.current_animation_position
-		if target >= now:
-			_player.advance(target - now)
-		else:
-			_player.seek(target, false)
-			_player.advance(0.0)
+		if target < _player.current_animation_position or (st == "stagger" and _last_state != st):
+			_player.seek(0.0, false)
+		_player.advance(maxf(0.0, target - _player.current_animation_position))
 	else:
-		_player.advance(delta * clampf(rate, 0.5, 1.8))
+		if moving and changed:
+			_player.seek(_stride * _player.current_animation_length, false)
+		_player.advance(delta * clampf(rate, 0.4, 2.2))
+		if moving:
+			var previous := _stride
+			_stride = fposmod(_player.current_animation_position / _player.current_animation_length, 1.0)
+			var mark := float(CONTACT[clip])
+			if fposmod(_stride - mark, 0.5) < fposmod(previous - mark, 0.5):
+				step_contact.emit()
+	_last_state = st
+	_guard_weight = move_toward(_guard_weight, 1.0 if st == "block" else 0.0, delta * 16.0)
+	if _guard_weight > 0.0:
+		# Die Hüfte dreht sich beim Rückwärtsgehen um rund 75°. Den Oberkörper
+		# in der Schutzhaltung halten, unabhängig von der aktuellen Beckenrotation.
+		var untwist := _skel.get_bone_pose_rotation(_hips).inverse() * _guard_hips
+		for bone: int in _guard:
+			var target := untwist * _guard[bone] if bone == _spine else _guard[bone]
+			_skel.set_bone_pose_rotation(bone, _skel.get_bone_pose_rotation(bone).slerp(target, _guard_weight))
 	_overrides()
 
 

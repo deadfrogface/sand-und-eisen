@@ -1,9 +1,9 @@
 class_name SeInput
 extends RefCounted
 ## Tastenbelegung im Code (Tastatur, Maus, Controller), damit project.godot schlank bleibt.
-## Tastatur: WASD bewegen, Maus Kamera, Links leicht, Rechts schwer, Shift blocken (+ Links = Schildstoß), Leertaste
+## Tastatur: WASD rennen, Strg gehen, C springen, Maus Kamera, Links leicht, Rechts schwer, Shift blocken (+ Links = Schildstoß), Leertaste
 ## ausweichen, Tab/Mausrad-Klick Ziel, E aufheben, F packen, G werfen, Q anfeuern, Esc Pause, R nochmal.
-## Controller (PlayStation-Belegung, Xbox entsprechend): linker Stick laufen, rechter Stick Kamera, R1 leicht, R2 schwer,
+## Controller (PlayStation-Belegung, Xbox entsprechend): linker Stick gehen/rennen, L3 springen, rechter Stick Kamera, R1 leicht, R2 schwer,
 ## L1 blocken, ○ ausweichen, ✕ aufheben (am Ende: nochmal), □ packen, △ werfen, R3 Ziel, L2 anfeuern, Options Pause.
 
 const KEYS := {
@@ -21,6 +21,8 @@ const BUTTONS := {
 	"light": [KEY_J, MOUSE_BUTTON_LEFT, JOY_BUTTON_RIGHT_SHOULDER, -1],
 	"heavy": [KEY_K, MOUSE_BUTTON_RIGHT, -1, JOY_AXIS_TRIGGER_RIGHT],
 	"block": [KEY_SHIFT, -1, JOY_BUTTON_LEFT_SHOULDER, -1],
+	"walk": [KEY_CTRL, -1, -1, -1],
+	"jump": [KEY_C, -1, JOY_BUTTON_LEFT_STICK, -1],
 	"dodge": [KEY_SPACE, -1, JOY_BUTTON_B, -1],
 	"lock": [KEY_TAB, MOUSE_BUTTON_MIDDLE, JOY_BUTTON_RIGHT_STICK, -1],
 	"pickup": [KEY_E, -1, JOY_BUTTON_A, -1],

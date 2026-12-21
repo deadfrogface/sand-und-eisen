@@ -1,19 +1,28 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-07T22:00:00Z",
-  "version": "0.8.1",
-  "now": "0.8.1: Kamera bleibt in der Arena (fuhr an der Wand durch Wand und Publikum). Windows-Testversion als Zip.",
+  "updated": "2026-12-21T07:23:09Z",
+  "version": "0.9.0",
+  "now": "Im Kampf-Prototyp 0.9.0 sind jetzt auch die Eingaben vom ersten Titelbild bis zum erneuten Kampf und zum Schließen geprüft.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
-    "PR #7 prüfen, mit Controller spielen, Bildrate bei geschlossenem Browser mit tools/bench prüfen",
-    "Gegner-Farben je Art feiner abstimmen",
-    "Figur nacharbeiten (KI-Rohbasis): Gesicht, Textur",
-    "Ausweichen-Clip (Mixamo) und Trefferfenster in clips.json",
-    "Spieltest mit 5 Leuten (docs/spieltest.md)"
+    "Windows-Version und echte Controller im 1-gegen-3 testen, besonders am Arenarand",
+    "Bildrate und Eingabeverzögerung auf der Zielhardware messen",
+    "Spieltest mit fünf Personen nach docs/spieltest.md durchführen und Bewegungswerte danach abstimmen",
+    "Gesicht, Kleidung, Animationen, Texte und Musik vor einer Veröffentlichung von Hand überarbeiten"
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-21",
+      "summary": "Menü und Fenster stoppen die Tonspuren vor dem Beenden, und der Eingabetest prüft nun auch das Schließen nach einem Neustart.",
+      "by": "Codex"
+    },
+    {
+      "date": "2026-12-21",
+      "summary": "Version 0.9.0 verbindet die neue Bewegung mit korrigierten Tripo-Rüstungen, abgestimmten Angriffen, Zielwechsel, Kameraführung, Kampfanzeigen, dynamischer Musik und Tests für die Spielszene.",
+      "by": "Codex"
+    },
     {
       "date": "2026-12-07",
       "summary": "0.8.1: Kamera an der Arenawand begrenzt (SeCameraRig.reach, rückt näher und schaut etwas steiler), Test und Prüfbild 17_rand; Export-Vorlage Windows.",
@@ -73,6 +82,19 @@
       "date": "2026-12-04",
       "summary": "Idee bewertet (38/100, parken) – Nutzer will einen 3–4-Wochen-Kampf-Prototyp; Repo angelegt.",
       "by": "DFF Studios"
+    }
+  ],
+  "covers": [
+    "docs/bilder/arena-0.9.png"
+  ],
+  "music": [
+    {
+      "title": "Puls der Ränge – Grundspur",
+      "path": "assets/audio/arena_theme.ogg"
+    },
+    {
+      "title": "Puls der Ränge – Trommeln",
+      "path": "assets/audio/arena_pulse.ogg"
     }
   ]
 }

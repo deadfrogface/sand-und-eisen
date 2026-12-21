@@ -15,7 +15,7 @@ func test_input_buffer() -> void:
 func test_controller_layout() -> void:
 	SeInput.setup()
 	var found := {}
-	for a: String in ["light", "heavy", "block", "dodge", "pickup", "grab", "throw", "lock", "appeal", "pause"]:
+	for a: String in ["light", "heavy", "block", "dodge", "jump", "pickup", "grab", "throw", "lock", "appeal", "pause"]:
 		var pad := false
 		for e: InputEvent in InputMap.action_get_events(a):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
@@ -49,7 +49,9 @@ func test_quality_levels() -> void:
 	check(not e.ssil_enabled and not e.volumetric_fog_enabled and not e.ssao_enabled, "mittel ohne teure Effekte")
 	check_eq(sun.directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "mittel 2 Schattenstufen")
 	SeQuality.apply(null, e, sun, 2)
-	check(e.ssao_enabled and e.volumetric_fog_enabled, "hoch mit allen Effekten")
+	var high := RenderingServer.get_current_rendering_method() == "forward_plus"
+	check_eq(e.ssao_enabled, high, "SSAO erst nach Wechsel zu Forward+")
+	check_eq(e.volumetric_fog_enabled, high, "Volumen-Staub erst nach Wechsel zu Forward+")
 	sun.free()
 
 
@@ -60,3 +62,26 @@ func test_camera_stays_inside_wall() -> void:
 	t = SeCameraRig.reach(Vector2(0, 12.5), Vector2(0, -1), 13.0, 6.5)
 	check_eq(t, 6.5, "zur Mitte hin frei")
 	check_eq(SeCameraRig.reach(Vector2(0, 14), Vector2(0, 1), 13.0, 6.5), 1.2, "außerhalb: ganz nah")
+
+
+func test_camera_can_see_over_player_at_wall() -> void:
+	var c := SeCameraRig.new()
+	var player := SeFighter.new()
+	c.target = player
+	c.bound = float(SeConfig.rules()["arenaRadius"]) + 0.15
+	c.position = Vector3.BACK * (c.bound - 0.65)
+	player.position = c.position
+	c._ready()
+	var nearest := c.dist
+	var outside := 0.0
+	for i in 121:
+		c.yaw = i * TAU / 120.0
+		c.pitch = 0.15 if i % 2 == 0 else -0.9
+		c._process(1.0 / 60.0)
+		var eye := (c.transform * c._pivot.transform * c._cam.transform).origin
+		outside = maxf(outside, Vector2(eye.x, eye.z).length() - c.bound)
+		nearest = minf(nearest, eye.distance_to(player.position + Vector3.UP * 1.7))
+	check(outside < 0.001, "Kamera bleibt beim Schwenk innerhalb der Wand")
+	check(nearest > 2.0, "mindestens zwei Meter Abstand zum Helm am Rand (%.2f)" % nearest)
+	c.free()
+	player.free()

@@ -19,3 +19,14 @@ Danach `%APPDATA%\Godot\app_userdata\Sand und Eisen\playtest.csv` sichern.
 5. Was hat am meisten genervt?
 
 **Weiter, wenn:** mindestens 3 von 5 bei Frage 1 und 2 eine 4 oder 5 geben.
+
+## Zusatzrunde für Bewegung und Kamera in 0.9.0
+
+Erst nach den drei unbeeinflussten Kämpfen einsetzen. Pro Person Eingabegerät, Grafikstufe und die erste Stelle mit einem unerwarteten Ergebnis festhalten.
+
+1. Langsam anlaufen, beschleunigen, abrupt wenden und anhalten. Rutschen die Füße oder dreht sich die Figur zu spät?
+2. Gegner fixieren, mit erhobenem Schild seitlich und rückwärts gehen. An der Wand das Ziel wechseln und einen Schildstoß versuchen. Bleiben Angreifer und Schild sichtbar?
+3. Im Lauf springen und kurz vor der Landung schlagen. Kommt genau ein Angriff? Ist der Unterschied zum Ausweichen klar?
+4. Musik ausschalten, Kampf beenden, direkt neu starten. Bleibt die Auswahl erhalten? Beginnt der zweite Kampf ohne Titel?
+
+Unter Linux liegt das lokale Protokoll regulär in `~/.local/share/godot/app_userdata/Sand und Eisen/playtest.csv`.

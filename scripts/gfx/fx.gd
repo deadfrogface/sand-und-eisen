@@ -76,13 +76,16 @@ func sever(at: Vector3, dir: Vector3, who: Node3D) -> void:
 	splat(Vector3(at.x, 0, at.z), 1.8)
 	var off := at - who.position
 	for i in 5:
-		get_tree().create_timer(0.18 + i * 0.22, false).timeout.connect(func() -> void:
-			if is_instance_valid(who):
-				var p := who.position + off
-				_burst(p, dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) + Vector3(0, 0.9, 0), 10, 0.5, Vector2(1.5, 3.0), 18.0, Vector3(0, -9.8, 0),
-					_mat("ink", Color("6e120c")), Vector2(0.05, 0.12), 0.0)
-				if i % 2 == 0:
-					splat(Vector3(p.x, 0, p.z) + dir * 0.6, 0.6))
+		get_tree().create_timer(0.18 + i * 0.22, false).timeout.connect(_pulse.bind(who, off, dir, i))
+
+
+func _pulse(who: Node3D, off: Vector3, dir: Vector3, i: int) -> void:
+	if is_instance_valid(who):
+		var p := who.position + off
+		_burst(p, dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) + Vector3(0, 0.9, 0), 10, 0.5, Vector2(1.5, 3.0), 18.0, Vector3(0, -9.8, 0),
+			_mat("ink", Color("6e120c")), Vector2(0.05, 0.12), 0.0)
+		if i % 2 == 0:
+			splat(Vector3(p.x, 0, p.z) + dir * 0.6, 0.6)
 
 
 ## Knochen bricht: weiße Splitter und ein kleiner Spritzer.
@@ -111,7 +114,7 @@ func splinters(at: Vector3, dir: Vector3) -> void:
 
 ## Sandwolke (Ausweichen, Sturz).
 func dust(at: Vector3, amount: float) -> void:
-	_burst(Vector3(at.x, 0.15, at.z), Vector3.UP, int(8 + amount * 14), 0.9, Vector2(0.6, 1.8), 80.0, Vector3(0, 0.4, 0), _mat("dust", Color(0.78, 0.62, 0.44, 0.55)), Vector2(0.35, 0.8), 0.6)
+	_burst(at + Vector3.UP * 0.15, Vector3.UP, int(8 + amount * 14), 0.9, Vector2(0.6, 1.8), 80.0, Vector3(0, 0.4, 0), _mat("dust", Color(0.78, 0.62, 0.44, 0.23)), Vector2(0.25, 0.48), 0.48)
 
 
 ## Waffe zerbricht: Splitter, Funken, Staub.
@@ -154,10 +157,10 @@ func _burst(at: Vector3, dir: Vector3, amount: int, life: float, vel: Vector2, s
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT
 	p.global_transform = Transform3D(Basis.looking_at(d, up), at)
 	p.restart()
-	get_tree().create_timer(life + 0.3, false).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.emitting = false
-			free.append(p))
+
+
+func _recycle(p: GPUParticles3D, key: String) -> void:
+	_pool[key].append(p)
 
 
 func _emitter(key: String, amount: int, life: float, vel: Vector2, spread: float, gravity: Vector3, mat: Material, size: Vector2, grow: float) -> GPUParticles3D:
@@ -191,6 +194,7 @@ func _emitter(key: String, amount: int, life: float, vel: Vector2, spread: float
 	p.local_coords = false
 	p.emitting = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.finished.connect(_recycle.bind(p, key))
 	p.process_material = _kinds[key][0]
 	p.draw_pass_1 = _kinds[key][1]
 	add_child(p)
@@ -265,7 +269,7 @@ func update_trails(delta: float, fighters: Array[SeFighter]) -> void:
 		if not is_instance_valid(f) or f.body == null or f.weapon.is_fists():
 			continue
 		var hist: Array = _trails.get(f, [])
-		if f.state == SeFighter.ACTIVE or (f.state == SeFighter.RECOVER and f.state_t > 0.12):
+		if f.attack_kind in [SeCombat.LIGHT, SeCombat.HEAVY] and (f.state == SeFighter.ACTIVE or (f.state == SeFighter.WINDUP and f.phase() > 0.8)):
 			hist.append([f.body.weapon_tip(), f.body.weapon_base().lerp(f.body.weapon_tip(), 0.35), _t])
 		while not hist.is_empty() and _t - float(hist[0][2]) > TRAIL_TIME:
 			hist.pop_front()

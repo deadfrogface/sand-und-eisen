@@ -39,8 +39,11 @@ var grabs := SeGrabFlow.new()  # Packen, Finisher, Gegner werfen (addons/se_grab
 var _down: Dictionary = {}  # gezählte besiegte Gegner
 var _idle_t := 0.0
 var _ended := false
-var _end_t := 0.0
+var end_time := 0.0
+var entrance: SeEntrance
+var score: SeScore
 var pause_menu: SePauseMenu
+var _stick_ready := true
 
 
 func _ready() -> void:
@@ -74,13 +77,44 @@ func start(p_visual: bool) -> void:
 		hud = SeHud.new()
 		hud.arena = self
 		add_child(hud)
+		score = SeScore.new()
+		score.arena = self
+		add_child(score)
 		pause_menu = SePauseMenu.new()
 		pause_menu.arena = self
 		add_child(pause_menu)
-		view.add_marker()
-		if not autoplay:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		_log("start", "seed=%d" % rng.seed)
+		for f in fighters():
+			view.watch(f)
+		if not autoplay and not SeEntrance.seen and get_tree().current_scene == self:
+			_present()
+		else:
+			_begin()
+
+
+func _present() -> void:
+	hud.hide()
+	cam.set_process(false)
+	cam.set_process_unhandled_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	entrance = SeEntrance.new()
+	entrance.arena = self
+	entrance.entered.connect(_begin)
+	entrance.entered.connect(layer.queue_free)
+	layer.add_child(entrance)
+
+
+func _begin() -> void:
+	entrance = null
+	cam.make_current_cam()
+	cam.set_process(true)
+	cam.set_process_unhandled_input(true)
+	hud.show()
+	if not autoplay:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_log("start", "seed=%d" % rng.seed)
 
 
 ## Systeme einhängen und über Signale verbinden (die Arena selbst entscheidet nichts davon).
@@ -165,7 +199,7 @@ func _spawn() -> void:
 	player.position = Vector3(0, 0, 6)
 	var er: Dictionary = r["enemy"]
 	var ws: Array = er["weapons"]
-	var colors: Array[Color] = [Color("b8862e"), Color("4f5a2e"), Color("3a3632"), Color("8a5a2a")]
+	var colors: Array[Color] = [Color("c6943e"), Color("386a68"), Color("494369"), Color("8a5a2a")]
 	var looks: Array[String] = ["murmillo", "secutor", "thraex"]
 	var skins: Array[Color] = [SeLook.SKIN_DARK, Color("a87650"), Color("d9a47a")]
 	for i in int(er["count"]):
@@ -200,19 +234,19 @@ func alive_enemies() -> Array[SeFighter]:
 
 
 func _physics_process(delta: float) -> void:
-	if visual:
+	if visual and entrance == null:
 		step(delta)
 
 
 func _process(delta: float) -> void:
-	if not visual:
+	if not visual or entrance != null:
 		return
 	message_t = maxf(0.0, message_t - delta)
 	view.update(delta)
 	if result != "":
-		_end_t += delta / maxf(Engine.time_scale, 0.05)
+		end_time += delta / maxf(Engine.time_scale, 0.05)
 	# kurz warten, damit ein Knopfdruck aus dem Kampf (✕ = aufheben) nicht gleich neu startet
-	if result != "" and _end_t > 1.2 and Input.is_action_just_pressed("restart"):
+	if result != "" and end_time > 1.2 and Input.is_action_just_pressed("restart"):
 		Engine.time_scale = 1.0
 		get_tree().reload_current_scene()
 
@@ -224,11 +258,18 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause"):
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
+	elif entrance != null:
+		if e.is_action_pressed("ui_accept") or e.is_action_pressed("light"):
+			entrance.begin()
+			get_viewport().set_input_as_handled()
 	elif e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_F10 and view != null:
 		var lv := (SeQuality.level() + 1) % SeQuality.NAMES.size()
 		SeQuality.save(lv)
 		view.world.set_quality(lv)
 		_say(("Grafik: %s – ganz nach Neustart" if SeQuality.needs_restart(lv) else "Grafik: %s") % SeQuality.NAMES[lv])
+	elif e is InputEventMouseButton and e.pressed and lock != null and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		cycle_lock(1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
@@ -237,14 +278,19 @@ func _unhandled_input(e: InputEvent) -> void:
 # --- Ablauf ------------------------------------------------------------------------
 
 func step(delta: float) -> void:
+	if result != "":
+		# Nur die letzte Pose ausspielen. Nach dem Gong dürfen Verbluten,
+		# ein laufender Griff oder ein Wurf das Ergebnis nicht mehr ändern.
+		for f in fighters():
+			f.finish_pose(delta)
+		return
 	time += delta
-	if result == "":
-		stands.tick(delta)
-		if autoplay or not visual:
-			_bot_player(delta)
-		else:
-			_input_player(delta)
-		director.step(delta)
+	stands.tick(delta)
+	if autoplay or not visual:
+		_bot_player(delta)
+	else:
+		_input_player(delta)
+	director.step(delta)
 	for f in fighters():
 		f.step(delta)
 	grabs.step(delta)
@@ -252,19 +298,17 @@ func step(delta: float) -> void:
 		if e.bled_out:
 			_enemy_down(e, "%s verblutet" % e.name, false)
 	_separate()
-	if result == "":
-		hits.resolve(fighters(), alive_enemies())
-		field.step(delta)
-		flight.step(delta)
-		_check_end()
+	hits.resolve(fighters(), alive_enemies())
+	field.step(delta)
+	flight.step(delta)
+	_check_end()
 	_keep_lock()
 
 
 ## Spieler über Tastatur, Maus oder Controller.
 func _input_player(delta: float) -> void:
 	var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw if cam != null else 0.0)
-	for a: String in ["light", "heavy", "dodge"]:
+	for a: String in ["light", "heavy", "dodge", "jump"]:
 		if Input.is_action_just_pressed(a):
 			buffer.press(a, time)
 	if mv.length() > 0.1 or Input.is_anything_pressed():
@@ -275,6 +319,13 @@ func _input_player(delta: float) -> void:
 			_log("idle", "")
 	if Input.is_action_just_pressed("lock"):
 		toggle_lock()
+	var axis := Input.get_axis("cam_left", "cam_right")
+	if absf(axis) < 0.3:
+		_stick_ready = true
+	elif absf(axis) > 0.7 and _stick_ready:
+		_stick_ready = false
+		if lock != null:
+			cycle_lock(1 if axis > 0.0 else -1)
 	if Input.is_action_just_pressed("pickup"):
 		try_pickup()
 	if Input.is_action_just_pressed("grab"):
@@ -283,6 +334,9 @@ func _input_player(delta: float) -> void:
 		throw_item(player)
 	if Input.is_action_just_pressed("appeal"):
 		appeal()
+	var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.move_yaw() if cam != null else 0.0)
+	if Input.is_action_pressed("walk"):
+		dir = dir.limit_length(float(SeConfig.rules()["movement"]["walkSpeed"]) / player.base_speed)
 	_drive_player(dir, Input.is_action_pressed("block"))
 
 
@@ -348,6 +402,9 @@ func _drive_player(dir: Vector3, block: bool) -> void:
 	var w := float(SeConfig.rules()["feel"]["inputBuffer"])
 	player.set_move(dir)
 	player.face_target = (lock.position - player.position) if lock != null and lock.alive() else Vector3.ZERO
+	# Ohne Ziel bleibt der Schild zur Kamera-Blickrichtung ausgerichtet, auch beim Rückwärtsgehen.
+	if player.face_target == Vector3.ZERO and block and cam != null:
+		player.face_target = Vector3.FORWARD.rotated(Vector3.UP, cam.yaw)
 	if player.can_dodge() and buffer.take("dodge", time, w):
 		if player.try_dodge(dir if dir != Vector3.ZERO else -player.facing):
 			stats["dodges"] = int(stats["dodges"]) + 1
@@ -356,6 +413,9 @@ func _drive_player(dir: Vector3, block: bool) -> void:
 					_crowd("dodge")
 					break
 			_sfx("swing")
+		return
+	if player.can_jump() and buffer.take("jump", time, w) and player.try_jump():
+		_log("jump", "")
 		return
 	player.set_block(block)
 	if grabs.holding(player) != null:
@@ -373,6 +433,25 @@ func _drive_player(dir: Vector3, block: bool) -> void:
 
 func toggle_lock() -> void:
 	lock = null if lock != null else _nearest(player.position, alive_enemies())
+	_keep_lock()
+
+
+## Nächstes Ziel in Blickrichtung links/rechts, am Ende des Kreises wieder von vorn.
+func cycle_lock(direction: int) -> void:
+	if lock == null or result != "":
+		return
+	var current := lock.position - player.position
+	var best := INF
+	var next := lock
+	for e in alive_enemies():
+		if e == lock:
+			continue
+		var angle := fposmod(-direction * current.signed_angle_to(e.position - player.position, Vector3.UP), TAU)
+		if angle < best:
+			best = angle
+			next = e
+	lock = next
+	_keep_lock()
 
 
 func _keep_lock() -> void:
@@ -413,6 +492,8 @@ func _nearest_pickup(at: Vector3, who: SeFighter = null) -> int:
 
 ## Spieler hebt die nächste Waffe auf (tauscht, die alte bleibt liegen).
 func try_pickup() -> bool:
+	if player.motion.air_time > 0.0 or result != "":
+		return false
 	var p := field.in_reach(player.position, player.can_hold)
 	if p < 0:
 		return false
@@ -434,6 +515,8 @@ func _take_pickup(f: SeFighter, i: int) -> void:
 
 ## Hilfe für die Oberfläche: Waffe in Reichweite des Spielers (oder "").
 func pickup_here() -> String:
+	if player.motion.air_time > 0.0:
+		return ""
 	var p := field.in_reach(player.position, player.can_hold)
 	return "" if p < 0 else field.weapon(p).id
 

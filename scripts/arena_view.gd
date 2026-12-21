@@ -1,13 +1,12 @@
 class_name SeArenaView
 extends Node3D
-## Bild der Arena (nur mit Fenster): Bauwerk und Publikum (SeWorld), Effekte (SeFx), Ziel-Marke, Aussehen liegender
+## Bild der Arena (nur mit Fenster): Bauwerk und Publikum (SeWorld), Effekte (SeFx), Aussehen liegender
 ## und fliegender Gegenstände, abgetrennte Körperteile. Hört nur auf Signale der Abläufe und liest den Zustand –
 ## Regeln entscheidet hier nichts. Headless wird er nie gebaut.
 
 var arena: SeArena
 var world: SeWorld
 var fx: SeFx
-var _marker: MeshInstance3D
 var _seen_state: Dictionary = {}
 
 
@@ -18,14 +17,6 @@ func build() -> void:
 	fx = SeFx.new()
 	add_child(fx)
 	fx.prewarm()
-
-
-## Ziel-Marke: kleine Bronzespitze mit Tuschekontur.
-func add_marker() -> void:
-	_marker = MeshInstance3D.new()
-	_marker.mesh = SeMesh.lathe(SeMesh.p([Vector2(0.0, 0.0), Vector2(0.1, 0.22), Vector2(0.12, 0.26), Vector2(0.0, 0.3)]), 4)
-	_marker.material_override = SeLook.mat(Color("e8b04a"), 0.8, 2.0, true, 1.0)
-	add_child(_marker)
 
 
 ## Auf die Abläufe hören.
@@ -58,10 +49,6 @@ func update(delta: float) -> void:
 			elif f.state == SeFighter.DEAD:
 				fx.dust(f.position, 1.0)
 			_seen_state[f] = f.state
-	var lock := arena.lock
-	_marker.visible = lock != null and lock.alive()
-	if _marker.visible:
-		_marker.position = lock.position + Vector3(0, 2.4 + sin(arena.time * 5.0) * 0.08, 0)
 
 
 ## Sichtbare Folgen eines Treffers (Spritzer, Funken, Splitter).
@@ -119,3 +106,15 @@ func pickup_node(id: String, ring_on: bool = true) -> Node3D:
 	var ring := SeMesh.ring(SeMesh.p([Vector2(0.55, 0.012), Vector2(0.7, 0.012)]), 32)
 	SeMesh.inst(ring, SeLook.mat(Color("e8b04a"), 0.0, 0.0, true, 1.5), n)
 	return n
+
+
+## Physiksignale gehen auch bei mehreren Simulationsschritten pro Bild nicht verloren.
+func watch(f: SeFighter) -> void:
+	if f == arena.player and f.body is SeRig:
+		(f.body as SeRig).step_contact.connect(func() -> void: arena._sfx("step"))
+	f.landed.connect(func() -> void:
+		fx.dust(f.position, 0.3)
+		if f == arena.player:
+			arena._sfx("land"))
+	f.swung.connect(func(kind: String) -> void:
+		arena._sfx("sweep" if kind == SeCombat.HEAVY else "swing"))
