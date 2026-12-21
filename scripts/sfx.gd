@@ -59,3 +59,8 @@ func play(id: String) -> void:
 	p.pitch_scale = randf_range(0.88, 1.12)
 	p.volume_db = -4.0 if id == "cheer" else 0.0
 	p.play()
+
+
+func stop_all() -> void:
+	for p in _players:
+		p.stop()

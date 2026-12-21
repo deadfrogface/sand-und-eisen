@@ -98,3 +98,6 @@ Währenddessen ruht die Simulation. `entered` schaltet die Spielkamera, das HUD 
 `SeFighter.phase()` gibt der Animation und der Angriffswarnung denselben Zeitbezug. `swung`, `landed` und `SeRig.step_contact` lösen über
 `SeArenaView.watch` Geräusche und Staub aus. `SeCombatDisplay` liest den Zustand und erhält die Trefferrichtung über `struck` und `throw_struck`.
 `SeScore` läuft mit der Arena und pausiert mit ihr. Die Pause selbst verarbeitet weiter Eingaben.
+
+Beim Beenden über das Menü oder das Fenster stoppt `SePauseMenu.quit_game` die Musik und die Effektspieler vor der Abblende.
+Dadurch kann der Audiomixer die laufenden Streams freigeben. `tools/controls_smoke.gd` löst nach dem Neustart das Schließen des Fensters aus.

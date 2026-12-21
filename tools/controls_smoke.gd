@@ -127,13 +127,17 @@ func _test() -> void:
 		expect(next.score.enabled != on, "Musikauswahl bleibt nach Neustart erhalten")
 		if next.score.enabled != on:
 			next.score.toggle()
-		next.queue_free()
-	print(checks, " Tests, ", failed, " Fehler")
-	# Der Ton läuft auch bei --fixed-fps auf der Echtzeituhr. Vor dem Beenden ausspielen lassen.
-	for player: AudioStreamPlayer in root.get_node("Sfx").get_children():
-		player.stop()
-	var until := Time.get_ticks_msec() + 260
-	while Time.get_ticks_msec() < until:
-		OS.delay_msec(8)
+		root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		await process_frame
-	quit(1 if failed else 0)
+		expect(next.pause_menu._closing and paused, "Schließen stoppt die Arena vor der Abblende")
+	print(checks, " Tests, ", failed, " Fehler")
+	if failed > 0:
+		quit(1)
+		return
+	# Der Mixer läuft auch bei --fixed-fps in Echtzeit. Der Menüablauf selbst
+	# muss den Test innerhalb weniger Bilder über SceneTree.quit beenden.
+	for i in 45:
+		OS.delay_msec(16)
+		await process_frame
+	push_error("Schließen hat das Spiel nicht beendet")
+	quit(1)

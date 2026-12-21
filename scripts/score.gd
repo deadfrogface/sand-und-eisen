@@ -55,3 +55,10 @@ func _process(delta: float) -> void:
 	var blend := 1.0 - exp(-delta * 2.8)
 	_theme.volume_linear = lerpf(_theme.volume_linear, level, blend)
 	_pulse.volume_linear = lerpf(_pulse.volume_linear, level * strength, blend)
+
+
+func stop() -> void:
+	set_process(false)
+	if _theme != null:
+		_theme.stop()
+		_pulse.stop()

@@ -6,29 +6,35 @@ extends CanvasLayer
 signal closed
 
 var arena: SeArena
+var _menu: Control
 var _panel: PanelContainer
 var _buttons: VBoxContainer
 var _quality: Button
 var _music: Button
 var _controls: Label
 var _first: Button
+var _closing := false
+var _owns_close := false
 
 
 func _ready() -> void:
 	layer = 5
+	_owns_close = arena != null and arena == get_tree().current_scene
+	if _owns_close:
+		get_tree().auto_accept_quit = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu = Control.new()
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if arena != null and arena.hud != null:
-		root.theme = arena.hud.ui_theme
-	add_child(root)
+		_menu.theme = arena.hud.ui_theme
+	add_child(_menu)
 	var shade := ColorRect.new()
 	shade.color = Color(0.04, 0.02, 0.01, 0.55)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(shade)
+	_menu.add_child(shade)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
+	_menu.add_child(center)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(440, 0)
 	center.add_child(_panel)
@@ -49,7 +55,7 @@ func _ready() -> void:
 	_quality = _button("", _cycle_quality)
 	_music = _button("", _toggle_music)
 	_button(tr("PAUSE_CONTROLS"), _toggle_controls)
-	_button(tr("PAUSE_QUIT"), func() -> void: get_tree().quit())
+	_button(tr("PAUSE_QUIT"), quit_game)
 	_controls = Label.new()
 	_controls.visible = false
 	_controls.add_theme_font_size_override("font_size", 18)
@@ -90,7 +96,7 @@ func close() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not visible:
+	if _closing or not visible:
 		return
 	SeInput.note(e)
 	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and not e.is_action_pressed("pause")):
@@ -137,3 +143,37 @@ func _refresh() -> void:
 	_quality.text = tr("PAUSE_QUALITY") % SeQuality.NAMES[lv]
 	if SeQuality.needs_restart(lv):
 		_quality.text += " " + tr("PAUSE_RESTART_NEEDED")
+
+
+func _exit_tree() -> void:
+	if _owns_close:
+		get_tree().auto_accept_quit = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _owns_close:
+		quit_game.call_deferred()
+
+
+## Die Audioausgabe verarbeitet das Stoppen asynchron. Während der kurzen
+## Abblende bleibt der Baum aktiv, damit der Mixer seine Streams freigibt.
+func quit_game() -> void:
+	if _closing:
+		return
+	_closing = true
+	var tree := get_tree()
+	tree.paused = true
+	arena.score.stop()
+	var sounds := get_node_or_null("/root/Sfx")
+	if sounds != null:
+		sounds.call("stop_all")
+	var fade := ColorRect.new()
+	fade.color = Color(SeLook.INK, 0.0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fade)
+	_menu.hide()
+	show()
+	var tween := create_tween().set_ignore_time_scale(true)
+	tween.tween_property(fade, "color:a", 1.0, 0.22)
+	await tween.finished
+	tree.quit()
