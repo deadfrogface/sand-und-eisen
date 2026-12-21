@@ -48,11 +48,13 @@ func test_into_stands_and_shatter() -> void:
 	check_eq(stands, ["head"], "ohne Ziel fliegt es in die Ränge")
 	var broke := []
 	f.shattered.connect(func(w: SeWeapon, _at: Vector3) -> void: broke.append(w.id))
-	f.launch(SeWeapon.new("head", 1.0), me, Vector3(0, 0, 1), _thrower(Vector3(0, 0, 3)))  # Ziel ohne Treffer-Erlaubnis
+	var target := _thrower(Vector3(0, 0, 3))
+	f.launch(SeWeapon.new("head", 1.0), me, Vector3(0, 0, 1), target)  # Ziel ohne Treffer-Erlaubnis
 	f.can_hit = func(_o: Node3D, _t: Node3D) -> bool: return false
 	f.targets = func() -> Array: return [me]
 	_fly(f)
 	check_eq(broke, ["head"], "fast kaputt: zerbricht beim Aufprall")
+	target.free()
 	me.free()
 	f.free()
 

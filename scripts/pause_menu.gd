@@ -9,6 +9,7 @@ var arena: SeArena
 var _panel: PanelContainer
 var _buttons: VBoxContainer
 var _quality: Button
+var _music: Button
 var _controls: Label
 var _first: Button
 
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_first = _button(tr("PAUSE_RESUME"), close)
 	_button(tr("PAUSE_RESTART"), _restart)
 	_quality = _button("", _cycle_quality)
+	_music = _button("", _toggle_music)
 	_button(tr("PAUSE_CONTROLS"), _toggle_controls)
 	_button(tr("PAUSE_QUIT"), func() -> void: get_tree().quit())
 	_controls = Label.new()
@@ -82,7 +84,7 @@ func close() -> void:
 		return
 	visible = false
 	get_tree().paused = false
-	if not SeInput.pad:
+	if arena.entrance == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	closed.emit()
 
@@ -100,6 +102,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _restart() -> void:
+	SeEntrance.seen = true
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene()
@@ -110,6 +113,11 @@ func _cycle_quality() -> void:
 	SeQuality.save(lv)
 	if arena != null and arena.view != null:
 		arena.view.world.set_quality(lv)
+	_refresh()
+
+
+func _toggle_music() -> void:
+	arena.score.toggle()
 	_refresh()
 
 
@@ -124,6 +132,7 @@ func _toggle_controls() -> void:
 
 
 func _refresh() -> void:
+	_music.text = tr("PAUSE_MUSIC_ON" if arena.score.enabled else "PAUSE_MUSIC_OFF")
 	var lv := SeQuality.level()
 	_quality.text = tr("PAUSE_QUALITY") % SeQuality.NAMES[lv]
 	if SeQuality.needs_restart(lv):

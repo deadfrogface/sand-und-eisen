@@ -21,13 +21,41 @@ Die Nische ist echt: Shadow of Rome hat bis heute treue Fans und keinen Nachfolg
 - Nicht zu nah am Vorbild: kein Name, keine Figuren, keine Begriffe wie SALVO von Capcom
 - Umfang: Wagenrennen und Koop verdoppeln die Arbeit
 
-## Prototyp spielen
+## Kampf-Prototyp 0.9.0 spielen
 
-Godot 4.7.2 öffnen, Projekt importieren, F5. Steuerung: WASD laufen, Maus Kamera, Links leicht, Rechts schwer,
-Shift blocken (+ Links: Schildstoß), Leertaste ausweichen, Tab Ziel fixieren, E Waffe aufheben, R nochmal. Controller geht auch.
+Im entpackten Testpaket `SandUndEisen.exe` (Windows) oder `./SandUndEisen.x86_64` (Linux) starten. Die gleichnamige PCK-Datei muss daneben liegen.
+Für die Entwicklung zuerst `git lfs pull` ausführen, dann das Projekt in Godot 4.7.2 importieren und F5 drücken.
 
-Tests: `godot --headless --path . -s res://tests/run_tests.gd` · Prüfbilder: `godot --path . --resolution 1280x720 res://tools/shots.tscn`
-Spieltest: [docs/spieltest.md](docs/spieltest.md) · Aufbau: [ARCHITECTURE.md](ARCHITECTURE.md)
+| Aktion | Tastatur und Maus | Controller (PlayStation) |
+|---|---|---|
+| Kampf beginnen | Enter oder Linksklick | ✕ |
+| Gehen und Rennen | WASD, zum Gehen Strg halten | Linker Stick, je nach Ausschlag |
+| Springen und Ausweichen | C und Leertaste | L3 und ○ |
+| Kamera, Ziel fixieren, Ziel wechseln | Maus, Tab oder Mittelklick, Mausrad | Rechter Stick, R3, Stick seitlich antippen |
+| Leicht und schwer schlagen | Linke und rechte Maustaste oder J und K | R1 und R2 |
+| Blocken und Schildstoß | Shift halten, dazu Linksklick | L1 halten, dazu R1 |
+| Aufheben, packen, werfen | E, F, G | ✕, □, △ |
+| Menge anfeuern | Q | L2 |
+| Pause, Grafik, Musik und Steuerung | Esc | Options |
+| Nach dem Kampf direkt neu starten | R | ✕ |
+
+Beim Springen bleibst du verwundbar. Der Bogen über einem angreifenden Gegner zeigt das Ausholen. Die Raute auf der Gunstleiste markiert, ab wann du ein Geschenk anfordern kannst.
+
+## Prüfen und exportieren
+
+```sh
+godot --headless --import
+godot --headless --rendering-method forward_plus -s res://tests/run_tests.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 --language de -s res://tools/controls_smoke.gd
+godot --language de --resolution 1280x720 -s res://tools/movement_shots.gd
+mkdir -p build/windows build/linux
+godot --headless --export-release Windows
+godot --headless --export-release Linux
+```
+
+Der Eingabetest verwendet unter Linux ein eigenes Datenverzeichnis, damit Spieltestdaten und Einstellungen getrennt bleiben. Für die Exporte werden die Exportvorlagen für Godot 4.7.2 gebraucht.
+
+[Spieltest mit fünf Personen](docs/spieltest.md) · [Aufbau](ARCHITECTURE.md) · [Grafik und Herkunft der Modelle](docs/stil.md)
 
 ## Erste Schritte
 

@@ -22,6 +22,7 @@ uniform bool use_metal = false;  // Metall aus dem Blau-Kanal der Rauheitskarte 
 uniform bool use_rough = false;
 uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tex_sat = 0.9;
+uniform vec3 cloth_tint : source_color = vec3(0.0);
 
 varying vec3 v_local;
 
@@ -35,6 +36,13 @@ void fragment() {
 	if (use_tex) {
 		vec3 t = texture(albedo_tex, UV).rgb;
 		base = albedo * mix(vec3(dot(t, vec3(0.299, 0.587, 0.114))), t, tex_sat);
+		// In der Tripo-Karte ist der Stoff karminrot. Sättigung und Helligkeit
+		// trennen ihn von Haut und Lederriemen. Helligkeit und Falten übernehmen.
+		if (cloth_tint.r > 0.0) {
+			float red = t.r / max(0.003, t.g);
+			float mask = smoothstep(8.0, 15.0, red) * smoothstep(0.06, 0.15, t.r);
+			base = mix(base, cloth_tint * t.r * 2.4, mask);
+		}
 	}
 	// Muster am Objekt (bewegt sich mit), nicht in der Welt
 	vec3 q = v_local * 14.0;

@@ -39,7 +39,8 @@ func add_trauma(a: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := e as InputEventMouseMotion
-		yaw -= m.relative.x * 0.003
+		if lock == null:
+			yaw -= m.relative.x * 0.003
 		pitch = clampf(pitch - m.relative.y * 0.002, -0.9, 0.15)
 
 
@@ -49,30 +50,32 @@ func _process(delta: float) -> void:
 	_t += delta
 	var stick := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down") if InputMap.has_action("cam_left") else Vector2.ZERO
 	# Kurve: feines Zielen bei wenig Ausschlag, schnell drehen bei vollem
-	yaw -= stick.x * absf(stick.x) * 3.4 * delta
+	if lock == null:
+		yaw -= stick.x * absf(stick.x) * 3.4 * delta
 	pitch = clampf(pitch - stick.y * absf(stick.y) * 1.8 * delta, -0.9, 0.15)
 	var focus := target.position
 	if lock != null and lock.alive():
 		var d := lock.position - target.position
 		d.y = 0.0
 		if d.length() > 0.5:
-			yaw = lerp_angle(yaw, atan2(-d.x, -d.z), clampf(6.0 * delta, 0.0, 1.0))
-		focus = target.position.lerp(lock.position, 0.3)
-	position = position.lerp(focus, clampf(10.0 * delta, 0.0, 1.0))
+			# Nah am Ziel über die Schulter blicken, damit beide Silhouetten frei bleiben.
+			var shoulder := 0.52 * (1.0 - smoothstep(2.5, 6.0, d.length()))
+			yaw = lerp_angle(yaw, atan2(-d.x, -d.z) + shoulder, 1.0 - exp(-6.0 * delta))
+		focus = target.position + d.limit_length(4.0) * 0.24
+	position = position.lerp(focus, 1.0 - exp(-10.0 * delta))
 	rotation.y = yaw
-	var want := dist
-	var tilt := pitch
+	# Abstand zur Wand auf dem Boden messen. Ist der Rücken an der Wand,
+	# wandert der Blickpunkt nach vorn. So bleiben Kopf und Gegner im Bild.
+	var space := dist
 	if bound > 0.0:
-		var p := Vector2(position.x, position.z)
-		var back := Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3.BACK
-		want = reach(p, Vector2(back.x, back.z), bound, dist)
-		if want < dist:
-			# an der Wand steiler von oben schauen, dann passt mehr Abstand in die Arena
-			tilt = minf(pitch, lerpf(pitch, -0.6, 1.0 - want / dist))
-			back = Basis.from_euler(Vector3(tilt, yaw, 0.0)) * Vector3.BACK
-			want = reach(p, Vector2(back.x, back.z), bound, dist)
-	_tilt = tilt if tilt < _tilt else lerpf(_tilt, tilt, clampf(3.0 * delta, 0.0, 1.0))
+		space = reach(Vector2(position.x, position.z), Vector2(sin(yaw), cos(yaw)), bound, dist)
+	var shift := maxf(0.0, 1.7 - space)
+	_pivot.position.z = -shift
+	var tilt := lerpf(-1.22, pitch, smoothstep(0.6, dist, space))
+	_tilt = tilt if tilt < _tilt else lerpf(_tilt, tilt, 1.0 - exp(-3.0 * delta))
 	_pivot.rotation.x = _tilt
+	# Mit dem tatsächlich geglätteten Winkel rechnen, auch nach rascher Kameradrehung.
+	var want := minf(dist, (space + shift) / cos(_tilt))
 	# an die Wand heran schnell, zurück weich
 	_cur = want if want < _cur else lerpf(_cur, want, clampf(3.0 * delta, 0.0, 1.0))
 	_cam.position.z = _cur
@@ -93,7 +96,7 @@ static func reach(p: Vector2, d: Vector2, r: float, most: float) -> float:
 		return most
 	var b := 2.0 * p.dot(d)
 	var t := (-b + sqrt(b * b - 4.0 * a * c)) / (2.0 * a)
-	return clampf(t, 1.2, most)
+	return clampf(t, 0.0, most)
 
 
 ## Diese Kamera wieder zur aktiven machen (nach freien Kameras in Werkzeugen).
@@ -103,4 +106,8 @@ func make_current_cam() -> void:
 
 ## Kamera-Drehung für die Laufrichtung des Spielers.
 func move_yaw() -> float:
+	if target != null and lock != null and lock.alive():
+		var d := lock.position - target.position
+		if d.length_squared() > 0.001:
+			return atan2(-d.x, -d.z)
 	return yaw

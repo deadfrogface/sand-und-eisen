@@ -49,7 +49,7 @@ func build() -> void:
 
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-30, 40, 0)
+	sun.rotation_degrees = Vector3(-37, 40, 0)
 	sun.light_color = Color("ffe2c0")
 	sun.light_energy = 1.05
 	sun.shadow_enabled = true
@@ -64,10 +64,9 @@ func _light() -> void:
 	add_child(sun)
 	# schwaches Gegenlicht von der Schattenseite: Figuren lösen sich vom Sand
 	var fill := DirectionalLight3D.new()
-	fill.visible = false
 	fill.rotation_degrees = Vector3(-18, 220, 0)
-	fill.light_color = Color("b48a96")
-	fill.light_energy = 0.22
+	fill.light_color = Color("ccd9ef")
+	fill.light_energy = 0.26
 	fill.light_specular = 0.0
 	fill.light_volumetric_fog_energy = 0.0
 	add_child(fill)
@@ -91,17 +90,14 @@ func _light() -> void:
 	e.tonemap_white = 6.0
 	e.tonemap_exposure = 1.15
 	# Kontakt-Schatten: Füße stehen im Sand, Rüstungsteile liegen am Körper
-	e.ssao_enabled = true
 	e.ssao_radius = 0.9
 	e.ssao_intensity = 2.2
 	e.ssao_power = 1.6
 	e.ssao_detail = 0.6
 	e.ssao_light_affect = 0.15
 	# warmes Streulicht vom hellen Sand auf Beine und Mauern
-	e.ssil_enabled = true
 	e.ssil_radius = 4.0
 	e.ssil_intensity = 0.7
-	e.glow_enabled = true
 	e.glow_intensity = 0.4
 	e.glow_hdr_threshold = 1.3
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
@@ -114,7 +110,6 @@ func _light() -> void:
 	e.fog_sky_affect = 0.0
 	e.fog_sun_scatter = 0.25
 	# Staub in der Luft: Sonnenbahnen und Fackelschein
-	e.volumetric_fog_enabled = true
 	e.volumetric_fog_density = 0.012
 	e.volumetric_fog_albedo = Color("e8c9a0")
 	e.volumetric_fog_anisotropy = 0.55

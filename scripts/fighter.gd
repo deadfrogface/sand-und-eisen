@@ -1,9 +1,13 @@
 class_name SeFighter
 extends Node3D
-## Ein Kämpfer (Spieler oder Gegner) als Greybox: Körper, Kopf, Waffe rechts, Schild links.
-## Zustände: idle, windup, active, recover, block, dodge, stagger, grab (hält jemanden), held (wird gehalten), dead. Bewegung ohne Physik-Engine (flacher Boden,
+## Ein Kämpfer (Spieler oder Gegner) mit Körper, Kopf, Waffe rechts, Schild links.
+## Zustände: idle, windup, active, recover, block, dodge, jump, stagger, grab (hält jemanden), held (wird gehalten), dead. Bewegung ohne Physik-Engine (flacher Boden,
 ## Arena hält alle im Kreis) – dadurch deterministisch und headless testbar. Die Arena ruft step(delta) auf.
 
+signal landed
+signal swung(kind: String)
+
+const JUMP := "jump"
 const IDLE := "idle"
 const WINDUP := "windup"
 const ACTIVE := "active"
@@ -22,6 +26,8 @@ var speed := 4.0
 var weapon: SeWeapon = SeWeapon.fists()
 var shield: SeWeapon = null
 var state := IDLE
+var motion := SeMotion.new()
+var _duration := 0.0
 var state_t := 0.0  # verbleibende Zeit im Zustand
 var attack_kind := ""
 var swing_hits: Array[SeFighter] = []
@@ -86,7 +92,7 @@ func alive() -> bool:
 
 ## Kann gerade eine neue Aktion beginnen.
 func free_to_act() -> bool:
-	return state == IDLE or state == BLOCK
+	return (state == IDLE or state == BLOCK) and motion.air_time <= 0.0
 
 
 func acting() -> bool:
@@ -111,11 +117,23 @@ func try_attack(kind: String) -> bool:
 
 
 func set_block(on: bool) -> void:
-	if on and state == IDLE:
+	if on and state == IDLE and free_to_act():
 		state = BLOCK
 		block_age = 0.0
 	elif not on and state == BLOCK:
 		state = IDLE
+
+
+func can_jump() -> bool:
+	return free_to_act() and _legs_ok()
+
+
+func try_jump() -> bool:
+	if not can_jump():
+		return false
+	motion.launch(move_dir, speed)
+	_enter(JUMP, motion.jump_duration())
+	return true
 
 
 func can_dodge() -> bool:
@@ -128,7 +146,7 @@ func _legs_ok() -> bool:
 
 func try_dodge(dir: Vector3) -> bool:
 	var d: Dictionary = SeConfig.rules()["dodge"]
-	if not (free_to_act() or state == RECOVER) or dodge_cd > 0.0 or not _legs_ok():
+	if not can_dodge():
 		return false
 	dodge_dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	if dodge_dir == Vector3.ZERO:
@@ -347,7 +365,7 @@ func step(delta: float) -> void:
 			_next()
 	var v := Vector3.ZERO
 	match state:
-		IDLE:
+		IDLE, JUMP:
 			v = move_dir * speed
 		BLOCK:
 			v = move_dir * speed * 0.45
@@ -359,6 +377,11 @@ func step(delta: float) -> void:
 			v = dodge_dir * float(SeConfig.rules()["dodge"]["speed"])
 		GRAB:
 			v = move_dir * speed * float(SeGrab.cfg()["holderSlow"])
+	var airborne := motion.air_time > 0.0
+	motion.step(delta, v, state in [IDLE, BLOCK, WINDUP, RECOVER])
+	if airborne and motion.air_time <= 0.0:
+		landed.emit()
+	v = motion.velocity
 	position += (v + knock) * delta
 	knock = knock.move_toward(Vector3.ZERO, 14.0 * delta)
 	_t += delta
@@ -366,32 +389,47 @@ func step(delta: float) -> void:
 	_animate(delta, v)
 
 
+## Nach der Entscheidung auspendeln, ohne Schaden oder neue Aktionen auszulösen.
+func finish_pose(delta: float) -> void:
+	flash = maxf(0.0, flash - delta)
+	if state != DEAD and state != IDLE:
+		state_t -= delta
+		if state_t <= 0.0:
+			_enter(IDLE, 0.0)
+			attack_kind = ""
+	motion.step(delta, Vector3.ZERO, false)
+	_t += delta
+	_animate(delta, Vector3.ZERO)
+
+
 func _turn(delta: float, v: Vector3) -> void:
 	if state == DEAD or state == STAGGER or state == ACTIVE or state == HELD:
 		return
 	var want := face_target
-	if want == Vector3.ZERO and v.length() > 0.1 and state != DODGE:
-		want = v
+	if want == Vector3.ZERO and state != DODGE:
+		want = move_dir if move_dir.length_squared() > 0.01 else v
 	if want == Vector3.ZERO:
 		return
 	want = Vector3(want.x, 0.0, want.z).normalized()
 	var rate := 4.0 if state == WINDUP else 12.0
-	facing = facing.slerp(want, clampf(rate * delta, 0.0, 1.0)).normalized()
+	facing = SeMotion.turn(facing, want, rate, delta)
 	rotation.y = atan2(-facing.x, -facing.z)
 
 
 func _enter(s: String, t: float) -> void:
 	state = s
 	state_t = t
+	_duration = t
 
 
 func _next() -> void:
 	match state:
 		WINDUP:
 			_enter(ACTIVE, SeCombat.timings(weapon, attack_kind)[1])
+			swung.emit(attack_kind)
 		ACTIVE:
 			_enter(RECOVER, SeCombat.timings(weapon, attack_kind)[2])
-		RECOVER, STAGGER, DODGE, GRAB, HELD:
+		RECOVER, STAGGER, DODGE, JUMP, GRAB, HELD:
 			attack_kind = ""
 			_enter(IDLE, 0.0)
 		_:
@@ -423,19 +461,20 @@ func _refresh_gear() -> void:
 	body.set_shield(shield != null)
 
 
+## Verstrichener Anteil der echten Phase. Auch nach einem Waffenbruch stabil.
+func phase() -> float:
+	return 1.0 - clampf(state_t / maxf(_duration, 0.001), 0.0, 1.0)
+
+
 ## Pose aus dem Zustand, Aufblitzen bei Treffer, Abnutzung der Waffe, Fallen beim Tod.
 func _animate(delta: float, v: Vector3) -> void:
 	if body == null:
 		return
-	var total := 1.0
-	match state:
-		WINDUP, ACTIVE, RECOVER:
-			total = SeCombat.timings(weapon, attack_kind)[[WINDUP, ACTIVE, RECOVER].find(state)]
-		STAGGER, DODGE:
-			total = 0.4
-	var k := 1.0 - clampf(state_t / maxf(total, 0.01), 0.0, 1.0)
-	var local := global_transform.basis.inverse() * v if is_inside_tree() else v
-	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x, "t": _t})
+	var local := transform.basis.inverse() * v
+	var k := phase()
+	body.position.y = motion.height
+	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x,
+		"forward": -local.z, "landing": motion.landing, "t": _t})
 	body.set_flash(clampf(flash / 0.12, 0.0, 1.0))
 	body.set_wear(1.0 - weapon.ratio())
 	if state == DEAD and not body.tilt_on_death:
