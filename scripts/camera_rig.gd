@@ -14,6 +14,8 @@ var bound := 0.0
 var _cur := 6.5
 var _tilt := -0.32
 var trauma := 0.0
+var shake_enabled := true
+const SETTINGS := "user://kamera.cfg"
 var _pivot: Node3D
 var _cam: Camera3D
 var _noise := FastNoiseLite.new()
@@ -22,7 +24,16 @@ var _t := 0.0
 
 func _ready() -> void:
 	_pivot = Node3D.new()
+	# Die Titelkamera kann nach dem ersten Prozessdurchlauf umschalten.
+	# Der erste sichtbare Frame muss bereits die Spielperspektive zeigen.
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS) == OK:
+		shake_enabled = bool(cfg.get_value("camera", "shake", true))
+	rotation.y = yaw
+	_cur = dist
+	_tilt = pitch
 	_pivot.position.y = 1.5
+	_pivot.rotation.x = _tilt
 	add_child(_pivot)
 	_cam = Camera3D.new()
 	_cam.position = Vector3(0, 0, dist)
@@ -32,7 +43,21 @@ func _ready() -> void:
 	_noise.frequency = 6.0
 
 
+func toggle_shake() -> void:
+	shake_enabled = not shake_enabled
+	if not shake_enabled:
+		trauma = 0.0
+		_cam.h_offset = 0.0
+		_cam.v_offset = 0.0
+		_cam.rotation.z = 0.0
+	var cfg := ConfigFile.new()
+	cfg.set_value("camera", "shake", shake_enabled)
+	cfg.save(SETTINGS)
+
+
 func add_trauma(a: float) -> void:
+	if not shake_enabled:
+		return
 	trauma = clampf(trauma + a, 0.0, 1.0)
 
 

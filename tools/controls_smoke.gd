@@ -102,6 +102,10 @@ func _test() -> void:
 	var freeze := a.time
 	await wait_ticks(3)
 	expect(paused and a.pause_menu.visible and a.time == freeze, "Pause friert den Kampf ein")
+	var shake := a.cam.shake_enabled
+	a.pause_menu._toggle_shake()
+	a.cam.add_trauma(0.7)
+	expect(a.cam.shake_enabled != shake and (a.cam.trauma > 0.0) == a.cam.shake_enabled, "Kamerawackeln schaltbar")
 	var on := a.score.enabled
 	a.pause_menu._toggle_music()
 	expect(a.score.enabled != on, "Musik schaltbar")
@@ -110,6 +114,14 @@ func _test() -> void:
 	key(KEY_ESCAPE, false)
 	await wait_ticks(3)
 	expect(not paused and a.time > freeze, "Kampf geht weiter")
+	a.buffer.press("heavy", a.time)
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var lost_focus := a.time
+	await wait_ticks(4)
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	expect(paused and a.time == lost_focus and a.pause_menu.visible, "Fensterwechsel pausiert bis zur Bestätigung")
+	expect(not a.buffer.take("heavy", a.time, 0.25), "kein gepufferter Angriff nach Fensterwechsel")
+	a.pause_menu.close()
 	for i in 1800:
 		if a.result != "":
 			break
@@ -124,6 +136,9 @@ func _test() -> void:
 	var next := current_scene as SeArena
 	expect(not is_instance_valid(a) and next != null and next.entrance == null and next.result == "", "Neustart ohne Titel")
 	if next != null:
+		expect(next.cam.shake_enabled != shake, "Kameraeinstellung bleibt nach Neustart erhalten")
+		if next.cam.shake_enabled != shake:
+			next.cam.toggle_shake()
 		expect(next.score.enabled != on, "Musikauswahl bleibt nach Neustart erhalten")
 		if next.score.enabled != on:
 			next.score.toggle()

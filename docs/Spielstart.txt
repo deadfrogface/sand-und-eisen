@@ -6,7 +6,7 @@ selben Ordner bleiben wie das Programm. Unter Windows SandUndEisen.exe
 öffnen, unter Linux ./SandUndEisen.x86_64 ausführen.
 
 Mit Enter oder ✕ beginnt der erste Kampf. Esc oder Options öffnet das
-Menü mit allen Tasten, der Grafikstufe und der Musik. Beim Wechsel der
+Menü mit allen Tasten, Grafik, Kamerawackeln und Musik. Beim Wechsel der
 Grafikstufe werden einige Effekte erst nach einem Neustart umgestellt.
 
 WASD zum Rennen, Strg zum Gehen, C zum Springen, Leertaste zum Ausweichen.

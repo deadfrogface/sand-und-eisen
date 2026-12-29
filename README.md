@@ -39,6 +39,8 @@ Für die Entwicklung zuerst `git lfs pull` ausführen, dann das Projekt in Godot
 | Pause, Grafik, Musik und Steuerung | Esc | Options |
 | Nach dem Kampf direkt neu starten | R | ✕ |
 
+Mit Esc oder Options kannst du das Kamerawackeln dauerhaft abschalten. Beim Fensterwechsel pausiert der Kampf, bis du „Weiter“ wählst.
+
 Beim Springen bleibst du verwundbar. Der Bogen über einem angreifenden Gegner zeigt das Ausholen. Die Raute auf der Gunstleiste markiert, ab wann du ein Geschenk anfordern kannst.
 
 ## Prüfen und exportieren

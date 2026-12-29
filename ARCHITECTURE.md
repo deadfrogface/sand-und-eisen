@@ -101,3 +101,6 @@ Währenddessen ruht die Simulation. `entered` schaltet die Spielkamera, das HUD 
 
 Beim Beenden über das Menü oder das Fenster stoppt `SePauseMenu.quit_game` die Musik und die Effektspieler vor der Abblende.
 Dadurch kann der Audiomixer die laufenden Streams freigeben. `tools/controls_smoke.gd` löst nach dem Neustart das Schließen des Fensters aus.
+
+Bei Fokusverlust im laufenden Kampf leert das Pausenmenü den Eingabepuffer und wartet auf eine bewusste Fortsetzung.
+`SeCameraRig` setzt den Anfangswinkel in `_ready` und speichert die Wahl für das Kamerawackeln in `user://kamera.cfg`.

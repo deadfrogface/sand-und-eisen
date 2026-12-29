@@ -11,6 +11,7 @@ var _panel: PanelContainer
 var _buttons: VBoxContainer
 var _quality: Button
 var _music: Button
+var _shake: Button
 var _controls: Label
 var _first: Button
 var _closing := false
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_button(tr("PAUSE_RESTART"), _restart)
 	_quality = _button("", _cycle_quality)
 	_music = _button("", _toggle_music)
+	_shake = _button("", _toggle_shake)
 	_button(tr("PAUSE_CONTROLS"), _toggle_controls)
 	_button(tr("PAUSE_QUIT"), quit_game)
 	_controls = Label.new()
@@ -122,6 +124,11 @@ func _cycle_quality() -> void:
 	_refresh()
 
 
+func _toggle_shake() -> void:
+	arena.cam.toggle_shake()
+	_refresh()
+
+
 func _toggle_music() -> void:
 	arena.score.toggle()
 	_refresh()
@@ -138,6 +145,7 @@ func _toggle_controls() -> void:
 
 
 func _refresh() -> void:
+	_shake.text = tr("PAUSE_SHAKE_ON" if arena.cam.shake_enabled else "PAUSE_SHAKE_OFF")
 	_music.text = tr("PAUSE_MUSIC_ON" if arena.score.enabled else "PAUSE_MUSIC_OFF")
 	var lv := SeQuality.level()
 	_quality.text = tr("PAUSE_QUALITY") % SeQuality.NAMES[lv]
@@ -151,8 +159,13 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _owns_close:
+	if not _owns_close or _closing:
+		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game.call_deferred()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and arena.entrance == null and arena.result == "":
+		arena.buffer.clear()
+		open()
 
 
 ## Die Audioausgabe verarbeitet das Stoppen asynchron. Während der kurzen

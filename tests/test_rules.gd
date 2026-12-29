@@ -85,3 +85,15 @@ func test_camera_can_see_over_player_at_wall() -> void:
 	check(nearest > 2.0, "mindestens zwei Meter Abstand zum Helm am Rand (%.2f)" % nearest)
 	c.free()
 	player.free()
+
+
+func test_camera_first_frame() -> void:
+	var c := SeCameraRig.new()
+	c.target = SeFighter.new()
+	c._ready()
+	var first := c._pivot.transform * c._cam.transform
+	c._process(1.0 / 60.0)
+	check(first.is_equal_approx(c._pivot.transform * c._cam.transform), "Kamera springt beim Wechsel vom Titel nicht")
+	check(first.origin.y > 3.0, "Kamera startet oberhalb des Helms")
+	c.target.free()
+	c.free()

@@ -107,3 +107,5 @@ ENTER_KEY,ENTER    KÄMPFEN,ENTER    FIGHT
 ENTER_PAD,✕    KÄMPFEN,✕    FIGHT
 ENTER_MENU,Esc    Menü,Esc    Menu
 ENTER_MENU_PAD,Options    Menü,Options    Menu
+PAUSE_SHAKE_ON,Kamerawackeln an,Camera shake on
+PAUSE_SHAKE_OFF,Kamerawackeln aus,Camera shake off
