@@ -51,11 +51,13 @@ Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in 
 ## Spiel (scripts/)
 
 ```
+config/rounds.json    Durchlauf: Gegnertypen, Runden, Gaben, Ruhm (SeRun)
 config/rules.json     Spielwerte: Arena-Radius, Spieler, Gegner, Ausweichen, Spielgefühl (Hitstop, Shake, Input-Puffer)
 scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Folgeaktionen), motion.gd (SeMotion, Antritt und Sprung)
 scripts/flow/         hit_flow.gd (SeHitFlow: Schläge, Würfe, Verletzungen → Signale),
                       enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale),
-                      grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale)
+                      grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale),
+                      run.gd (SeRun: Runden, Auswahl und Wirkung der Gaben, Ruhm, Bestwert in user://ruhm.cfg)
 scripts/
   arena.gd            SeArena: hängt die Systeme ein (_wire), Spieler (Eingabe/Bot), Besiegt, Ende.
                       step(delta) ist ohne Fenster lauffähig (Rauchtest).
@@ -68,7 +70,7 @@ scripts/
   sfx.gd              Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
 scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd,
                       people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen), entrance.gd (SeEntrance),
-                      combat_display.gd (SeCombatDisplay, Ziel-, Richtungs- und Statusanzeigen)
+                      gift_menu.gd (SeGiftMenu, Auswahl der Gaben), combat_display.gd (SeCombatDisplay, Ziel-, Richtungs- und Statusanzeigen)
 assets/audio/         arena_theme.ogg und arena_pulse.ogg (LFS), je 16 Takte bei 96 BPM
 assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
 assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
@@ -80,6 +82,9 @@ tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
 tools/movement_shots.gd  Feste Posen und Anzeigen für den Bildvergleich
 tools/controls_smoke.gd  Hauptszene mit simulierten Eingaben vom Titel bis zum zweiten Kampf
 scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Musik, Steuerung, Beenden
+tools/run_smoke.gd    Hauptszene: alle Runden, Gabenmenü, Endbild (Prüfbilder 30–34)
+tools/strike_strip.gd Bildfolge je Schlag (40–45)
+tools/balance_sim.gd  Siegquote mit SeHumanBot (Reaktionszeit einstellbar), Einzelkampf oder ganzer Durchlauf
 tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
 tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```
@@ -87,6 +92,17 @@ tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.
 Ablauf je Schritt (`SeArena.step`): Menge tickt → Spieler/Bot → `SeEnemyDirector.step` → Kämpfer bewegen → `SeGrabFlow.step` → Verbluten →
 Abstand halten → `SeHitFlow.resolve` → `SePickups.step` → `SeThrows.step` → Ende prüfen.
 Hitstop über `Engine.time_scale`, Trefferauswertung je Schwung einmal pro Ziel.
+
+## Durchlauf
+
+`SeArena.phase`: `FIGHT` → `BREATHER` (Atempause, Heilung) → `GIFT` (Auswahl, Simulation steht) → nächste Runde. Nach der letzten Runde
+oder dem Tod steht `result`. Das Bild hört auf `round_started`, `round_won` und `gift_wanted`. `duel = true` schaltet auf den Einzelkampf aus
+`rules.json` (Tests, Prüfbilder).
+
+Gegner und Spieler nutzen dieselben Waffenzeiten; Unterschiede stehen je Typ in den Daten (`SeFighter.configure`): `tell` (kürzestes Ausholen),
+`calm` (Erholung), `poise` (kein Dauertaumeln), `mercy` (Schutz des Spielers), `combo`, `lunge`. `SeTokens.gap` hält nach jedem Angriff
+eine Pause der ganzen Gruppe. Kombos: `SeFighter.can_chain` öffnet ein Fenster in der Erholung, der dritte Schlag ist der Abschluss.
+Schlagclips zeigt `SeRig` nur im Ausschnitt um den Treffer (`clips.json` → `hit`), nahe am aufgenommenen Tempo.
 
 ## Vom Titel zum nächsten Kampf
 

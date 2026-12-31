@@ -124,6 +124,8 @@ func _enemies() -> void:
 	_text(Vector2(size.x - 31, 40), (tr("HUD_LEFT") % foes.size()).to_upper(), 17, IVORY, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in arena.enemies.size():
 		_diamond(Vector2(size.x - 39 - i * 23, 58), 7, GOLD if i < foes.size() else Color("524031"))
+	if not arena.duel:
+		_text(Vector2(size.x - 31, 88), tr("HUD_FAME") % arena.run.fame, 17, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

@@ -4,6 +4,7 @@ extends SeTestCase
 
 func _run(seed: int, seconds: float = 240.0) -> SeArena:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = seed
 	a.start(false)
 	var t := 0.0
@@ -39,13 +40,14 @@ func test_fight_ends() -> void:
 		for f in a.fighters():
 			check(Vector3(f.position.x, 0, f.position.z).length() <= float(SeConfig.rules()["arenaRadius"]), "%s bleibt in der Arena" % f.name)
 		_free(a)
-	check(won > 0 and lost > 0, "beides möglich (Siege %d, Niederlagen %d)" % [won, lost])
+	check(won > lost, "Selbstspieler gewinnt meistens (Siege %d, Niederlagen %d)" % [won, lost])
 	check(gifts > 0, "die Menge wirft Waffen (%d)" % gifts)
 	check(breaks > 0, "Waffen brechen (%d)" % breaks)
 
 
 func test_dropped_weapons_get_used() -> void:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 5
 	a.start(false)
 	var e := a.enemies[0]
@@ -65,6 +67,7 @@ func test_dropped_weapons_get_used() -> void:
 
 func test_one_attacker_at_a_time() -> void:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 9
 	a.start(false)
 	var worst := 0
@@ -83,6 +86,7 @@ func test_one_attacker_at_a_time() -> void:
 
 func test_fight_result_stays_final() -> void:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 81
 	a.start(false)
 	var winner := a.enemies[0]

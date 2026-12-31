@@ -21,7 +21,7 @@ Die Nische ist echt: Shadow of Rome hat bis heute treue Fans und keinen Nachfolg
 - Nicht zu nah am Vorbild: kein Name, keine Figuren, keine Begriffe wie SALVO von Capcom
 - Umfang: Wagenrennen und Koop verdoppeln die Arbeit
 
-## Kampf-Prototyp 0.9.0 spielen
+## Kampf-Prototyp 0.10.0 spielen
 
 Im entpackten Testpaket `SandUndEisen.exe` (Windows) oder `./SandUndEisen.x86_64` (Linux) starten. Die gleichnamige PCK-Datei muss daneben liegen.
 Für die Entwicklung zuerst `git lfs pull` ausführen, dann das Projekt in Godot 4.7.2 importieren und F5 drücken.

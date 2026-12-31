@@ -5,11 +5,13 @@ extends Node3D
 ## Nur sichtbar (Arena ruft das nur mit visual = true auf); hat keinen Einfluss auf den Kampf.
 
 const MAX_SPLATS := 36
+const GROUND_LAYER := 2  # Sichtebene nur für den Sand: Flecken liegen nie auf Figuren
 const TRAIL_TIME := 0.16
 
 static var _splat_tex: Array[ImageTexture] = []
 var _splats: Array[Decal] = []
 var _trails: Dictionary = {}  # Kämpfer -> Array von [tip, base, zeit]
+var _petals: GPUParticles3D
 var _trail_mesh: ImmediateMesh
 var _t := 0.0
 var _mats: Dictionary = {}
@@ -63,9 +65,11 @@ func prewarm() -> void:
 
 ## Treffer mit Schaden: Tuschespritzer in Schlagrichtung, Fleck im Sand.
 func blood(at: Vector3, dir: Vector3, strength: float) -> void:
-	var n := int(lerpf(10.0, 26.0, clampf(strength, 0.0, 1.0)))
-	_burst(at, dir, n, 0.55, Vector2(2.0, 5.0), 30.0, Vector3(0, -9.8, 0), _mat("ink", Color("5c0d0a")), Vector2(0.06, 0.16), 0.0)
-	_burst(at, dir, n / 2, 0.4, Vector2(1.0, 3.0), 50.0, Vector3(0, -9.8, 0), _mat("ink", Color("8e1a12")), Vector2(0.04, 0.1), 0.0)
+	var n := int(lerpf(12.0, 32.0, clampf(strength, 0.0, 1.0)))
+	# schnelle feine Strähnen, langsame Tropfen, dazu ein Hauch Nebel an der Wunde
+	_burst(at, dir, n, 0.5, Vector2(3.0, 7.5), 24.0, Vector3(0, -9.8, 0), _mat("drop", Color("6a0f0b")), Vector2(0.022, 0.15), 0.0)
+	_burst(at, dir, n / 2, 0.6, Vector2(1.0, 3.5), 55.0, Vector3(0, -9.8, 0), _mat("drop", Color("8e1a12")), Vector2(0.035, 0.07), 0.0)
+	_burst(at, dir, 4, 0.28, Vector2(0.4, 1.2), 40.0, Vector3.ZERO, _mat("dust", Color(0.42, 0.05, 0.04, 0.4)), Vector2(0.12, 0.26), 0.6)
 	splat(Vector3(at.x, 0.0, at.z) + Vector3(dir.x, 0, dir.z).normalized() * 0.8, lerpf(0.6, 1.3, strength))
 
 
@@ -83,14 +87,14 @@ func _pulse(who: Node3D, off: Vector3, dir: Vector3, i: int) -> void:
 	if is_instance_valid(who):
 		var p := who.position + off
 		_burst(p, dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) + Vector3(0, 0.9, 0), 10, 0.5, Vector2(1.5, 3.0), 18.0, Vector3(0, -9.8, 0),
-			_mat("ink", Color("6e120c")), Vector2(0.05, 0.12), 0.0)
+			_mat("drop", Color("6e120c")), Vector2(0.03, 0.13), 0.0)
 		if i % 2 == 0:
 			splat(Vector3(p.x, 0, p.z) + dir * 0.6, 0.6)
 
 
 ## Knochen bricht: weiße Splitter und ein kleiner Spritzer.
 func bone(at: Vector3) -> void:
-	_burst(at, Vector3.UP, 10, 0.5, Vector2(1.5, 3.5), 70.0, Vector3(0, -9.8, 0), _mat("ink", Color("efe4cc")), Vector2(0.03, 0.07), 0.0)
+	_burst(at, Vector3.UP, 10, 0.5, Vector2(1.5, 3.5), 70.0, Vector3(0, -9.8, 0), _mat("chip", Color("d9cbb0")), Vector2(0.018, 0.05), 0.0)
 	blood(at, Vector3.UP, 0.3)
 
 
@@ -98,18 +102,18 @@ func bone(at: Vector3) -> void:
 func crush(at: Vector3, dir: Vector3) -> void:
 	blood(at, dir + Vector3(0, 0.4, 0), 1.0)
 	blood(at, Vector3.UP, 1.0)
-	_burst(at, Vector3.UP, 14, 0.6, Vector2(2.0, 4.5), 120.0, Vector3(0, -9.8, 0), _mat("ink", Color("efe4cc")), Vector2(0.03, 0.06), 0.0)
+	_burst(at, Vector3.UP, 14, 0.6, Vector2(2.0, 4.5), 120.0, Vector3(0, -9.8, 0), _mat("chip", Color("d9cbb0")), Vector2(0.018, 0.045), 0.0)
 	splat(Vector3(at.x, 0, at.z) + dir * 0.5, 2.0)
 
 
 ## Metall auf Metall, Parade oder Block: Funken.
 func sparks(at: Vector3, dir: Vector3, strong: bool) -> void:
-	_burst(at, dir, 22 if strong else 12, 0.32, Vector2(4.0, 9.0), 70.0, Vector3(0, -12, 0), _mat("spark", Color("ffd98a")), Vector2(0.035, 0.07), 0.0)
+	_burst(at, dir, 22 if strong else 12, 0.32, Vector2(4.0, 9.0), 70.0, Vector3(0, -12, 0), _mat("spark", Color("ffd98a")), Vector2(0.014, 0.16), 0.0)
 
 
 ## Holz auf Holz oder Schild: Splitter, kein Funkeln.
 func splinters(at: Vector3, dir: Vector3) -> void:
-	_burst(at, dir, 12, 0.6, Vector2(2.0, 5.0), 60.0, Vector3(0, -9.8, 0), _mat("ink", SeLook.WOOD.darkened(0.2)), Vector2(0.04, 0.09), 0.0)
+	_burst(at, dir, 12, 0.6, Vector2(2.0, 5.0), 60.0, Vector3(0, -9.8, 0), _mat("chip", SeLook.WOOD.darkened(0.2)), Vector2(0.02, 0.1), 0.0)
 
 
 ## Sandwolke (Ausweichen, Sturz).
@@ -121,8 +125,61 @@ func dust(at: Vector3, amount: float) -> void:
 func shatter(at: Vector3, metal: bool) -> void:
 	if metal:
 		sparks(at, Vector3.UP, true)
-	_burst(at, Vector3.UP, 16, 0.9, Vector2(2.5, 6.0), 90.0, Vector3(0, -9.8, 0), _mat("ink", SeLook.IRON.darkened(0.2) if metal else SeLook.WOOD), Vector2(0.05, 0.12), 0.0)
+	_burst(at, Vector3.UP, 16, 0.9, Vector2(2.5, 6.0), 90.0, Vector3(0, -9.8, 0), _mat("chip", SeLook.IRON.darkened(0.2) if metal else SeLook.WOOD), Vector2(0.035, 0.11), 0.0)
 	dust(at, 0.4)
+
+
+## Blüten aus den Rängen über der ganzen Arena.
+func petals() -> void:
+	if _petals == null:
+		_petals = GPUParticles3D.new()
+		_petals.amount = 300
+		_petals.lifetime = 6.0
+		_petals.one_shot = true
+		_petals.explosiveness = 0.35
+		_petals.emitting = false
+		_petals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_petals.visibility_aabb = AABB(Vector3(-13, -9, -13), Vector3(26, 12, 26))
+		_petals.position.y = 5.5
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(11, 2.5, 11)
+		pm.gravity = Vector3(0, -2.2, 0)
+		pm.damping_min = 0.6
+		pm.damping_max = 1.2
+		pm.initial_velocity_max = 1.2
+		pm.spread = 180.0
+		pm.angle_max = 360.0
+		pm.angular_velocity_min = -160.0
+		pm.angular_velocity_max = 160.0
+		pm.scale_min = 0.6
+		pm.scale_max = 1.3
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.6
+		var tint := Gradient.new()
+		tint.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		tint.colors = PackedColorArray([Color("7e1a18"), Color("a83028"), Color("c8705a")])
+		var ramp := GradientTexture1D.new()
+		ramp.gradient = tint
+		pm.color_initial_ramp = ramp
+		_petals.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2(0.1, 0.14)
+		var m := _mat("dust", Color(1.0, 0.98, 0.95, 1.0)).duplicate() as StandardMaterial3D
+		m.albedo_texture = _mat("drop", Color.WHITE).albedo_texture
+		m.particles_anim_h_frames = 1
+		q.material = m
+		_petals.draw_pass_1 = q
+		add_child(_petals)
+	_petals.show()
+	_petals.restart()
+
+
+## Neue Runde: Schwungspuren der alten Kämpfer vergessen, Blüten weg.
+func forget() -> void:
+	if _petals != null:
+		_petals.hide()
+	_trails.clear()
 
 
 ## Fleck im Sand (Decal), älteste verschwinden zuerst.
@@ -133,6 +190,7 @@ func splat(at: Vector3, size: float) -> void:
 	d.size = Vector3(size, 0.6, size)
 	d.position = Vector3(at.x, 0.0, at.z)
 	d.rotation.y = randf() * TAU
+	d.cull_mask = GROUND_LAYER
 	d.upper_fade = 0.1
 	d.lower_fade = 0.1
 	add_child(d)
@@ -195,6 +253,9 @@ func _emitter(key: String, amount: int, life: float, vel: Vector2, spread: float
 	p.emitting = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.finished.connect(_recycle.bind(p, key))
+	var bm := mat as BaseMaterial3D
+	if bm != null and bm.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED:
+		p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	p.process_material = _kinds[key][0]
 	p.draw_pass_1 = _kinds[key][1]
 	add_child(p)
@@ -207,7 +268,9 @@ func _mat(kind: String, c: Color) -> StandardMaterial3D:
 		return _mats[key]
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Tropfen, Funken und Splitter strecken sich in Flugrichtung (transform_align), Staub dreht sich zur Kamera
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES if kind == "dust" else BaseMaterial3D.BILLBOARD_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = c
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -226,7 +289,8 @@ func _mat(kind: String, c: Color) -> StandardMaterial3D:
 		gr.offsets = PackedFloat32Array([0.0, 0.82, 0.9])
 		gr.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 	g.gradient = gr
-	m.albedo_texture = g
+	if kind != "chip":  # Splitter bleiben kantig
+		m.albedo_texture = g
 	if kind == "spark":
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.albedo_color = c * 2.0
@@ -238,23 +302,23 @@ func _mat(kind: String, c: Color) -> StandardMaterial3D:
 static func _make_splat(seed_i: int) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91 + seed_i
-	var s := 64
+	var s := 96
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
-	var blobs: Array[Vector3] = [Vector3(32, 32, 11)]
+	var blobs: Array[Vector3] = [Vector3(48, 48, 14)]
 	for i in 7:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(8, 24)
-		blobs.append(Vector3(32 + cos(a) * r, 32 + sin(a) * r, rng.randf_range(2, 6)))
-	for i in 6:
+		var r := rng.randf_range(9, 26)
+		blobs.append(Vector3(48 + cos(a) * r, 48 + sin(a) * r, rng.randf_range(3, 8)))
+	for i in 12:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(22, 29)
-		blobs.append(Vector3(32 + cos(a) * r, 32 + sin(a) * r, rng.randf_range(1, 2.5)))
+		var r := rng.randf_range(26, 45)
+		blobs.append(Vector3(48 + cos(a) * r, 48 + sin(a) * r, rng.randf_range(0.8, 2.6)))
 	for y in s:
 		for x in s:
 			var v := 0.0
 			for b in blobs:
 				var d := Vector2(x, y).distance_to(Vector2(b.x, b.y))
-				v = maxf(v, 1.0 - smoothstep(b.z - 1.0, b.z + 0.5, d))
+				v = maxf(v, 1.0 - smoothstep(b.z - 2.5, b.z + 0.5, d))
 			img.set_pixel(x, y, Color(1, 1, 1, v * 0.92))
 	return ImageTexture.create_from_image(img)
 

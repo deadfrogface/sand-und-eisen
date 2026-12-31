@@ -92,7 +92,9 @@ func close() -> void:
 		return
 	visible = false
 	get_tree().paused = false
-	if arena.entrance == null:
+	if arena.phase == SeArena.GIFT:
+		arena.gifts.focus()
+	elif arena.entrance == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	closed.emit()
 

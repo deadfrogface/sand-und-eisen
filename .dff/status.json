@@ -1,11 +1,12 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-29T20:46:10Z",
-  "version": "0.9.0",
-  "now": "Der Arenakampf startet mit stabiler Kameraperspektive, pausiert beim Fensterwechsel und speichert die Wahl für das Kamerawackeln.",
+  "updated": "2026-12-31T14:00:00Z",
+  "version": "0.10.0",
+  "now": "0.10.0: Durchlauf mit fünf Runden, Gaben der Menge und Champion; Gegner holen sichtbar aus, der Spieler hat Kombos und Ausfallschritt.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
+    "0.10.0 selbst durchspielen: Schwierigkeit je Runde und Gefühl der Kombos beurteilen",
     "Windows-Version und echte Controller im 1-gegen-3 testen, besonders am Arenarand",
     "Bildrate und Eingabeverzögerung auf der Zielhardware messen",
     "Spieltest mit fünf Personen nach docs/spieltest.md durchführen und Bewegungswerte danach abstimmen",
@@ -13,6 +14,11 @@
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-31",
+      "summary": "0.10.0: Runden (SeRun) mit Gaben, Ruhm und Bestwert; Balance (längeres Ausholen der Gegner, Atempause, Schutzzeit, Standfestigkeit), Dreier-Kombo, Ausfallschritt, Zielhilfe; 22 Clips, Schläge in natürlichem Tempo; Tore, Dämmerung, neues Blut, Blüten, Zeitlupe; 75 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-29",
       "summary": "Die Kamera steht schon im ersten Bild richtig, die Pause schützt beim Fensterwechsel vor ungewollten Angriffen und 24 Eingabeprüfungen decken den Spielablauf ab.",

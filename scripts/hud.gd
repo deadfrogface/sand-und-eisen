@@ -11,6 +11,9 @@ var _end: ColorRect
 var _title: Label
 var _stats: Label
 var _again: Label
+var _fame: Label
+var _banner: Label
+var _banner_t := 0.0
 
 
 func _ready() -> void:
@@ -50,6 +53,17 @@ func _ready() -> void:
 	ribbon.content_margin_right = 22
 	_prompt.add_theme_stylebox_override("normal", ribbon)
 	bottom.add_child(_prompt)
+	_banner = _label(46, SeCombatDisplay.GOLD)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.offset_top = 150
+	_banner.add_theme_constant_override("outline_size", 8)
+	_banner.add_theme_color_override("font_outline_color", Color(SeLook.INK, 0.85))
+	root.add_child(_banner)
+	arena.round_started.connect(func(_i: int) -> void: announce())
+	arena.round_won.connect(func(_i: int, _f: int) -> void: _banner_t = minf(_banner_t, 0.2))
+	if not arena.duel:
+		announce()
 	_end = ColorRect.new()
 	_end.color = Color(SeLook.INK, 0.5)
 	_end.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -67,6 +81,8 @@ func _ready() -> void:
 	box.add_child(_title)
 	_stats = _label(21)
 	box.add_child(_stats)
+	_fame = _label(24, SeCombatDisplay.PALE)
+	box.add_child(_fame)
 	_again = _label(20, SeCombatDisplay.PALE)
 	box.add_child(_again)
 
@@ -109,6 +125,12 @@ func _theme() -> Theme:
 	return th
 
 
+## Runde ansagen (blendet von selbst aus).
+func announce() -> void:
+	_banner_t = 2.8
+	_banner.text = tr("HUD_ROUND_LAST") if arena.run.is_last() else tr("HUD_ROUND") % [arena.run.index + 1, arena.run.count()]
+
+
 func _t(key: String) -> String:
 	return tr(key + "_PAD" if SeInput.pad else key)
 
@@ -127,11 +149,13 @@ func _hint() -> String:
 	return ""
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_banner_t = maxf(0.0, _banner_t - delta)
+	_banner.modulate.a = minf(_banner_t * 1.6, 1.0)
 	_post.set_shader_parameter("hurt", 1.0 - arena.player.hp / arena.player.max_hp)
 	_post_rect.visible = SeQuality.current != 0
 	if arena.result == "":
-		_prompt.text = _hint()
+		_prompt.text = _hint() if arena.phase != SeArena.GIFT else ""
 		_prompt.visible = not _prompt.text.is_empty()
 		return
 	if not _end.visible:
@@ -140,6 +164,9 @@ func _process(_delta: float) -> void:
 		_title.text = tr("END_WON" if arena.result == "won" else "END_LOST").to_upper()
 		_stats.text = tr("END_SCORE") % [int(arena.time / 60.0), int(arena.time) % 60, arena.kills,
 			int(arena.stats["hits"]), int(arena.stats["parries"]), int(arena.stats["breaks"]), int(arena.stats["gifts"])]
+		_banner.hide()
+		_fame.visible = not arena.duel
+		_fame.text = tr("END_RECORD") % arena.run.fame if arena.new_best else tr("END_FAME") % [arena.run.index + 1, arena.run.count(), arena.run.fame, SeRun.best()]
 	_end.modulate.a = smoothstep(0.0, 0.42, arena.end_time)
 	_again.text = _t("END_AGAIN")
 	_again.modulate.a = smoothstep(1.0, 1.2, arena.end_time)

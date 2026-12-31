@@ -43,6 +43,29 @@ var flash := 0.0
 var color := Color("8e2a22")
 var visual := true
 
+# Eigenheiten des Kämpfers (config/rules.json → player/enemy, config/rounds.json → types), gesetzt über configure
+var power := 1.0  # Schadensfaktor
+var tell := 0.0  # kürzestes Ausholen (leicht): so lange sieht man den Schlag kommen
+var heavy_tell := 0.0
+var calm := 1.0  # Faktor auf die Erholung
+var haste := 1.0  # Faktor auf alle eigenen Schlagzeiten (kleiner = schneller)
+var guard := 1.0  # Faktor auf die Blockchance der KI
+var steady := 1.0  # Faktor auf eigenes Taumeln
+var mercy := 0.0  # Schutzzeit nach einem Taumeln, gegen Dauerbetäubung
+var poise := 0.0  # so lange nach einem Taumeln werfen leichte Treffer nicht noch einmal um
+var _poise_t := 0.0
+var can_parry := true
+var leaps := false  # schwerer Schlag als Sprungangriff
+var combo_max := 1
+var combo := 0  # Schlag in der Folge (0 = erster)
+var lunge := 0.0  # Ausfallschritt in m
+var lunge_heavy := 0.0
+var fame := 0
+var dodge_ease := 1.0
+var cheering := false  # Siegerpose (nur Bild)
+var big_hit := false  # letzter Treffer war schwer (Bild)
+var _dash := 0.0  # Tempo des laufenden Ausfallschritts
+
 var look := "secutor"
 var wounds := SeWounds.new()  # Verletzungen (addons/se_gore); die Felder unten reichen nur durch
 var missing: Array[String]:  # abgetrennte Körperteile (SeGore.PARTS)
@@ -86,6 +109,25 @@ func setup(p_team: String, p_hp: float, p_speed: float, weapon_id: String, with_
 		_build()
 
 
+## Eigenheiten aus einem Datensatz übernehmen; was fehlt, bleibt neutral.
+func configure(d: Dictionary) -> void:
+	power = float(d.get("power", 1.0))
+	tell = float(d.get("tell", 0.0))
+	heavy_tell = float(d.get("heavyTell", tell))
+	calm = float(d.get("calm", 1.0))
+	guard = float(d.get("guard", 1.0))
+	steady = float(d.get("steady", 1.0))
+	mercy = float(d.get("mercy", 0.0))
+	poise = float(d.get("poise", 0.0))
+	can_parry = bool(d.get("parry", true))
+	leaps = bool(d.get("leap", false))
+	combo_max = int(d.get("combo", 1))
+	lunge = float(d.get("lunge", 0.5))
+	lunge_heavy = float(d.get("lungeHeavy", 0.9))
+	fame = int(d.get("fame", 0))
+	scale = Vector3.ONE * float(d.get("size", 1.0))
+
+
 func alive() -> bool:
 	return state != DEAD
 
@@ -105,14 +147,45 @@ func set_move(dir: Vector3) -> void:
 	move_dir = Vector3(dir.x, 0.0, dir.z).limit_length(1.0)
 
 
-func try_attack(kind: String) -> bool:
-	if not free_to_act():
+## Zeiten des laufenden Schlags mit den Eigenheiten dieses Kämpfers: [Ausholen, Treffen, Erholen].
+func timings(kind: String) -> Array[float]:
+	var c: Dictionary = SeConfig.rules()["combo"]
+	var t := SeCombat.timings(weapon, kind)
+	if kind != SeCombat.BASH:
+		t[0] = maxf(t[0] * haste, heavy_tell if kind == SeCombat.HEAVY else tell)
+		if combo > 0:
+			t[0] *= float(c["chainWindup"])
+	t[2] *= calm * haste * (float(c["finisherRecover"]) if finisher() else 1.0)
+	return t
+
+
+## Letzter Schlag einer vollen Folge: härter, wirft weiter zurück, dauert länger.
+func finisher() -> bool:
+	return attack_kind == SeCombat.LIGHT and combo_max >= 3 and combo == combo_max - 1
+
+
+## Kann in den nächsten Schlag der Folge übergehen (aus der Erholung heraus).
+func can_chain() -> bool:
+	return state == RECOVER and attack_kind == SeCombat.LIGHT and combo + 1 < combo_max \
+		and phase() >= float(SeConfig.rules()["combo"]["cancelAt"])
+
+
+## aim: Ziel für den Ausfallschritt (Vector3.INF = keins, Schlag auf der Stelle).
+func try_attack(kind: String, aim: Vector3 = Vector3.INF) -> bool:
+	var chain := can_chain() and kind != SeCombat.BASH
+	if not free_to_act() and not chain:
 		return false
 	if kind == SeCombat.BASH and (shield == null or state != BLOCK):
 		return false
+	combo = combo + 1 if chain and kind == SeCombat.LIGHT else 0
 	attack_kind = kind
 	swing_hits.clear()
-	_enter(WINDUP, SeCombat.timings(weapon, kind)[0])
+	var t := timings(kind)
+	_dash = 0.0
+	if aim != Vector3.INF and _legs_ok():
+		var gap := Vector2(aim.x - position.x, aim.z - position.z).length() - reach().x * float(SeConfig.rules()["aim"]["keep"])
+		_dash = clampf(gap, 0.0, lunge_heavy if kind == SeCombat.HEAVY else lunge) / (t[0] * 0.5 + t[1])
+	_enter(WINDUP, t[0])
 	return true
 
 
@@ -152,7 +225,7 @@ func try_dodge(dir: Vector3) -> bool:
 	if dodge_dir == Vector3.ZERO:
 		dodge_dir = -facing
 	iframes = float(d["iframes"])
-	dodge_cd = float(d["time"]) + float(d["cooldown"])
+	dodge_cd = float(d["time"]) + float(d["cooldown"]) * dodge_ease
 	_enter(DODGE, float(d["time"]))
 	return true
 
@@ -166,6 +239,7 @@ func take_hit(res: Dictionary, from: Vector3) -> bool:
 	if not alive():
 		return false
 	hp = maxf(0.0, hp - float(res["damage"]))
+	big_hit = float(res["stagger"]) >= 0.5
 	var away := position - from
 	away.y = 0.0
 	knock = away.normalized() * float(res["knock"])
@@ -173,8 +247,10 @@ func take_hit(res: Dictionary, from: Vector3) -> bool:
 	if hp <= 0.0:
 		_die()
 		return true
-	if float(res["stagger"]) > 0.0:
-		_enter(STAGGER, float(res["stagger"]))
+	if float(res["stagger"]) > 0.0 and (_poise_t <= 0.0 or big_hit):
+		stagger(float(res["stagger"]) * steady)
+		iframes = maxf(iframes, state_t + mercy) if mercy > 0.0 else iframes
+		_poise_t = state_t + poise
 	return false
 
 
@@ -222,7 +298,7 @@ func block_front(from: Vector3) -> bool:
 
 
 func defense() -> Dictionary:
-	return {"blocking": state == BLOCK, "block_age": block_age, "shield": shield, "weapon": weapon}
+	return {"blocking": state == BLOCK, "block_age": block_age if can_parry else INF, "shield": shield, "weapon": weapon}
 
 
 func equip(w: SeWeapon) -> SeWeapon:
@@ -351,6 +427,7 @@ func drop_broken() -> Array[String]:
 func step(delta: float) -> void:
 	dodge_cd = maxf(0.0, dodge_cd - delta)
 	iframes = maxf(0.0, iframes - delta)
+	_poise_t = maxf(0.0, _poise_t - delta)
 	flash = maxf(0.0, flash - delta)
 	if state == BLOCK:
 		block_age += delta
@@ -382,6 +459,8 @@ func step(delta: float) -> void:
 	if airborne and motion.air_time <= 0.0:
 		landed.emit()
 	v = motion.velocity
+	if _dash > 0.0 and (state == ACTIVE or (state == WINDUP and phase() >= 0.5)):
+		position += facing * _dash * delta
 	position += (v + knock) * delta
 	knock = knock.move_toward(Vector3.ZERO, 14.0 * delta)
 	_t += delta
@@ -411,7 +490,10 @@ func _turn(delta: float, v: Vector3) -> void:
 	if want == Vector3.ZERO:
 		return
 	want = Vector3(want.x, 0.0, want.z).normalized()
-	var rate := 4.0 if state == WINDUP else 12.0
+	# Gegner drehen beim Ausholen kaum noch nach: wer zur Seite geht, entkommt dem Schlag
+	var rate := 12.0
+	if state == WINDUP:
+		rate = 16.0 if team == "player" else (4.0 if phase() < 0.6 else 0.8)
 	facing = SeMotion.turn(facing, want, rate, delta)
 	rotation.y = atan2(-facing.x, -facing.z)
 
@@ -425,12 +507,13 @@ func _enter(s: String, t: float) -> void:
 func _next() -> void:
 	match state:
 		WINDUP:
-			_enter(ACTIVE, SeCombat.timings(weapon, attack_kind)[1])
+			_enter(ACTIVE, timings(attack_kind)[1])
 			swung.emit(attack_kind)
 		ACTIVE:
-			_enter(RECOVER, SeCombat.timings(weapon, attack_kind)[2])
+			_enter(RECOVER, timings(attack_kind)[2])
 		RECOVER, STAGGER, DODGE, JUMP, GRAB, HELD:
 			attack_kind = ""
+			combo = 0
 			_enter(IDLE, 0.0)
 		_:
 			state_t = 0.0
@@ -466,6 +549,11 @@ func phase() -> float:
 	return 1.0 - clampf(state_t / maxf(_duration, 0.001), 0.0, 1.0)
 
 
+## Sekunden seit Beginn der laufenden Phase.
+func elapsed() -> float:
+	return maxf(0.0, _duration - state_t)
+
+
 ## Pose aus dem Zustand, Aufblitzen bei Treffer, Abnutzung der Waffe, Fallen beim Tod.
 func _animate(delta: float, v: Vector3) -> void:
 	if body == null:
@@ -474,7 +562,8 @@ func _animate(delta: float, v: Vector3) -> void:
 	var k := phase()
 	body.position.y = motion.height
 	body.animate(delta, {"state": state, "kind": attack_kind, "k": k, "speed": v.length(), "side": local.x,
-		"forward": -local.z, "landing": motion.landing, "t": _t})
+		"forward": -local.z, "landing": motion.landing, "t": _t, "dur": _duration, "combo": combo, "leap": leaps,
+		"big": big_hit, "cheer": cheering})
 	body.set_flash(clampf(flash / 0.12, 0.0, 1.0))
 	body.set_wear(1.0 - weapon.ratio())
 	if state == DEAD and not body.tilt_on_death:

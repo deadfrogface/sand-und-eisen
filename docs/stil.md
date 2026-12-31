@@ -85,3 +85,10 @@ Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`,
 - Die Startkamera fährt um den spielbaren Gladiator. Schrift, Schwert, Helm und Lorbeer im Bild werden im Spiel gezeichnet.
 - Die Musik „Puls der Ränge“ besteht aus einer Grundspur und zusätzlichen Trommeln. Beide Schleifen wurden für dieses Projekt synthetisiert, ohne Sprachaufnahmen oder Samples. Die Gunst steuert den Anteil der Trommeln.
 - TODO(Text) Die neuen Hinweise und Menüpunkte in `lang/strings.csv` sind Entwürfe. Texte, Musik und bearbeitete Tripo-Modelle vor Veröffentlichung menschlich prüfen und nacharbeiten.
+
+## Arena 0.10.0
+
+- Der Tag vergeht über die Runden: Nachmittag bis Dämmerung mit Fackelschein (`SeWorld.set_dusk`).
+- Blut fliegt als feine Strähnen in Schlagrichtung, Flecken liegen nur auf dem Sand (eigene Sichtebene).
+- Rote Blüten nach einer gewonnenen Runde, Zeitlupe nach dem letzten Gegner.
+- TODO(Text) Namen und Beschreibungen der Gaben, Rundenansage und Ruhm in `lang/strings.csv` sind Entwürfe.

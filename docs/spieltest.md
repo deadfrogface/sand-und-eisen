@@ -30,3 +30,10 @@ Erst nach den drei unbeeinflussten Kämpfen einsetzen. Pro Person Eingabegerät,
 4. Musik ausschalten, Kampf beenden, direkt neu starten. Bleibt die Auswahl erhalten? Beginnt der zweite Kampf ohne Titel?
 
 Unter Linux liegt das lokale Protokoll regulär in `~/.local/share/godot/app_userdata/Sand und Eisen/playtest.csv`.
+
+## Zusatzrunde für den Durchlauf in 0.10.0
+
+- Bis zu welcher Runde kommt die Testperson beim ersten Versuch? Woran scheitert sie?
+- Sind Angriffe der Gegner rechtzeitig zu sehen? Fühlt sich ein Treffer selbst verschuldet an?
+- Wird die Dreier-Kombo ohne Erklärung gefunden?
+- Startet die Testperson nach einer Niederlage von sich aus neu?

@@ -14,7 +14,7 @@ func test_clips_present() -> void:
 		return
 	var b := _rig()
 	var ap := b.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for n: String in ["idle", "walk", "run", "block", "hit", "death", "slash", "slash_heavy", "bash"]:
+	for n: String in ["idle", "walk", "run", "block", "hit", "death", "slash", "slash2", "slash3", "slash_heavy", "leap", "hit_big", "death2", "cheer", "bash"]:
 		check(ap.has_animation(n), "Clip %s vorhanden" % n)
 	b.free()
 
@@ -80,11 +80,12 @@ func test_melee_contact_pose_and_monotonic_time() -> void:
 	tree.root.add_child(b)
 	b.set_weapon("sword")
 	b.set_shield(true)
-	for kind: String in [SeCombat.LIGHT, SeCombat.HEAVY]:
+	for hit: Array in [[SeCombat.LIGHT, 0, false], [SeCombat.LIGHT, 1, false], [SeCombat.LIGHT, 2, false], [SeCombat.HEAVY, 0, false], [SeCombat.HEAVY, 0, true]]:
+		var kind := String(hit[0])
 		var last := -1.0
 		for state: String in ["windup", "active", "recover"]:
 			for frame in 6:
-				b.animate(1.0 / 60.0, {"state": state, "kind": kind, "k": frame / 6.0})
+				b.animate(1.0 / 60.0, {"state": state, "kind": kind, "k": frame / 6.0, "dur": 0.3, "combo": hit[1], "leap": hit[2]})
 				var pos := b._player.current_animation_position
 				check(pos >= last, "%s läuft vorwärts (%s)" % [kind, state])
 				last = pos
@@ -92,7 +93,7 @@ func test_melee_contact_pose_and_monotonic_time() -> void:
 					var sk := b._skel
 					var hand := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))
 					var tip := hand * b._grip_r.transform * Vector3(0, -0.72, 0)
-					check(absf(tip.x) < 0.25 and tip.z < -1.65 and tip.y > 0.7, "%s trifft vorn auf Körperhöhe, Spitze %s" % [kind, tip])
+					check(absf(tip.x) < 0.75 and tip.z < -0.95 and tip.y > 0.6, "%s trifft vorn auf Körperhöhe, Spitze %s" % [hit, tip])
 	b.free()
 
 

@@ -8,6 +8,7 @@ var arena: SeArena
 var world: SeWorld
 var fx: SeFx
 var _seen_state: Dictionary = {}
+var _celebrated := false
 
 
 func build() -> void:
@@ -38,8 +39,26 @@ func listen(hits: SeHitFlow, flight: SeThrows) -> void:
 	flight.shattered.connect(func(w: SeWeapon, at: Vector3) -> void: fx.shatter(at + Vector3(0, 0.3, 0), w.id == "sword"))
 
 
+## Runden zeigen: Tore auf, Licht wird abendlich, Blüten nach dem Sieg.
+func follow_run() -> void:
+	arena.round_started.connect(func(_i: int) -> void:
+		_seen_state.clear()
+		fx.forget()
+		world.open_gates()
+		world.set_dusk(float(arena.run.now()["dusk"]), 3.0))
+	arena.round_won.connect(func(_i: int, _fame: int) -> void:
+		fx.petals()
+		arena.cam.kick(7.0))
+	if not arena.duel:
+		world.open_gates()
+		world.set_dusk(float(arena.run.now()["dusk"]), 0.0)
+
+
 func update(delta: float) -> void:
 	world.animate(arena.crowd.mood(), arena.time)
+	if arena.result == "won" and not _celebrated:
+		_celebrated = true
+		fx.petals()
 	fx.update_trails(delta, arena.fighters())
 	for f in arena.fighters():
 		var before: String = _seen_state.get(f, "")
@@ -62,6 +81,8 @@ func _struck(a: SeFighter, t: SeFighter, res: Dictionary, broke_a: Array[String]
 			fx.splinters(at, -dir)
 		else:
 			fx.sparks(at, -dir + Vector3(0, 0.5, 0), bool(res["parried"]))
+	if a.attack_kind == SeCombat.HEAVY or a.finisher():
+		arena.cam.kick(3.5 if a == arena.player else 2.0)
 	if float(res["damage"]) > 0.0:
 		fx.blood(at, dir, float(res["damage"]) / 30.0)
 	for pair: Array in [[a, broke_a], [t, broke_t]]:
@@ -103,8 +124,8 @@ func pickup_node(id: String, ring_on: bool = true) -> Node3D:
 	if not ring_on:
 		g.position = Vector3.ZERO
 		return n
-	var ring := SeMesh.ring(SeMesh.p([Vector2(0.55, 0.012), Vector2(0.7, 0.012)]), 32)
-	SeMesh.inst(ring, SeLook.mat(Color("e8b04a"), 0.0, 0.0, true, 1.5), n)
+	var ring := SeMesh.ring(SeMesh.p([Vector2(0.6, 0.012), Vector2(0.64, 0.012)]), 32)
+	SeMesh.inst(ring, SeLook.mat(Color("e8b04a"), 0.0, 0.0, true, 0.55), n)
 	return n
 
 

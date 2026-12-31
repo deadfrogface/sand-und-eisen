@@ -1,5 +1,5 @@
 {
-  "_": "Zuordnung Zustand → Mixamo-Clip für SeRig. hit = Anteil des Clips, an dem der Schlag trifft [Anfang, Ende]. gear: Lage der Ausrüstung am Knochen in Metern/Grad.",
+  "_": "Zuordnung Zustand → Mixamo-Clip für SeRig. hit = Anteil des Clips, an dem der Schlag trifft [Anfang, Ende]. gear: Lage der Ausrüstung am Knochen in Metern/Grad. inplace: Schläge ohne Weg nach vorn; lift: Anteil der Sprunghöhe, der bleibt.",
   "figure": "Tripo-Gladiator (KI-Rohbasis, Nacharbeit offen) auf Mixamo-Skelett, tools/blender/tripo_rig.py",
   "clothes": true,
   "scale": 1.06,
@@ -26,8 +26,8 @@
     "heavy": {
       "clip": "slash_heavy",
       "hit": [
-        0.53,
-        0.59
+        0.603,
+        0.635
       ]
     },
     "bash": {
@@ -49,6 +49,27 @@
       "hit": [
         0.3,
         0.5
+      ]
+    },
+    "light2": {
+      "clip": "slash2",
+      "hit": [
+        0.525,
+        0.58
+      ]
+    },
+    "light3": {
+      "clip": "slash3",
+      "hit": [
+        0.455,
+        0.5
+      ]
+    },
+    "leap": {
+      "clip": "leap",
+      "hit": [
+        0.505,
+        0.545
       ]
     }
   },
@@ -187,5 +208,18 @@
   "sole_offset": {
     "idle": 0.032,
     "block": 0.035
+  },
+  "inplace": [
+    "slash",
+    "slash2",
+    "slash3",
+    "slash_heavy",
+    "leap",
+    "hit",
+    "hit_big"
+  ],
+  "lift": {
+    "leap": 0.4,
+    "slash_heavy": 0.5
   }
 }

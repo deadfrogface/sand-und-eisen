@@ -109,3 +109,25 @@ ENTER_MENU,Esc    Menü,Esc    Menu
 ENTER_MENU_PAD,Options    Menü,Options    Menu
 PAUSE_SHAKE_ON,Kamerawackeln an,Camera shake on
 PAUSE_SHAKE_OFF,Kamerawackeln aus,Camera shake off
+MSG_ROUND_WON,Runde gewonnen – %d Ruhm,Round won – %d fame
+HUD_ROUND,Runde %d von %d,Round %d of %d
+HUD_ROUND_LAST,Letzte Runde: der Champion,Final round: the champion
+HUD_FAME,Ruhm %d,Fame %d
+END_FAME,Runde %d von %d    ·    %d Ruhm    ·    Bestwert %d,Round %d of %d    ·    %d fame    ·    best %d
+END_RECORD,Neuer Bestwert!    ·    %d Ruhm,New best!    ·    %d fame
+GIFT_TITLE,Die Menge beschenkt dich,The crowd rewards you
+GIFT_TITLE_TWO,Die Menge tobt – nimm zwei,The crowd roars – take two
+GIFT_SALVE,Wundsalbe,Salve
+GIFT_SALVE_INFO,Heilt 60 % deines Lebens,Restores 60 % of your life
+GIFT_HEART,Löwenherz,Lionheart
+GIFT_HEART_INFO,+25 Leben,+25 life
+GIFT_STRENGTH,Stierkraft,Bull's strength
+GIFT_STRENGTH_INFO,+15 % Schaden,+15 % damage
+GIFT_SWIFT,Schnelle Hand,Quick hand
+GIFT_SWIFT_INFO,Schläge 10 % schneller,Attacks 10 % faster
+GIFT_LEGS,Leichte Füße,Light feet
+GIFT_LEGS_INFO,"Schneller laufen, öfter ausweichen","Run faster, dodge more often"
+GIFT_GEAR,Frische Waffen,Fresh arms
+GIFT_GEAR_INFO,Neues Schwert und neuer Schild,New sword and new shield
+GIFT_DARLING,Liebling der Ränge,Crowd favourite
+GIFT_DARLING_INFO,Gunst steigt 30 % schneller,Favour rises 30 % faster

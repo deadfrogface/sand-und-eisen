@@ -23,6 +23,11 @@ var _top_y := 0.0
 var _stones: Dictionary = {}
 var _sun: DirectionalLight3D
 var _env: Environment
+var _sky: PanoramaSkyMaterial
+var _grates: Array[Node3D] = []
+var _gate_tween: Tween
+var _dusk_tween: Tween
+var dusk := 0.0  # 0 = Nachmittag, 1 = Dämmerung mit Fackelschein
 
 
 func _ready() -> void:
@@ -122,6 +127,7 @@ func _light() -> void:
 	env.environment = e
 	add_child(env)
 	_sun = sun
+	_sky = sm
 	_env = e
 	set_quality(SeQuality.level())
 
@@ -169,7 +175,7 @@ func _ground() -> void:
 	cy.bottom_radius = _wall + 0.2
 	cy.height = 0.2
 	cy.radial_segments = 96
-	SeMesh.inst(cy, m, self, Vector3(0, -0.1, 0))
+	SeMesh.inst(cy, m, self, Vector3(0, -0.1, 0)).layers |= SeFx.GROUND_LAYER
 
 
 func _podium() -> void:
@@ -213,14 +219,61 @@ func _gates() -> void:
 		lintel.size = Vector3(0.9, 0.5, 4.9)
 		SeMesh.inst(lintel, stone, g, Vector3(-0.2, 4.65, 0))
 		# Gittertor aus Holz mit Eisenbändern
+		var grate := Node3D.new()
+		g.add_child(grate)
+		_grates.append(grate)
 		for i in 9:
 			var bar := BoxMesh.new()
 			bar.size = Vector3(0.12, 2.7, 0.14)
-			SeMesh.inst(bar, wood, g, Vector3(-0.22, 1.35, -1.4 + i * 0.35))
+			SeMesh.inst(bar, wood, grate, Vector3(-0.22, 1.35, -1.4 + i * 0.35))
 		for y: float in [0.6, 1.5, 2.4]:
 			var band := BoxMesh.new()
 			band.size = Vector3(0.08, 0.12, 3.0)
-			SeMesh.inst(band, iron, g, Vector3(-0.3, y, 0))
+			SeMesh.inst(band, iron, grate, Vector3(-0.3, y, 0))
+
+
+## Fallgitter hochziehen, Kämpfer hereinlassen, wieder schließen.
+func open_gates() -> void:
+	if _gate_tween != null:
+		_gate_tween.kill()
+	_gate_tween = create_tween()
+	for up: bool in [true, false]:
+		_gate_tween.set_parallel(false)
+		for i in _grates.size():
+			var step := _gate_tween.tween_method(_lift.bind(_grates[i]), 0.0 if up else 1.0, 1.0 if up else 0.0, 0.7 if up else 0.45)
+			step.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if up else Tween.EASE_IN)
+			if i == 0:
+				_gate_tween.set_parallel(true)
+		_gate_tween.set_parallel(false)
+		if up:
+			_gate_tween.tween_interval(2.6)
+
+
+## Gitter verschwindet nach oben im Sturz (zusammengeschoben, damit nichts über dem Tor herausragt).
+func _lift(v: float, grate: Node3D) -> void:
+	grate.scale.y = lerpf(1.0, 0.12, v)
+	grate.position.y = 2.7 * (1.0 - grate.scale.y)
+
+
+## Tageszeit weich ändern (Sekunden; 0 = sofort).
+func set_dusk(v: float, seconds: float) -> void:
+	if _dusk_tween != null:
+		_dusk_tween.kill()
+	if seconds <= 0.0:
+		_apply_dusk(v)
+		return
+	_dusk_tween = create_tween()
+	_dusk_tween.tween_method(_apply_dusk, dusk, v, seconds)
+
+
+func _apply_dusk(v: float) -> void:
+	dusk = v
+	_sun.light_color = Color("ffe2c0").lerp(Color("ff9152"), v)
+	_sun.light_energy = lerpf(1.05, 0.62, v)
+	_sun.rotation_degrees.x = lerpf(-37.0, -27.0, v)
+	_sky.energy_multiplier = lerpf(0.75, 0.4, v)
+	_env.ambient_light_energy = lerpf(0.9, 0.85, v)
+	_env.fog_light_color = Color("c99a7a").lerp(Color("7a4030"), v)
 
 
 static func _const(n: int, v: float) -> Array[float]:
@@ -528,4 +581,4 @@ func animate(mood: int, t: float) -> void:
 		_crowd_mat.set_shader_parameter("cheer", cheer)
 	for i in _fires.size():
 		var ph := _fire_phase[i]
-		_fires[i].light_energy = 2.0 + sin(t * 11.0 + ph) * 0.3 + sin(t * 23.0 + ph * 2.0) * 0.2
+		_fires[i].light_energy = (2.0 + sin(t * 11.0 + ph) * 0.3 + sin(t * 23.0 + ph * 2.0) * 0.2) * (1.0 + dusk * 2.2)

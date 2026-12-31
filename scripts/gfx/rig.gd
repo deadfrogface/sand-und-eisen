@@ -9,6 +9,7 @@ signal step_contact
 
 ## Erster Bodenkontakt je Schrittzyklus, zweiter Kontakt nach einer halben Periode.
 const CONTACT := {"run": 0.28, "walk": 0.25, "walk_back": 0.34, "strafe_l": 0.07, "strafe_r": 0.42}
+const PACE := 1.35  # Schlagclips laufen so viel schneller als aufgenommen
 const SCENE := "res://assets/characters/gladiator.glb"
 const CLIPS := "res://assets/characters/clips.json"
 
@@ -180,14 +181,15 @@ func _attach(bone: String, node: Node3D, o: Dictionary) -> void:
 
 
 ## Schleifen-Clips laufen auf der Stelle: waagrechtes Wandern der Hüfte herausrechnen (Wippen bleibt).
-## Einmal je Clip (die Animationen sind zwischen allen Kämpfern geteilt).
+## „inplace“-Clips (Schläge, Treffer) bleiben ebenfalls stehen. Einmal je Clip (die Animationen sind zwischen allen Kämpfern geteilt).
 func _strip_root_motion(holder: Node3D) -> void:
 	var up := holder.transform.basis.inverse() * Vector3.UP
 	up = up.normalized()
 	var path := NodePath(String(holder.name) + "/Skeleton3D:Hips")
 	for n: StringName in _player.get_animation_list():
 		var an := _player.get_animation(n)
-		if an.has_meta("se_inplace") or not (_clips.get("loop", []) as Array).has(String(n)):
+		var stay := (_clips.get("inplace", []) as Array).has(String(n))
+		if an.has_meta("se_inplace") or not (stay or (_clips.get("loop", []) as Array).has(String(n))):
 			continue
 		an.set_meta("se_inplace", true)
 		var t := an.find_track(path, Animation.TYPE_POSITION_3D)
@@ -200,7 +202,13 @@ func _strip_root_motion(holder: Node3D) -> void:
 		for i in cnt:
 			var v: Vector3 = an.track_get_key_value(t, i)
 			var f := an.track_get_key_time(t, i) / maxf(an.length, 0.001)
-			an.track_set_key_value(t, i, v - drift * f)
+			if stay:
+				# Schläge: den Weg nach vorn macht das Spiel (Ausfallschritt), nur ein Rest Gewichtsverlagerung bleibt
+				var off := (v - a) - up * (v - a).dot(up)
+				var rise := maxf(0.0, (v - a).dot(up)) * (1.0 - float((_clips.get("lift", {}) as Dictionary).get(String(n), 1.0)))
+				an.track_set_key_value(t, i, v - off * 0.82 - up * rise)
+			else:
+				an.track_set_key_value(t, i, v - drift * f)
 
 
 func _play(clip: String, blend: float = -1.0) -> void:
@@ -242,6 +250,16 @@ func _gait(speed: float, side: float, forward: float) -> String:
 	return "run" if speed > (2.65 if _clip == "run" else 3.2) else "walk"
 
 
+## Clip für einen Schlag: leichte Schläge wechseln je nach Stand der Folge, Champions springen beim schweren.
+func _strike(map: Dictionary, kind_a: String, c: Dictionary) -> Dictionary:
+	if kind_a == "heavy" and bool(c.get("leap", false)) and map.has("leap"):
+		return map["leap"]
+	var combo := int(c.get("combo", 0))
+	if kind_a == "light" and combo > 0 and map.has("light%d" % (combo + 1)):
+		return map["light%d" % (combo + 1)]
+	return map[kind_a]
+
+
 ## Die Animation folgt dem Fortschritt der Kampfphase (0 = Start, 1 = Ende).
 func animate(delta: float, c: Dictionary) -> void:
 	var st := String(c["state"])
@@ -270,11 +288,18 @@ func animate(delta: float, c: Dictionary) -> void:
 				clip = map[kind_a]["clip"]
 				scrub = k
 			elif map.has(kind_a):
-				var e: Dictionary = map[kind_a]
+				var e := _strike(map, kind_a, c)
 				clip = e["clip"]
 				var a := float(e["hit"][0])
 				var b := float(e["hit"][1])
-				scrub = k * a if st == "windup" else (lerpf(a, b, k) if st == "active" else lerpf(b, 1.0, k))
+				# Nur den Ausschnitt um den Treffer zeigen, nahe am Originaltempo: ein ganzer Clip in 0,5 s wirkt gehetzt
+				var span := float(c.get("dur", INF)) * PACE / _player.get_animation(clip).length
+				if st == "windup":
+					scrub = lerpf(maxf(0.0, a - span), a, k)
+				elif st == "active":
+					scrub = lerpf(a, b, k)
+				else:
+					scrub = lerpf(b, minf(1.0, b + span), k)
 		"jump":
 			# Ein aufgezogener Laufschritt. Das Knie bleibt am Scheitel kurz oben.
 			clip = "run"
@@ -287,14 +312,15 @@ func animate(delta: float, c: Dictionary) -> void:
 			lean = Vector3(-forward * weight * 0.26, 0, -side * weight * 0.33)
 			dip = 0.06 * sin(k * PI)
 		"stagger":
-			clip = "hit"
+			clip = "hit_big" if bool(c.get("big", false)) else "hit"
 			scrub = k
 		"grab":
 			clip = "grab"
 		"held":
 			clip = "held"
 		"dead":
-			clip = "death"
+			clip = "death" if get_instance_id() % 2 == 0 else "death2"
+			rate = 1.25 if clip == "death2" else 1.0
 		_:
 			if missing.has("legR") or missing.has("legL"):
 				clip = "held"
@@ -305,6 +331,8 @@ func animate(delta: float, c: Dictionary) -> void:
 					rate = spd / float(_clips["run_speed"] if clip == "run" else _clips["walk_speed"])
 				elif st == "block":
 					clip = "block"
+				elif bool(c.get("cheer", false)):
+					clip = "cheer"
 			var landing := float(c.get("landing", 0.0))
 			dip = 0.085 * sin(landing * PI)
 			lean.x = -dip
@@ -323,8 +351,9 @@ func animate(delta: float, c: Dictionary) -> void:
 	_play(clip, 0.06 if scrub >= 0.0 or st == "block" else -1.0)
 	if scrub >= 0.0:
 		var target := clampf(scrub, 0.0, 1.0) * _player.current_animation_length
-		if target < _player.current_animation_position or (st == "stagger" and _last_state != st):
-			_player.seek(0.0, false)
+		if changed or target < _player.current_animation_position or (st == "stagger" and _last_state != st):
+			# knapp vor das Ziel springen, damit die Überblendung aus der alten Pose weiterläuft
+			_player.seek(maxf(0.0, target - delta), false)
 		_player.advance(maxf(0.0, target - _player.current_animation_position))
 	else:
 		if moving and changed:

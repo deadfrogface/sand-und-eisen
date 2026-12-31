@@ -122,7 +122,7 @@ func _test() -> void:
 	expect(paused and a.time == lost_focus and a.pause_menu.visible, "Fensterwechsel pausiert bis zur Bestätigung")
 	expect(not a.buffer.take("heavy", a.time, 0.25), "kein gepufferter Angriff nach Fensterwechsel")
 	a.pause_menu.close()
-	for i in 1800:
+	for i in 7200:
 		if a.result != "":
 			break
 		await physics_frame

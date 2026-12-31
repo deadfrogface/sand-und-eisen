@@ -1,0 +1,33 @@
+{
+  "_": "Ein Durchlauf: Runden nacheinander, dazwischen wählt der Spieler Gaben der Menge. tell = kürzestes Ausholen in s (leicht), heavyTell = schwer, calm = Faktor Erholung, power = Schadensfaktor, poise = Sekunden ohne erneutes Taumeln, guard = Faktor Blockchance, combo = Schläge in Folge, gap = Pause zwischen zwei Angriffen der Gruppe, dusk 0..1 = Tageszeit.",
+  "types": {
+    "tiro": { "look": "secutor", "hp": 60, "speed": 2.9, "tell": 0.62, "heavyTell": 0.95, "calm": 1.6, "power": 0.7, "poise": 1.0, "guard": 0.25, "combo": 1, "parry": false, "cloth": "8a5a2a", "skin": "d9a47a", "size": 0.97, "fame": 80 },
+    "murmillo": { "look": "murmillo", "hp": 95, "speed": 3.2, "tell": 0.55, "heavyTell": 0.85, "calm": 1.35, "power": 0.9, "poise": 1.5, "guard": 0.8, "combo": 1, "parry": false, "cloth": "c6943e", "skin": "7d5236", "size": 1.0, "fame": 130 },
+    "thraex": { "look": "thraex", "hp": 85, "speed": 3.6, "tell": 0.46, "heavyTell": 0.8, "calm": 1.2, "power": 0.85, "poise": 1.4, "guard": 0.5, "combo": 2, "parry": false, "cloth": "6d4a3c", "skin": "a87650", "size": 1.0, "fame": 140 },
+    "secutor": { "look": "secutor", "hp": 110, "speed": 3.4, "tell": 0.5, "heavyTell": 0.8, "calm": 1.2, "power": 0.95, "poise": 1.6, "guard": 1.0, "combo": 1, "parry": false, "cloth": "4f5a2e", "skin": "a87650", "size": 1.02, "fame": 160 },
+    "champion": { "look": "murmillo", "hp": 300, "speed": 3.5, "tell": 0.52, "heavyTell": 0.9, "calm": 1.15, "power": 1.15, "poise": 2.2, "guard": 0.7, "combo": 3, "parry": true, "cloth": "8e2a22", "skin": "7d5236", "size": 1.14, "fame": 600, "steady": 0.45, "leap": true }
+  },
+  "rounds": [
+    { "dusk": 0.0, "gap": 1.2, "foes": [["tiro", "sword", false], ["tiro", "club", false]] },
+    { "dusk": 0.2, "gap": 1.0, "foes": [["tiro", "sword", true], ["murmillo", "club", false]] },
+    { "dusk": 0.45, "gap": 0.9, "foes": [["thraex", "sword", true], ["tiro", "club", false], ["tiro", "sword", false]] },
+    { "dusk": 0.72, "gap": 0.75, "foes": [["secutor", "sword", true], ["thraex", "sword", false], ["murmillo", "club", false]] },
+    { "dusk": 1.0, "gap": 0.8, "foes": [["champion", "sword", true], ["tiro", "club", false]] }
+  ],
+  "breather": 2.6,
+  "leftovers": 4,
+  "heal": 0.3,
+  "roundFame": 150,
+  "favorFame": 2,
+  "secondGiftAt": 55,
+  "offer": 3,
+  "gifts": {
+    "salve": { "heal": 0.6 },
+    "heart": { "max_hp": 25 },
+    "strength": { "power": 0.15 },
+    "swift": { "haste": 0.1 },
+    "legs": { "speed": 0.08, "dodge": 0.2 },
+    "gear": { "gear": 1 },
+    "darling": { "favor": 0.3 }
+  }
+}

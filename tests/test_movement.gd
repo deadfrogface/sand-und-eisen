@@ -62,6 +62,7 @@ func test_jump_without_invulnerability_or_double_jump() -> void:
 
 func test_jump_buffer_landing_and_guard() -> void:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 5
 	a.start(false)
 	var p := a.player
@@ -102,6 +103,7 @@ func test_block_strafe_and_single_swing() -> void:
 
 func test_target_cycle_and_reacquire() -> void:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 93
 	a.start(false)
 	a.player.position.z = -2.0

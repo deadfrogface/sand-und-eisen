@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "at": "2026-12-29T20:46:10.189Z",
+  "at": "2026-12-31T15:29:05.630Z",
   "engine": "Godot 4.7",
   "score": 97,
   "auto": [
@@ -26,7 +26,7 @@
       "id": "tests",
       "label": "Kernlogik mit automatischen Tests (in CI, Testanzahl > 0)",
       "state": "ok",
-      "detail": "10 Testdateien, laufen in CI – Anzahl im Log prüfen"
+      "detail": "11 Testdateien, laufen in CI – Anzahl im Log prüfen"
     },
     {
       "id": "git",

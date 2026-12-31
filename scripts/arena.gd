@@ -4,7 +4,17 @@ extends Node3D
 ## Boden, die Gunst der Menge und das Ende. Alles Spielrelevante läuft in step(delta) – ohne Fenster testbar
 ## (tests/test_arena.gd). Bild, Ton, Kamera und HUD kommen nur dazu, wenn start(true) läuft.
 
+signal round_started(index: int)  ## Neue Gegner laufen ein.
+signal round_won(index: int, fame: int)
+signal gift_wanted(ids: Array[String])  ## Spieler soll wählen (Antwort: take_gift).
+
+const FIGHT := "fight"
+const BREATHER := "breather"  # Runde geschafft: Luft holen, Waffen einsammeln
+const GIFT := "gift"  # Auswahl der Gaben, Kampf steht
+
+@export var duel := false  # ein einzelner Kampf aus rules.json (Tests, Prüfbilder) statt des Durchlaufs
 @export var autoplay := false  # Spieler spielt sich selbst (Prüfbilder, Rauchtest)
+var bot := Callable()  # (delta) -> void: eigener Testspieler statt _bot_player (tools/human_bot.gd)
 var seed_value := 0
 var rng := RandomNumberGenerator.new()
 var visual := false
@@ -24,6 +34,13 @@ var crowd: SeCrowd:
 		return stands.crowd
 var buffer := SeInputBuffer.new()
 var director := SeEnemyDirector.new()  # Gegner-KI (Token, SeBrain), scripts/flow
+var run := SeRun.new()  # Runden, Gaben, Ruhm (scripts/flow)
+var gifts: SeGiftMenu
+var _freeze := 0.0  # Trefferstopp, echte Sekunden
+var _slow := 0.0  # Zeitlupe nach dem letzten Gegner, echte Sekunden
+var phase := FIGHT
+var phase_t := 0.0
+var new_best := false
 var lock: SeFighter = null
 var result := ""  # "" | "won" | "lost"
 var time := 0.0
@@ -66,7 +83,11 @@ func start(p_visual: bool) -> void:
 		add_child(view)
 		view.build()
 	_wire()
-	_spawn()
+	_spawn_player()
+	if duel:
+		_spawn_duel()
+	else:
+		_spawn_round()
 	if visual:
 		cam = SeCameraRig.new()
 		add_child(cam)
@@ -77,6 +98,11 @@ func start(p_visual: bool) -> void:
 		hud = SeHud.new()
 		hud.arena = self
 		add_child(hud)
+		gifts = SeGiftMenu.new()
+		gifts.ui_theme = hud.ui_theme
+		add_child(gifts)
+		gift_wanted.connect(func(ids: Array[String]) -> void: gifts.open(ids, run.picks))
+		gifts.chosen.connect(_gift_chosen)
 		score = SeScore.new()
 		score.arena = self
 		add_child(score)
@@ -85,6 +111,7 @@ func start(p_visual: bool) -> void:
 		add_child(pause_menu)
 		for f in fighters():
 			view.watch(f)
+		view.follow_run()
 		if not autoplay and not SeEntrance.seen and get_tree().current_scene == self:
 			_present()
 		else:
@@ -188,35 +215,72 @@ func _wire() -> void:
 			_say(tr("MSG_CROWD_CATCH")))
 
 
-func _spawn() -> void:
-	var r := SeConfig.rules()
-	var pr: Dictionary = r["player"]
+func _spawn_player() -> void:
+	var pr: Dictionary = SeConfig.rules()["player"]
 	player = SeFighter.new()
 	player.name = "Spieler"
 	add_child(player)
 	player.visual = visual
 	player.setup("player", float(pr["hp"]), float(pr["speed"]), String(pr["weapon"]), bool(pr["shield"]), SeLook.BLOOD_RED, "galea", SeLook.SKIN)
+	player.configure(pr)
 	player.position = Vector3(0, 0, 6)
-	var er: Dictionary = r["enemy"]
+	player.facing = Vector3.FORWARD
+	director.player = player
+	hits.player = player
+	grabs.player = player
+
+
+func _spawn_duel() -> void:
+	var er: Dictionary = SeConfig.rules()["enemy"]
 	var ws: Array = er["weapons"]
 	var colors: Array[Color] = [Color("c6943e"), Color("386a68"), Color("494369"), Color("8a5a2a")]
 	var looks: Array[String] = ["murmillo", "secutor", "thraex"]
 	var skins: Array[Color] = [SeLook.SKIN_DARK, Color("a87650"), Color("d9a47a")]
 	for i in int(er["count"]):
-		var e := SeFighter.new()
-		e.name = "Gegner%d" % (i + 1)
-		add_child(e)
-		e.visual = visual
-		e.setup("enemy", float(er["hp"]), float(er["speed"]), String(ws[i % ws.size()]), rng.randf() < float(er["shieldChance"]), colors[i % colors.size()], looks[i % looks.size()], skins[i % skins.size()])
 		var a := lerpf(-0.6, 0.6, float(i) / maxf(1.0, float(er["count"]) - 1.0))
-		e.position = Vector3(sin(a) * 6.0, 0, -cos(a) * 6.0)
-		e.facing = (player.position - e.position).normalized()
-		enemies.append(e)
-		director.add(e, i)
-	player.facing = Vector3.FORWARD
-	director.player = player
-	hits.player = player
-	grabs.player = player
+		_spawn_foe(er, String(ws[i % ws.size()]), rng.randf() < float(er["shieldChance"]), looks[i % looks.size()],
+			colors[i % colors.size()], skins[i % skins.size()], Vector3(sin(a) * 6.0, 0, -cos(a) * 6.0))
+
+
+## Gegner der laufenden Runde kommen abwechselnd aus den beiden Toren.
+func _spawn_round() -> void:
+	for e in enemies:
+		if e.is_inside_tree():
+			e.queue_free()
+	enemies.clear()
+	_down.clear()
+	lock = null
+	phase = FIGHT
+	field.trim(int(SeRun.cfg()["leftovers"]))
+	director.reset(float(run.now()["gap"]))
+	var list := run.foes()
+	var edge := float(SeConfig.rules()["arenaRadius"]) - 0.6
+	for i in list.size():
+		var d: Dictionary = list[i][0]
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var e := _spawn_foe(d, String(list[i][1]), bool(list[i][2]), String(d["look"]), Color(String(d["cloth"])), Color(String(d["skin"])),
+			Vector3(side * (edge - 0.1 * i), 0, 1.1 * float(i / 2)))
+		e.set_meta("type", String(list[i][3]))
+	if view != null and cam != null:  # erste Runde: das Bild meldet sich in start() an
+		for e in enemies:
+			view.watch(e)
+	round_started.emit(run.index)
+	_log("round", str(run.index + 1))
+
+
+func _spawn_foe(d: Dictionary, weapon_id: String, with_shield: bool, look: String, cloth: Color, skin: Color, at: Vector3) -> SeFighter:
+	var e := SeFighter.new()
+	var order := enemies.size()
+	e.name = "Gegner%d_%d" % [run.index + 1, order + 1]
+	add_child(e)
+	e.visual = visual
+	e.setup("enemy", float(d["hp"]), float(d["speed"]), weapon_id, with_shield, cloth, look, skin)
+	e.configure(d)
+	e.position = at
+	e.facing = (player.position - at).normalized()
+	enemies.append(e)
+	director.add(e, order)
+	return e
 
 
 func fighters() -> Array[SeFighter]:
@@ -242,6 +306,7 @@ func _process(delta: float) -> void:
 	if not visual or entrance != null:
 		return
 	message_t = maxf(0.0, message_t - delta)
+	_pace(delta / maxf(Engine.time_scale, 0.01))
 	view.update(delta)
 	if result != "":
 		end_time += delta / maxf(Engine.time_scale, 0.05)
@@ -270,7 +335,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and lock != null and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_lock(1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 		get_viewport().set_input_as_handled()
-	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif e is InputEventMouseButton and phase != GIFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 
@@ -284,13 +349,24 @@ func step(delta: float) -> void:
 		for f in fighters():
 			f.finish_pose(delta)
 		return
+	if phase == GIFT:
+		player.finish_pose(delta)
+		return
 	time += delta
 	stands.tick(delta)
-	if autoplay or not visual:
+	if phase == BREATHER:
+		phase_t -= delta
+		if phase_t <= 0.0:
+			_offer()
+			return
+	if bot.is_valid():
+		bot.call(delta)
+	elif autoplay or not visual:
 		_bot_player(delta)
 	else:
 		_input_player(delta)
-	director.step(delta)
+	if phase == FIGHT:
+		director.step(delta)
 	for f in fighters():
 		f.step(delta)
 	grabs.step(delta)
@@ -317,7 +393,7 @@ func _input_player(delta: float) -> void:
 		_idle_t += delta
 		if _idle_t > 10.0 and _idle_t - delta <= 10.0:
 			_log("idle", "")
-	if Input.is_action_just_pressed("lock"):
+	if Input.is_action_just_pressed("lock") and phase == FIGHT:
 		toggle_lock()
 	var axis := Input.get_axis("cam_left", "cam_right")
 	if absf(axis) < 0.3:
@@ -401,10 +477,13 @@ func _bot_player(_delta: float) -> void:
 func _drive_player(dir: Vector3, block: bool) -> void:
 	var w := float(SeConfig.rules()["feel"]["inputBuffer"])
 	player.set_move(dir)
+	var aim := _aim(dir)
 	player.face_target = (lock.position - player.position) if lock != null and lock.alive() else Vector3.ZERO
 	# Ohne Ziel bleibt der Schild zur Kamera-Blickrichtung ausgerichtet, auch beim Rückwärtsgehen.
 	if player.face_target == Vector3.ZERO and block and cam != null:
 		player.face_target = Vector3.FORWARD.rotated(Vector3.UP, cam.yaw)
+	if lock == null and aim != null and player.acting() and player.attack_kind in [SeCombat.LIGHT, SeCombat.HEAVY]:
+		player.face_target = aim.position - player.position
 	if player.can_dodge() and buffer.take("dodge", time, w):
 		if player.try_dodge(dir if dir != Vector3.ZERO else -player.facing):
 			stats["dodges"] = int(stats["dodges"]) + 1
@@ -422,13 +501,43 @@ func _drive_player(dir: Vector3, block: bool) -> void:
 		if buffer.take("light", time, w) or buffer.take("heavy", time, w):
 			grabs.finish(player)
 		return
-	if player.free_to_act():
+	var at := aim.position if aim != null else Vector3.INF
+	if player.can_chain():
+		if buffer.take("heavy", time, w):
+			player.try_attack(SeCombat.HEAVY, at)
+		elif buffer.take("light", time, w):
+			player.try_attack(SeCombat.LIGHT, at)
+	elif player.free_to_act():
 		if player.state == SeFighter.BLOCK and player.shield != null and buffer.take("light", time, w):
 			player.try_attack(SeCombat.BASH)
 		elif player.state == SeFighter.IDLE and buffer.take("heavy", time, w):
-			player.try_attack(SeCombat.HEAVY)
+			player.try_attack(SeCombat.HEAVY, at)
 		elif player.state == SeFighter.IDLE and buffer.take("light", time, w):
-			player.try_attack(SeCombat.LIGHT)
+			player.try_attack(SeCombat.LIGHT, at)
+
+
+## Zielhilfe: fixierter Gegner, sonst der nächste in Laufrichtung (ohne Eingabe: Blickrichtung).
+func _aim(dir: Vector3) -> SeFighter:
+	if lock != null and lock.alive():
+		return lock
+	var a: Dictionary = SeConfig.rules()["aim"]
+	var look := dir.normalized() if dir.length() > 0.2 else player.facing
+	var best: SeFighter = null
+	var best_score := INF
+	for e in alive_enemies():
+		var to := e.position - player.position
+		to.y = 0.0
+		var d := to.length()
+		if d > float(a["range"]) or d < 0.01:
+			continue
+		var off := rad_to_deg(look.angle_to(to / d))
+		if off > float(a["angle"]):
+			continue
+		var score := d + off * 0.03
+		if score < best_score:
+			best_score = score
+			best = e
+	return best
 
 
 func toggle_lock() -> void:
@@ -467,6 +576,7 @@ func _enemy_down(t: SeFighter, detail: String, broke: bool) -> void:
 		return
 	_down[t] = true
 	kills += 1
+	run.fame += t.fame
 	_crowd("killBreak" if broke else "kill")
 	_log("kill", detail)
 	_drop(t.weapon, t.position + Vector3(0.6, 0, 0))
@@ -477,7 +587,7 @@ func _enemy_down(t: SeFighter, detail: String, broke: bool) -> void:
 
 
 func _crowd(kind: String) -> void:
-	stands.event(kind)
+	stands.event(kind, run.favor_factor)
 
 
 # --- Waffen am Boden und Geschenke der Menge -------------------------------------------
@@ -616,14 +726,70 @@ func _clamped(p: Vector3) -> Vector3:
 func _check_end() -> void:
 	if not player.alive():
 		result = "lost"
-	elif alive_enemies().is_empty():
-		result = "won"
+	elif phase == FIGHT and alive_enemies().is_empty():
+		if duel or run.is_last():
+			result = "won"
+			if not duel:
+				run.clear_round(crowd.favor)
+		else:
+			_win_round()
 	if result != "" and not _ended:
 		_ended = true
 		player.set_move(Vector3.ZERO)
+		player.cheering = result == "won"
+		if visual and not duel and not autoplay:
+			new_best = run.save_best()
+		if result == "won":
+			_slow = 0.9
 		_sfx("cheer")
 		_log("end", "%s t=%.1f kills=%d hits=%d taken=%.0f parries=%d breaks=%d gifts=%d" % [result, time, kills,
 			int(stats["hits"]), float(stats["taken"]), int(stats["parries"]), int(stats["breaks"]), int(stats["gifts"])])
+
+
+# --- Runden und Gaben -----------------------------------------------------------------------
+
+func _win_round() -> void:
+	phase = BREATHER
+	phase_t = float(SeRun.cfg()["breather"])
+	player.hp = minf(player.max_hp, player.hp + player.max_hp * float(SeRun.cfg()["heal"]))
+	player.wounds.staunch()
+	var gain := run.clear_round(crowd.favor)
+	_say(tr("MSG_ROUND_WON") % gain)
+	_sfx("cheer")
+	_slow = 0.7
+	round_won.emit(run.index, gain)
+
+
+## Gaben anbieten: mit Fenster wählt der Spieler, sonst nimmt der Selbstspieler die erste.
+func _offer() -> void:
+	phase = GIFT
+	player.set_move(Vector3.ZERO)
+	player.set_block(false)
+	buffer.clear()
+	var ids := run.roll(rng, player)
+	if visual and not autoplay and not bot.is_valid():
+		gift_wanted.emit(ids)
+	else:
+		take_gift(ids[0])
+
+
+func _gift_chosen(id: String) -> void:
+	take_gift(id)
+	if phase != GIFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func take_gift(id: String) -> void:
+	if phase != GIFT or not run.offer.has(id):
+		return
+	run.take(id, player)
+	_log("boon", id)
+	_sfx("block")
+	if run.picks > 0:
+		_offer()
+		return
+	run.next()
+	_spawn_round()
 
 
 func _nearest(at: Vector3, list: Array[SeFighter]) -> SeFighter:
@@ -644,8 +810,24 @@ func _say(text: String) -> void:
 func _hitstop(t: float) -> void:
 	if not visual or not is_inside_tree():
 		return
+	_freeze = maxf(_freeze, t)
 	Engine.time_scale = 0.05
-	get_tree().create_timer(t, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+
+
+## Trefferstopp und Zeitlupe ablaufen lassen (real = echte Sekunden).
+func _pace(real: float) -> void:
+	if _freeze <= 0.0 and _slow <= 0.0:
+		return
+	if _freeze > 0.0:
+		_freeze -= real
+	else:
+		_slow -= real
+	Engine.time_scale = 0.05 if _freeze > 0.0 else (0.3 if _slow > 0.0 else 1.0)
+
+
+func _exit_tree() -> void:
+	if _freeze > 0.0 or _slow > 0.0:
+		Engine.time_scale = 1.0
 
 
 func _shake(amount: float) -> void:

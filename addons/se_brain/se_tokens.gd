@@ -5,6 +5,8 @@ extends RefCounted
 
 var holder: Object = null
 var cooldowns: Dictionary = {}  # Mitglied → Sekunden bis zum nächsten Angriff
+var gap := 0.0  # Pause der ganzen Gruppe nach jedem Angriff (Atempause für den Gegenüber)
+var rest := 0.0  # verbleibende Pause
 var swung: Dictionary = {}  # Mitglied → hat mit Token schon zugeschlagen
 
 
@@ -20,9 +22,11 @@ func release(rng: RandomNumberGenerator) -> void:
 	cooldowns[holder] = rng.randf_range(float(cd[0]), float(cd[1]))
 	swung.erase(holder)
 	holder = null
+	rest = gap * rng.randf_range(0.7, 1.3) if gap > 0.0 else 0.0
 
 
 func cool(members: Array, delta: float) -> void:
+	rest = maxf(0.0, rest - delta)
 	for m: Object in members:
 		cooldowns[m] = maxf(0.0, float(cooldowns.get(m, 0.0)) - delta)
 
@@ -30,11 +34,21 @@ func cool(members: Array, delta: float) -> void:
 ## Token an den Nächsten mit abgelaufener Zeit vergeben. distance: (Mitglied) -> float.
 func grant(candidates: Array, distance: Callable) -> Object:
 	var best: Object = null
+	if rest > 0.0:
+		return null
 	for m: Object in candidates:
 		if float(cooldowns[m]) <= 0.0 and (best == null or float(distance.call(m)) < float(distance.call(best))):
 			best = m
 	holder = best
 	return best
+
+
+## Neue Gruppe: alles vergessen (gap bleibt).
+func clear() -> void:
+	holder = null
+	rest = 0.0
+	cooldowns.clear()
+	swung.clear()
 
 
 func mark_swung(member: Object) -> void:

@@ -61,6 +61,7 @@ func test_broken_limbs() -> void:
 
 func _arena() -> SeArena:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = 1
 	a.start(false)
 	return a
@@ -124,6 +125,7 @@ func test_arena_with_heavy_blunt_trauma() -> void:
 		var crushes := 0
 		for s in range(1, 9):
 			var a := SeArena.new()
+			a.duel = true
 			a.seed_value = s
 			a.start(false)
 			for e in a.alive_enemies():

@@ -20,6 +20,7 @@ var _pivot: Node3D
 var _cam: Camera3D
 var _noise := FastNoiseLite.new()
 var _t := 0.0
+var _zoom := 0.0  # Grad enger, klingt ab
 
 
 func _ready() -> void:
@@ -59,6 +60,12 @@ func add_trauma(a: float) -> void:
 	if not shake_enabled:
 		return
 	trauma = clampf(trauma + a, 0.0, 1.0)
+
+
+## Kurz heranfahren (schwere Treffer, Rundensieg). Folgt dem Schalter für Kamerawackeln.
+func kick(degrees: float) -> void:
+	if shake_enabled:
+		_zoom = maxf(_zoom, degrees)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -104,6 +111,8 @@ func _process(delta: float) -> void:
 	# an die Wand heran schnell, zurück weich
 	_cur = want if want < _cur else lerpf(_cur, want, clampf(3.0 * delta, 0.0, 1.0))
 	_cam.position.z = _cur
+	_zoom *= exp(-4.5 * delta)
+	_cam.fov = 62.0 - _zoom
 	trauma = maxf(0.0, trauma - 1.6 * delta)
 	var s := trauma * trauma
 	_cam.h_offset = _noise.get_noise_2d(_t * 60.0, 0.0) * 0.4 * s

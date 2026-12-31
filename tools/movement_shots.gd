@@ -24,6 +24,7 @@ func _shot(id: String) -> void:
 func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	arena = SeArena.new()
+	arena.duel = true
 	arena.autoplay = true
 	arena.seed_value = 81
 	root.add_child(arena)
