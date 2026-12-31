@@ -6,6 +6,7 @@ extends Node3D
 
 var target: SeFighter
 var lock: SeFighter
+var device := SeInput.ANY
 var yaw := 0.0
 var pitch := -0.32
 var dist := 6.5
@@ -68,9 +69,9 @@ func kick(degrees: float) -> void:
 		_zoom = maxf(_zoom, degrees)
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var m := e as InputEventMouseMotion
+## Mausbewegung des Spielers, dem die Kamera gehört.
+func look(m: InputEventMouseMotion) -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if lock == null:
 			yaw -= m.relative.x * 0.003
 		pitch = clampf(pitch - m.relative.y * 0.002, -0.9, 0.15)
@@ -80,7 +81,8 @@ func _process(delta: float) -> void:
 	if target == null:
 		return
 	_t += delta
-	var stick := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down") if InputMap.has_action("cam_left") else Vector2.ZERO
+	var id := SeInput.prefix(device)
+	var stick := Input.get_vector(id + "cam_left", id + "cam_right", id + "cam_up", id + "cam_down") if InputMap.has_action(id + "cam_left") else Vector2.ZERO
 	# Kurve: feines Zielen bei wenig Ausschlag, schnell drehen bei vollem
 	if lock == null:
 		yaw -= stick.x * absf(stick.x) * 3.4 * delta
@@ -136,6 +138,10 @@ static func reach(p: Vector2, d: Vector2, r: float, most: float) -> float:
 ## Diese Kamera wieder zur aktiven machen (nach freien Kameras in Werkzeugen).
 func make_current_cam() -> void:
 	_cam.make_current()
+
+
+func lens() -> Camera3D:
+	return _cam
 
 
 ## Kamera-Drehung für die Laufrichtung des Spielers.

@@ -53,6 +53,7 @@ func _ready() -> void:
 	box.add_child(_buttons)
 	_first = _button(tr("PAUSE_RESUME"), close)
 	_button(tr("PAUSE_RESTART"), _restart)
+	_button(tr("PAUSE_TO_TITLE"), _to_title)
 	_quality = _button("", _cycle_quality)
 	_music = _button("", _toggle_music)
 	_shake = _button("", _toggle_shake)
@@ -111,8 +112,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Zurück zum Titel: dort lässt sich zwischen allein und zu zweit wechseln.
+func _to_title() -> void:
+	SeInput.party.clear()
+	_reload(false)
+
+
 func _restart() -> void:
-	SeEntrance.seen = true
+	_reload(true)
+
+
+func _reload(skip_title: bool) -> void:
+	SeEntrance.seen = skip_title
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene()
@@ -128,6 +139,9 @@ func _cycle_quality() -> void:
 
 func _toggle_shake() -> void:
 	arena.cam.toggle_shake()
+	for s in arena.seats:
+		if s.cam.shake_enabled != arena.cam.shake_enabled:
+			s.cam.toggle_shake()
 	_refresh()
 
 
@@ -166,7 +180,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game.call_deferred()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and arena.entrance == null and arena.result == "":
-		arena.buffer.clear()
+		for s in arena.seats:
+			s.buffer.clear()
 		open()
 
 

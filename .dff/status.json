@@ -1,11 +1,14 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-31T14:00:00Z",
+  "updated": "2026-12-31T18:00:00Z",
   "version": "0.10.0",
-  "now": "0.10.0: Durchlauf mit fünf Runden, Gaben der Menge und Champion; Gegner holen sichtbar aus, der Spieler hat Kombos und Ausfallschritt.",
+  "now": "Splitscreen-Koop im Zweig claude/splitscreen-koop: spielbar, aber noch nicht fertig geprüft und nicht installiert.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
+    "Koop: einzelne Testspieler-Läufe dauern sehr lang (Schnitt 154 s statt 62 s), Ursache finden",
+    "Koop: Fensterläufe (coop_smoke, run_smoke) nach der letzten Shader-Änderung wiederholen, die letzten gaben nichts aus",
+    "Koop: Doku (ARCHITECTURE, README, CLAUDE.md, stil, spieltest), Version 0.11.0, PR, Export",
     "0.10.0 selbst durchspielen: Schwierigkeit je Runde und Gefühl der Kombos beurteilen",
     "Windows-Version und echte Controller im 1-gegen-3 testen, besonders am Arenarand",
     "Bildrate und Eingabeverzögerung auf der Zielhardware messen",
@@ -14,6 +17,11 @@
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2026-12-31",
+      "summary": "Koop zu zweit (Zwischenstand): SeSeat je Spieler, SeRescue (Aufhelfen), SeSplitView, Geräte je Spieler, Anmeldung am Titel, Gaben für beide; Menüs mit Controller bestätigbar; Kampfanzeige sparsamer gezeichnet; 83 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-31",
       "summary": "0.10.0: Runden (SeRun) mit Gaben, Ruhm und Bestwert; Balance (längeres Ausholen der Gegner, Atempause, Schutzzeit, Standfestigkeit), Dreier-Kombo, Ausfallschritt, Zielhilfe; 22 Clips, Schläge in natürlichem Tempo; Tore, Dämmerung, neues Blut, Blüten, Zeitlupe; 75 Tests.",

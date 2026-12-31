@@ -35,53 +35,105 @@ const BUTTONS := {
 
 ## true, wenn zuletzt der Controller benutzt wurde (Hinweise zeigen dann Controller-Symbole)
 static var pad := false
+## Geräte der beiden Spieler im Koop (KEYBOARD oder Controller-Nummer); leer = allein. Bleibt über einen Neustart.
+static var party: Array[int] = []
+static var _last_pad := 0
+
+const ANY := -2  # allein: Tastatur und jeder Controller
+const KEYBOARD := -1  # Tastatur und Maus
 
 
-static func setup() -> void:
+## Vorsatz der Aktionen eines Geräts: "" (alle), "kb_", "pad0_" …
+static func prefix(device: int) -> String:
+	return "" if device == ANY else ("kb_" if device == KEYBOARD else "pad%d_" % device)
+
+
+## Von welchem Gerät kommt die Eingabe?
+static func device_of(e: InputEvent) -> int:
+	return e.device if e is InputEventJoypadButton or e is InputEventJoypadMotion else KEYBOARD
+
+
+static func owns(device: int, e: InputEvent) -> bool:
+	return device == ANY or device == device_of(e)
+
+
+## Aktionen anlegen: für alle Geräte zusammen oder (Koop) für genau eines.
+static func setup(device: int = ANY) -> void:
+	var keys := device == ANY or device == KEYBOARD
+	var pads := device != KEYBOARD
+	var joy := -1 if device == ANY else device  # −1 = jeder Controller
+	if device == ANY:
+		_menu_button("ui_accept", JOY_BUTTON_A)
+		_menu_button("ui_cancel", JOY_BUTTON_B)
 	for a: String in KEYS:
 		var k: Array = KEYS[a]
-		if InputMap.has_action(a):
+		var id := prefix(device) + a
+		if InputMap.has_action(id):
 			continue
-		InputMap.add_action(a, 0.2)
-		var ev := InputEventKey.new()
-		ev.physical_keycode = k[0]
-		InputMap.action_add_event(a, ev)
-		var j := InputEventJoypadMotion.new()
-		j.axis = k[1]
-		j.axis_value = k[2]
-		InputMap.action_add_event(a, j)
+		InputMap.add_action(id, 0.2)
+		if keys:
+			_bind_key(id, k[0])
+		if pads:
+			_bind_axis(id, k[1], k[2], joy)
 	for a: String in BUTTONS:
 		var b: Array = BUTTONS[a]
-		if InputMap.has_action(a):
+		var id := prefix(device) + a
+		if InputMap.has_action(id):
 			continue
-		InputMap.add_action(a, 0.4)
-		var ev := InputEventKey.new()
-		ev.physical_keycode = b[0]
-		InputMap.action_add_event(a, ev)
-		if int(b[1]) >= 0:
+		InputMap.add_action(id, 0.4)
+		if keys:
+			_bind_key(id, b[0])
+		if keys and int(b[1]) >= 0:
 			var m := InputEventMouseButton.new()
+			m.device = -1
 			m.button_index = b[1]
-			InputMap.action_add_event(a, m)
-		if int(b[2]) >= 0:
+			InputMap.action_add_event(id, m)
+		if pads and int(b[2]) >= 0:
 			var jb := InputEventJoypadButton.new()
+			jb.device = joy
 			jb.button_index = b[2]
-			InputMap.action_add_event(a, jb)
-		if int(b[3]) >= 0:
-			var ja := InputEventJoypadMotion.new()
-			ja.axis = b[3]
-			ja.axis_value = 1.0
-			InputMap.action_add_event(a, ja)
+			InputMap.action_add_event(id, jb)
+		if pads and int(b[3]) >= 0:
+			_bind_axis(id, b[3], 1.0, joy)
+
+
+## Godot belegt Bestätigen und Zurück in Menüs ab Werk nur mit der Tastatur.
+static func _menu_button(id: String, button: JoyButton) -> void:
+	var jb := InputEventJoypadButton.new()
+	jb.device = -1
+	jb.button_index = button
+	if not InputMap.action_has_event(id, jb):
+		InputMap.action_add_event(id, jb)
+
+
+static func _bind_key(id: String, code: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.device = -1
+	ev.physical_keycode = code
+	InputMap.action_add_event(id, ev)
+
+
+static func _bind_axis(id: String, axis: JoyAxis, value: float, joy: int) -> void:
+	var j := InputEventJoypadMotion.new()
+	j.device = joy
+	j.axis = axis
+	j.axis_value = value
+	InputMap.action_add_event(id, j)
 
 
 ## Merkt sich das zuletzt benutzte Gerät (für die Hinweise).
 static func note(e: InputEvent) -> void:
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.5):
 		pad = true
+		_last_pad = e.device
 	elif e is InputEventKey or e is InputEventMouseButton:
 		pad = false
 
 
-## Kurzes Rütteln am Controller (nur wenn er gerade benutzt wird).
-static func rumble(weak: float, strong: float, sec: float) -> void:
-	if pad and not Input.get_connected_joypads().is_empty():
-		Input.start_joy_vibration(Input.get_connected_joypads()[0], clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), sec)
+## Kurzes Rütteln am Controller des Spielers (allein: am zuletzt benutzten).
+static func rumble(device: int, weak: float, strong: float, sec: float) -> void:
+	var id := device
+	if device == ANY:
+		id = _last_pad if pad else KEYBOARD
+	if id >= 0 and Input.get_connected_joypads().has(id):
+		Input.start_joy_vibration(id, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), sec)

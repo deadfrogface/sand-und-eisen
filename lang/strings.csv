@@ -103,10 +103,8 @@ HUD_LOCK,Tab  Ziel fixieren    ·    Mausrad  Ziel wechseln    ·    Shift + Lin
 HUD_LOCK_PAD,R3  Ziel fixieren    ·    Rechter Stick  Ziel wechseln    ·    L1 + R1  Schildstoß,R3  Lock on    ·    Right stick  Change target    ·    L1 + R1  Shield bash
 PAUSE_MUSIC_ON,Musik an,Music on
 PAUSE_MUSIC_OFF,Musik aus,Music off
-ENTER_KEY,ENTER    KÄMPFEN,ENTER    FIGHT
-ENTER_PAD,✕    KÄMPFEN,✕    FIGHT
-ENTER_MENU,Esc    Menü,Esc    Menu
-ENTER_MENU_PAD,Options    Menü,Options    Menu
+ENTER_MENU,Enter  Wählen    ·    Esc  Menü,Enter  Select    ·    Esc  Menu
+ENTER_MENU_PAD,✕  Wählen    ·    Options  Menü,✕  Select    ·    Options  Menu
 PAUSE_SHAKE_ON,Kamerawackeln an,Camera shake on
 PAUSE_SHAKE_OFF,Kamerawackeln aus,Camera shake off
 MSG_ROUND_WON,Runde gewonnen – %d Ruhm,Round won – %d fame
@@ -131,3 +129,19 @@ GIFT_GEAR,Frische Waffen,Fresh arms
 GIFT_GEAR_INFO,Neues Schwert und neuer Schild,New sword and new shield
 GIFT_DARLING,Liebling der Ränge,Crowd favourite
 GIFT_DARLING_INFO,Gunst steigt 30 % schneller,Favour rises 30 % faster
+ENTER_ONE,ALLEIN KÄMPFEN,FIGHT ALONE
+ENTER_TWO,ZU ZWEIT KÄMPFEN,FIGHT TOGETHER
+JOIN_FIRST,Spieler 1: %s,Player 1: %s
+JOIN_PAD,Spieler 2: ✕ am Controller drücken,Player 2: press ✕ on the controller
+JOIN_ANY,Spieler 2: Enter oder ✕ am zweiten Controller,Player 2: Enter or ✕ on the second controller
+JOIN_PLUG,Spieler 2: Controller anschließen,Player 2: connect a controller
+JOIN_BACK,Esc / ○  zurück,Esc / ○  back
+DEVICE_KEYS,Tastatur und Maus,keyboard and mouse
+DEVICE_PAD,Controller,controller
+HUD_PLAYER,Spieler %d,Player %d
+HUD_HELP_UP,E halten: aufhelfen,Hold E: help up
+HUD_HELP_UP_PAD,✕ halten: aufhelfen,Hold ✕: help up
+HUD_FALLEN,Gefallen – dein Partner kann dir aufhelfen,Down – your partner can help you up
+HUD_OUT,Du kommst nach der Runde zurück,You return after the round
+MSG_HELPED,Wieder auf den Beinen!,Back on your feet!
+PAUSE_TO_TITLE,Zum Titel,Back to title

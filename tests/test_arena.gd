@@ -58,7 +58,7 @@ func test_dropped_weapons_get_used() -> void:
 	check_eq(e.weapon.id, "club", "Gegner ohne Waffe holt sich die Keule")
 	a._drop(SeWeapon.new("sword", 5.0), a.player.position + Vector3(0.5, 0, 0))
 	var old := a.player.weapon.id
-	check(a.try_pickup(), "Spieler hebt auf")
+	check(a.seats[0].try_pickup(), "Spieler hebt auf")
 	check_eq(a.player.weapon.id, "sword", "neue Waffe in der Hand")
 	check_eq(a.player.weapon.durability, 5.0, "abgenutzt bleibt abgenutzt")
 	check(a.pickups.any(func(p: Dictionary) -> bool: return (p["weapon"] as SeWeapon).id == old), "alte Waffe liegt am Boden")

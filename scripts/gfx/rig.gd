@@ -93,7 +93,7 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 				# Hautton je Kämpfer: Textur relativ zur Grundhaut einfärben (Gegner sehen nicht gleich aus)
 				var t := Vector3(skin.r / SeLook.SKIN.r, skin.g / SeLook.SKIN.g, skin.b / SeLook.SKIN.b)
 				m.set_shader_parameter("albedo", Vector3(1.0, 0.97, 0.94) * t.lerp(Vector3.ONE, 0.25))
-				if kind != "galea":
+				if kind != "galea" or cloth != SeLook.BLOOD_RED:
 					m.set_shader_parameter("cloth_tint", Vector3(cloth.r, cloth.g, cloth.b))
 				m.set_shader_parameter("use_tex", true)
 				m.set_shader_parameter("albedo_tex", bm.albedo_texture)
@@ -142,6 +142,9 @@ func build(p_kind: String, p_cloth: Color, p_skin: Color) -> void:
 	_shield_node = Node3D.new()
 	var s := SeGear.shield(weapon_mats["wood"], m_metal, weapon_mats["paint"], kind)
 	_adopt(s)
+	if kind == "galea" and cloth != SeLook.BLOOD_RED:  # zweiter Spieler: auch der Schild in seiner Farbe
+		for m: ShaderMaterial in s.get_meta("se_mats", []):
+			m.set_shader_parameter("cloth_tint", Vector3(cloth.r, cloth.g, cloth.b))
 	_shield_node.add_child(s)
 	_attach("LeftForeArm", _shield_node, gear.get("shield", {}))
 	_grip_r = Node3D.new()
