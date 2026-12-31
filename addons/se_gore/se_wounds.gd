@@ -33,6 +33,11 @@ func add(part: String, kind: String) -> bool:
 	return true
 
 
+## Blutung stillen (die Verletzung bleibt).
+func staunch() -> void:
+	bleed = 0.0
+
+
 ## Kopftreffer: Helm fängt ab. Rückgabe: Schaden, der durchkommt; zerbricht der Helm, ist helmet_broke gesetzt.
 func helmet_absorb(weapon_id: String, damage: float) -> float:
 	helmet_broke = false

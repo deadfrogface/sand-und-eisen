@@ -86,6 +86,14 @@ func take(i: int) -> SeWeapon:
 	return p["weapon"]
 
 
+## Aufräumen: nur die zuletzt abgelegten keep Gegenstände bleiben liegen.
+func trim(keep: int) -> void:
+	while items.size() > keep:
+		var p: Dictionary = items.pop_front()
+		if p["node"] != null:
+			(p["node"] as Node3D).queue_free()
+
+
 ## Flug und Schimmern der liegenden Knoten.
 func step(delta: float) -> void:
 	var c := cfg()

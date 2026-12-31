@@ -9,6 +9,10 @@ var _next := 0
 
 
 func _ready() -> void:
+	_streams["step"] = _footfall(0.21, 0.19)
+	_streams["land"] = _footfall(0.36, 0.59)
+	_streams["sweep"] = _make(0.25, func(t: float, k: float) -> float:
+		return (sin(t * TAU * (190.0 - k * 76.0)) * 0.11 + randf_range(-0.45, 0.45)) * pow(sin(k * PI), 2.0))
 	_streams["swing"] = _make(0.16, func(_t: float, k: float) -> float: return randf_range(-1, 1) * sin(k * PI) * 0.35)
 	_streams["hit"] = _make(0.14, func(t: float, k: float) -> float: return (sin(t * TAU * 90.0) * 0.8 + randf_range(-1, 1) * 0.5) * pow(1.0 - k, 3.0))
 	_streams["block"] = _make(0.28, func(t: float, k: float) -> float: return (sin(t * TAU * 640.0) + sin(t * TAU * 1310.0) * 0.6 + sin(t * TAU * 1970.0) * 0.3) * pow(1.0 - k, 4.0) * 0.4)
@@ -19,6 +23,14 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+
+
+## Kurzer dumpfer Auftritt, dann das Reiben des Sands. Einmal beim Laden erzeugt.
+func _footfall(duration: float, gain: float) -> AudioStreamWAV:
+	return _make(duration, func(t: float, k: float) -> float:
+		var step := sin(TAU * t * (107.0 - 57.0 * k)) * exp(-k * 9.0)
+		var sand := randf_range(-1.0, 1.0) * (0.32 * exp(-k * 4.0) + 0.19 * exp(-absf(k - 0.38) * 13.0))
+		return (step + sand) * gain * smoothstep(0.0, 0.01, k))
 
 
 func _make(len: float, f: Callable) -> AudioStreamWAV:
@@ -47,3 +59,8 @@ func play(id: String) -> void:
 	p.pitch_scale = randf_range(0.88, 1.12)
 	p.volume_db = -4.0 if id == "cheer" else 0.0
 	p.play()
+
+
+func stop_all() -> void:
+	for p in _players:
+		p.stop()

@@ -5,4 +5,8 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	quit(SeTestRunner.run(self, PackedStringArray(["res://tests"])))

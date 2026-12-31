@@ -1,7 +1,11 @@
 {
   "arenaRadius": 13.0,
-  "player": { "hp": 120, "speed": 5.5, "weapon": "sword", "shield": true },
-  "enemy": { "hp": 80, "speed": 3.8, "count": 3, "weapons": ["sword", "club", "club"], "shieldChance": 0.34 },
+  "player": { "hp": 120, "speed": 5.5, "weapon": "sword", "shield": true, "combo": 3, "parry": true, "mercy": 0.55, "steady": 0.7, "lunge": 1.7, "lungeHeavy": 2.4 },
+  "enemy": { "hp": 90, "speed": 3.6, "count": 3, "weapons": ["sword", "club", "club"], "shieldChance": 0.34,
+    "tell": 0.5, "heavyTell": 0.8, "calm": 1.3, "power": 0.85, "poise": 1.4, "guard": 0.8, "combo": 1, "parry": false, "lunge": 0.5, "lungeHeavy": 0.9 },
+  "combo": { "cancelAt": 0.3, "chainWindup": 0.9, "finisherPower": 1.5, "finisherKnock": 1.6, "finisherStagger": 1.8, "finisherRecover": 1.35 },
+  "aim": { "range": 4.2, "angle": 80.0, "keep": 0.74 },
+  "movement": { "walkSpeed": 1.9, "acceleration": 42.0, "braking": 60.0, "jumpTime": 0.54, "jumpHeight": 0.62, "airControl": 8.0, "landingTime": 0.16 },
   "dodge": { "speed": 10.0, "time": 0.3, "iframes": 0.24, "cooldown": 0.45 },
   "feel": { "hitstop": 0.06, "hitstopHeavy": 0.11, "shake": 0.35, "shakeHeavy": 0.6, "inputBuffer": 0.25, "shakeCrush": 0.8 }
 }

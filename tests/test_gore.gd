@@ -56,6 +56,7 @@ func test_arena_dismemberment_and_limb_weapons() -> void:
 		var limb_used := false
 		for s in range(1, 7):
 			var a := SeArena.new()
+			a.duel = true
 			a.seed_value = s
 			a.start(false)
 			var t := 0.0

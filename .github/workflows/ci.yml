@@ -25,3 +25,5 @@ jobs:
         run: godot --headless --import --path . || true
       - name: Tests (run_tests.gd)
         run: godot --headless --path . -s res://tests/run_tests.gd
+      - name: Eingaben in der Spielszene
+        run: XDG_DATA_HOME="$RUNNER_TEMP/arena-smoke" godot --headless --path . --fixed-fps 60 --language de -s res://tools/controls_smoke.gd

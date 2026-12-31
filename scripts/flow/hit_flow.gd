@@ -50,6 +50,12 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 	var d := t.defense()
 	d["front"] = t.block_front(a.position)
 	var res := SeCombat.resolve(a.weapon, a.attack_kind, d)
+	res["damage"] = float(res["damage"]) * a.power
+	if a.finisher():
+		var fin: Dictionary = SeConfig.rules()["combo"]
+		res["damage"] = float(res["damage"]) * float(fin["finisherPower"])
+		res["knock"] = float(res["knock"]) * float(fin["finisherKnock"])
+		res["stagger"] = float(res["stagger"]) * float(fin["finisherStagger"])
 	# Trefferort: jeder echte Treffer trifft einen Körperteil; am Kopf fängt der Helm ab
 	var part := ""
 	if float(res["damage"]) > 0.0 and not bool(res["blocked"]):
@@ -64,7 +70,7 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 		t.shield.wear(float(res["defender_wear"]))
 	elif res["defender_item"] == "weapon":
 		t.weapon.wear(float(res["defender_wear"]))
-	var heavy := a.attack_kind == SeCombat.HEAVY
+	var heavy := a.attack_kind == SeCombat.HEAVY or a.finisher()
 	var died := t.take_hit(res, a.position)
 	if t.helmet_broke:
 		_helmet_broke(a, t)
@@ -122,7 +128,8 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 func throw_hit(a: SeFighter, t: SeFighter, w: SeWeapon) -> void:
 	var blocked := t.state == SeFighter.BLOCK and t.block_front(a.position)
 	var res := SeThrows.resolve_hit(w, blocked)
-	var dmg := float(res["damage"])
+	var dmg := float(res["damage"]) * a.power
+	res["damage"] = dmg
 	if blocked and t.shield != null:
 		t.shield.wear(float(res["shield_wear"]))
 	var died := t.take_hit(res, a.position)

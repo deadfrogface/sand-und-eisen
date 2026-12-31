@@ -17,10 +17,14 @@ func tick(delta: float) -> void:
 	crowd.tick(delta)
 
 
-## Ereignis melden (Schlüssel aus crowd.json → gains). Rückgabe: tatsächliche Änderung.
-func event(kind: String) -> float:
+## Ereignis melden (Schlüssel aus crowd.json → gains). factor verstärkt nur Zuwachs. Rückgabe: tatsächliche Änderung.
+func event(kind: String, factor: float = 1.0) -> float:
 	var before := crowd.mood()
 	var d := crowd.event(kind)
+	if d > 0.0 and factor > 1.0:
+		var plus := minf(d * (factor - 1.0), 100.0 - crowd.favor)
+		crowd.favor += plus
+		d += plus
 	if crowd.mood() > before:
 		cheered.emit()
 	return d

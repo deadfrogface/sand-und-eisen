@@ -52,6 +52,7 @@ func _ready() -> void:
 		cam.make_current()
 	else:
 		var ar := SeArena.new()
+		ar.duel = true
 		ar.autoplay = true
 		ar.seed_value = 3
 		add_child(ar)

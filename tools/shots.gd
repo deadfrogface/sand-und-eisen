@@ -12,6 +12,7 @@ func _ready() -> void:
 	SeConfig.rules()["enemy"]["weapons"] = ["club", "club", "club"]
 	SeConfig.rules()["player"]["hp"] = 400
 	var a := SeArena.new()
+	a.duel = true
 	a.autoplay = true
 	a.seed_value = 3
 	add_child(a)
@@ -90,6 +91,7 @@ func _ready() -> void:
 ## Gestellte Nahaufnahmen: Brüche, eingeschlagener Schädel, Wurf in die Ränge.
 func _staged() -> void:
 	var b := SeArena.new()
+	b.duel = true
 	b.seed_value = 7
 	add_child(b)
 	await get_tree().create_timer(0.4, true, false, true).timeout
@@ -137,6 +139,7 @@ func _staged() -> void:
 ## Gestellt: Griff und Finisher.
 func _grab() -> void:
 	var g := SeArena.new()
+	g.duel = true
 	g.seed_value = 11
 	add_child(g)
 	await get_tree().create_timer(0.4, true, false, true).timeout

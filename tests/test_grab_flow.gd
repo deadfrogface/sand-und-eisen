@@ -4,6 +4,7 @@ extends SeTestCase
 
 func _arena(seed: int = 7) -> SeArena:
 	var a := SeArena.new()
+	a.duel = true
 	a.seed_value = seed
 	a.start(false)
 	return a

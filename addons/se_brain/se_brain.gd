@@ -20,7 +20,7 @@ static func cfg() -> Dictionary:
 	return SeData.load_json(CONFIG)
 
 
-## s: dist, reach, has_token, ready, threatened, has_shield, fists, pickup_dist
+## s: dist, reach, has_token, ready, threatened, has_shield, fists, pickup_dist, guard (Faktor auf die Blockchance)
 static func decide(s: Dictionary, rng: RandomNumberGenerator) -> String:
 	var ai := cfg()
 	var dist := float(s["dist"])
@@ -28,7 +28,7 @@ static func decide(s: Dictionary, rng: RandomNumberGenerator) -> String:
 		return FETCH
 	if bool(s.get("threatened", false)) and dist < float(ai["blockRange"]):
 		var p := float(ai["blockChanceShield"]) if bool(s.get("has_shield", false)) else float(ai["blockChanceWeapon"])
-		if rng.randf() < p:
+		if rng.randf() < p * float(s.get("guard", 1.0)):
 			return BLOCK
 	if bool(s.get("has_token", false)):
 		if dist <= float(s["reach"]) + float(ai["reachSlack"]) and bool(s.get("ready", true)):

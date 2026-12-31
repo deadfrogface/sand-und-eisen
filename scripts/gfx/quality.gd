@@ -2,7 +2,7 @@ class_name SeQuality
 extends RefCounted
 ## Grafikstufen: 0 niedrig, 1 mittel, 2 hoch. Ohne gespeicherte Wahl: eingebaute Grafik (Laptop) → mittel, sonst hoch.
 ## F10 wechselt im Spiel, gespeichert in user://grafik.cfg.
-## Stufe hoch: Forward+ mit allen Effekten. mittel/niedrig: Mobile-Renderer, kleinere Auflösung mit FSR, harte/weiche
+## Stufe hoch: Forward+ mit allen Effekten. mittel/niedrig: Mobile-Renderer, kleinere Auflösung bilinear, harte/weiche
 ## Schatten in 2 Stufen, ohne Glanz; niedrig zusätzlich ohne Bildschirm-Shader. Messen: tools/bench.tscn.
 
 const NAMES: Array[String] = ["niedrig", "mittel", "hoch"]
@@ -37,7 +37,7 @@ static func needs_restart(lv: int) -> bool:
 
 ## Beim Spielstart: läuft der falsche Renderer, mit dem richtigen neu starten. Rückgabe true = Spiel beendet sich gleich.
 static func ensure_renderer(tree: SceneTree) -> bool:
-	if OS.has_feature("editor_hint") or not needs_restart(level()):
+	if DisplayServer.get_name() == "headless" or Engine.is_editor_hint() or not needs_restart(level()):
 		return false
 	OS.set_restart_on_exit(true, PackedStringArray(["--rendering-method", method_for(level())]))
 	tree.quit()
@@ -51,10 +51,10 @@ static func save(lv: int) -> void:
 
 
 ## Stufe auf Bild, Umgebung und Sonne anwenden. Teuer sind auf schwacher Grafik vor allem Volumen-Staub, SSIL, SSAO
-## und MSAA; mittel/niedrig rechnen in kleinerer Auflösung und skalieren mit FSR hoch.
+## und MSAA; mittel/niedrig rechnen in kleinerer Auflösung und skalieren bilinear hoch.
 static func apply(vp: Viewport, e: Environment, sun: DirectionalLight3D, lv: int) -> void:
 	current = lv
-	var high := lv >= 2
+	var high := lv >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus"
 	e.ssil_enabled = high
 	e.ssao_enabled = high
 	e.volumetric_fog_enabled = high
@@ -75,5 +75,5 @@ static func apply(vp: Viewport, e: Environment, sun: DirectionalLight3D, lv: int
 	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X][lv] as Viewport.AnisotropicFiltering
 	vp.msaa_3d = Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if high else Viewport.SCREEN_SPACE_AA_FXAA
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if high else Viewport.SCALING_3D_MODE_FSR
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = [0.67, 0.75, 1.0][lv] as float

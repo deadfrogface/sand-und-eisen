@@ -261,6 +261,12 @@ func animate(delta: float, c: Dictionary) -> void:
 			p["kneeR"] = Vector3(-40, 0, 0)
 			p["kneeL"] = Vector3(-35, 0, 0)
 			hip_y = 0.9
+		"jump":
+			var lift := sin(k * PI)
+			p["hipR"] = Vector3(20 + 48 * lift, 0, 12)
+			p["kneeR"] = Vector3(-30 - 57 * lift, 0, 0)
+			p["kneeL"] = Vector3(-20 - 39 * lift, 0, 0)
+			p["spine"] = Vector3(6 + 12 * lift, -10, 0)
 		"dodge":
 			p["spine"] = Vector3(30, 0, 0)
 			p["chest"] = Vector3(25, 0, 0)
