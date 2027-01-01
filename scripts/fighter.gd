@@ -362,6 +362,11 @@ func can_hold(id: String) -> bool:
 	return not (id == "shield" and not bool(eff["left_hand"]))
 
 
+## Lohnt sich das Aufheben? Wer schon einen Schild trägt, sucht keinen zweiten (sonst tauscht er endlos hin und her).
+func wants(id: String) -> bool:
+	return can_hold(id) and not (id == "shield" and shield != null)
+
+
 ## Körperteil abtrennen (Kurzform für injure).
 func sever(part: String) -> Dictionary:
 	return injure(part, SeGore.SEVER)

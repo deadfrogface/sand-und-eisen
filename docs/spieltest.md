@@ -1,6 +1,6 @@
 # Spieltest mit 5 Leuten (Entscheidung: weiter oder nicht)
 
-Erst wenn dieser Test gut ausgeht, kommen Koop, weitere Modi oder Wagenrennen dazu.
+Erst wenn dieser Test gut ausgeht, kommen weitere Modi oder Wagenrennen dazu. Den lokalen Koop hat der Nutzer vorgezogen (0.11.0).
 
 **Ablauf je Person (ca. 15 Minuten):** Spiel starten, nichts erklären außer der Steuerung auf dem Bildschirm. 3 Kämpfe spielen lassen.
 Danach `%APPDATA%\Godot\app_userdata\Sand und Eisen\playtest.csv` sichern.
@@ -37,3 +37,10 @@ Unter Linux liegt das lokale Protokoll regulär in `~/.local/share/godot/app_use
 - Sind Angriffe der Gegner rechtzeitig zu sehen? Fühlt sich ein Treffer selbst verschuldet an?
 - Wird die Dreier-Kombo ohne Erklärung gefunden?
 - Startet die Testperson nach einer Niederlage von sich aus neu?
+
+## Zusatzrunde zu zweit in 0.11.0
+
+- Klappt das Anmelden mit zwei Geräten ohne Erklärung?
+- Findet jeder sofort seine Bildhälfte und seine Figur wieder?
+- Wird dem gefallenen Partner aufgeholfen? Ist die Dauer im Gedränge fair?
+- Sind die Runden zu leicht? Werte: `config/rounds.json` → `coop`.

@@ -44,7 +44,7 @@ func step(delta: float) -> void:
 		var mine := list.filter(func(e: SeFighter) -> bool: return think[e]["target"] == foe)
 		tokens.cool(mine, delta)
 		if tokens.holder == null:
-			tokens.grant(mine.filter(func(e: SeFighter) -> bool: return not e.weapon.is_fists()),
+			tokens.grant(mine.filter(func(e: SeFighter) -> bool: return not e.weapon.is_fists() or not _can_fetch(e)),
 				func(e: SeFighter) -> float: return e.position.distance_to(foe.position))
 	for e: SeFighter in alive.call():
 		_enemy(e, delta)
@@ -79,7 +79,13 @@ func _retarget(e: SeFighter, foes: Array[SeFighter]) -> void:
 
 
 func _nearest(e: SeFighter) -> int:
-	return field.nearest(e.position, e.can_hold)
+	return field.nearest(e.position, e.wants)
+
+
+## Liegt etwas Brauchbares nah genug? Sonst kämpft auch ein Unbewaffneter (mit den Fäusten).
+func _can_fetch(e: SeFighter) -> bool:
+	var p := _nearest(e)
+	return p >= 0 and field.pos(p).distance_to(e.position) < float(SeBrain.cfg()["fetchRange"])
 
 
 func _enemy(e: SeFighter, delta: float) -> void:

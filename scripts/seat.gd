@@ -264,11 +264,17 @@ func keep_lock() -> void:
 		cam.lock = lock
 
 
+## Was in Greifweite liegt (oder -1): erst Brauchbares, sonst darf er auch Schild gegen Schild tauschen.
+func _at_hand() -> int:
+	var p := arena.field.in_reach(fighter.position, fighter.wants)
+	return p if p >= 0 else arena.field.in_reach(fighter.position, fighter.can_hold)
+
+
 ## Spieler hebt die nächste Waffe auf (tauscht, die alte bleibt liegen).
 func try_pickup() -> bool:
 	if fighter.motion.air_time > 0.0 or arena.result != "":
 		return false
-	var p := arena.field.in_reach(fighter.position, fighter.can_hold)
+	var p := _at_hand()
 	if p < 0:
 		return false
 	arena._take_pickup(fighter, p)
@@ -280,7 +286,7 @@ func try_pickup() -> bool:
 func pickup_here() -> String:
 	if fighter.motion.air_time > 0.0:
 		return ""
-	var p := arena.field.in_reach(fighter.position, fighter.can_hold)
+	var p := _at_hand()
 	return "" if p < 0 else arena.field.weapon(p).id
 
 

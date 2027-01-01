@@ -22,7 +22,7 @@ Aussehen, Ziele und Filter gibt das Spiel als Callables hinein. Eigene Umsetzung
 ## 2. Aufheben (`addons/se_pickup`: `SePickups`, `pickup.json`; im Spiel `arena.gd`: `try_pickup`, `_take_pickup`)
 - Alles, was fällt (zerbrochen nicht), bleibt als Pickup liegen: Waffen Besiegter, aus der Hand geschlagene Waffen,
   Geschenke der Menge, **abgetrennte Glieder**. Pickups können mit Flugbahn ankommen (`from`, `fly`, `arc`).
-- Aufheben tauscht: das Alte fällt daneben. `SeFighter.can_hold(id)` filtert, was jemand halten kann (z. B. ohne linken Arm kein Schild).
+- Aufheben tauscht: das Alte fällt daneben. `SeFighter.can_hold(id)` filtert, was jemand halten kann (z. B. ohne linken Arm kein Schild), `wants(id)`, was sich lohnt (kein zweiter Schild).
 - Gegner ohne Waffe holen sich die nächste (`SeBrain.FETCH`, `SeEnemyDirector` → Signal `wants_pickup`), der Bot-Spieler greift mit abgenutzter Waffe gern ein Glied (Show).
 
 ## 3. Gunst der Menge (`addons/se_crowd`: `SeCrowd`, `SeCrowdStage`, `crowd.json`)

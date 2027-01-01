@@ -105,3 +105,60 @@ func test_fight_result_stays_final() -> void:
 	check_eq(winner.position, where, "kein Weiterlaufen")
 	check_eq(a.kills, 0, "keine nachträglichen Siege")
 	_free(a)
+
+
+## Unbewaffnet mit Schild neben einem liegenden Schild: früher tauschte er jedes Bild Schild gegen Schild und kämpfte nie wieder.
+func test_unarmed_does_not_swap_shields_forever() -> void:
+	var a := SeArena.new()
+	a.seed_value = 5
+	a.bots.append(func(_d: float) -> void: pass)
+	a.start(false)
+	a.field.trim(0)
+	var e := a.enemies[0]
+	e.weapon = SeWeapon.fists()
+	e.shield = SeWeapon.new("shield")
+	e.position = Vector3(3, 0, 0)
+	a.player.position = Vector3(-3, 0, 0)
+	a.field.drop(SeWeapon.new("shield"), Vector3(3.2, 0, 0))
+	a.field.drop(SeWeapon.new("sword"), Vector3(5, 0, 0))
+	var swaps := [0]
+	a.field.taken.connect(func(p: Dictionary) -> void: swaps[0] += int((p["weapon"] as SeWeapon).id == "shield"))
+	for i in 240:
+		a.step(1.0 / 60.0)
+	check_eq(swaps[0], 0, "kein Tausch Schild gegen Schild")
+	check_eq(e.weapon.id, "sword", "holt sich das Schwert dahinter")
+	_free(a)
+
+
+func test_unarmed_fights_when_nothing_to_fetch() -> void:
+	var a := SeArena.new()
+	a.seed_value = 5
+	a.bots.append(func(_d: float) -> void: pass)
+	a.start(false)
+	a.field.trim(0)
+	for e in a.enemies:
+		e.weapon = SeWeapon.fists()
+	var swung := false
+	for i in 900:
+		a.field.trim(0)
+		a.step(1.0 / 60.0)
+		for e in a.enemies:
+			swung = swung or e.state == SeFighter.WINDUP
+	check(swung, "ohne Waffe in der Nähe kämpft er mit den Fäusten")
+	_free(a)
+
+
+func test_player_picks_weapon_before_second_shield() -> void:
+	var a := SeArena.new()
+	a.bots.append(func(_d: float) -> void: pass)
+	a.start(false)
+	a.field.trim(0)
+	var p := a.player
+	p.weapon = SeWeapon.fists()
+	p.shield = SeWeapon.new("shield")
+	a.field.drop(SeWeapon.new("shield"), p.position + Vector3(0.2, 0, 0))
+	check_eq(a.seats[0].pickup_here(), "shield", "nur ein Schild da: Tausch bleibt möglich")
+	a.field.drop(SeWeapon.new("sword"), p.position + Vector3(0.6, 0, 0))
+	check_eq(a.seats[0].pickup_here(), "sword", "Waffe geht vor")
+	check(a.seats[0].try_pickup() and p.weapon.id == "sword", "greift das Schwert")
+	_free(a)

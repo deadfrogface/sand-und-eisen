@@ -21,7 +21,7 @@ Die Nische ist echt: Shadow of Rome hat bis heute treue Fans und keinen Nachfolg
 - Nicht zu nah am Vorbild: kein Name, keine Figuren, keine Begriffe wie SALVO von Capcom
 - Umfang: Wagenrennen und Koop verdoppeln die Arbeit
 
-## Kampf-Prototyp 0.10.0 spielen
+## Kampf-Prototyp 0.11.0 spielen
 
 Im entpackten Testpaket `SandUndEisen.exe` (Windows) oder `./SandUndEisen.x86_64` (Linux) starten. Die gleichnamige PCK-Datei muss daneben liegen.
 Für die Entwicklung zuerst `git lfs pull` ausführen, dann das Projekt in Godot 4.7.2 importieren und F5 drücken.
@@ -39,6 +39,11 @@ Für die Entwicklung zuerst `git lfs pull` ausführen, dann das Projekt in Godot
 | Pause, Grafik, Musik und Steuerung | Esc | Options |
 | Nach dem Kampf direkt neu starten | R | ✕ |
 
+**Zu zweit:** Am Titel „Zu zweit“ wählen, dann drückt Spieler 2 auf seinem Gerät Enter oder ✕ (Tastatur und Controller oder zwei Controller).
+Liegt dein Partner am Boden, halte neben ihm E oder ✕. Verloren ist erst, wenn beide liegen.
+
+![Zu zweit im geteilten Bild](docs/bilder/koop-0.11.png)
+
 Mit Esc oder Options kannst du das Kamerawackeln dauerhaft abschalten. Beim Fensterwechsel pausiert der Kampf, bis du „Weiter“ wählst.
 
 Beim Springen bleibst du verwundbar. Der Bogen über einem angreifenden Gegner zeigt das Ausholen. Die Raute auf der Gunstleiste markiert, ab wann du ein Geschenk anfordern kannst.
@@ -49,6 +54,7 @@ Beim Springen bleibst du verwundbar. Der Bogen über einem angreifenden Gegner z
 godot --headless --import
 godot --headless --rendering-method forward_plus -s res://tests/run_tests.gd
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 60 --language de -s res://tools/controls_smoke.gd
+godot --language de --resolution 1280x720 --fixed-fps 60 -s res://tools/coop_smoke.gd
 godot --language de --resolution 1280x720 -s res://tools/movement_shots.gd
 mkdir -p build/windows build/linux
 godot --headless --export-release Windows

@@ -130,7 +130,10 @@ func _status(p: SeFighter, x: float) -> void:
 
 func _gear(x: float, title: String, item: SeWeapon) -> void:
 	var worn := item.ratio() <= 0.25
-	_text(Vector2(x, 81), title, 16, PALE if worn else IVORY, HORIZONTAL_ALIGNMENT_LEFT)
+	var px := 16
+	while px > 11 and _face.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 120.0:
+		px -= 1  # lange Namen („Abgetrenntes Glied“) laufen sonst in den Schild
+	_text(Vector2(x, 81), title, px, PALE if worn else IVORY, HORIZONTAL_ALIGNMENT_LEFT)
 	if not item.unbreakable():
 		_meter(Vector2(x, 87), 108, 4, item.ratio(), ALERT if worn else METAL)
 

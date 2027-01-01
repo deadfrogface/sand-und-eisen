@@ -51,16 +51,18 @@ Jedes Addon hat ein `README.md` (Schnittstelle, Werte, Signale). Übernehmen in 
 ## Spiel (scripts/)
 
 ```
-config/rounds.json    Durchlauf: Gegnertypen, Runden, Gaben, Ruhm (SeRun)
+config/rounds.json    Durchlauf: Gegnertypen, Runden, Gaben, Ruhm, Koop-Werte (SeRun, SeRescue)
 config/rules.json     Spielwerte: Arena-Radius, Spieler, Gegner, Ausweichen, Spielgefühl (Hitstop, Shake, Input-Puffer)
 scripts/core/         se_config.gd (lädt rules.json), se_input_buffer.gd (Folgeaktionen), motion.gd (SeMotion, Antritt und Sprung)
 scripts/flow/         hit_flow.gd (SeHitFlow: Schläge, Würfe, Verletzungen → Signale),
                       enemy_director.gd (SeEnemyDirector: Token, SeBrain, Bewegung → Signale),
                       grab_flow.gd (SeGrabFlow: Griffe, Losreißen, Finisher über SeHitFlow, Gegner werfen → Signale),
-                      run.gd (SeRun: Runden, Auswahl und Wirkung der Gaben, Ruhm, Bestwert in user://ruhm.cfg)
+                      run.gd (SeRun: Runden, Auswahl und Wirkung der Gaben, Ruhm, Bestwert in user://ruhm.cfg, allein und Koop getrennt),
+                      rescue.gd (SeRescue: dem gefallenen Partner aufhelfen)
 scripts/
-  arena.gd            SeArena: hängt die Systeme ein (_wire), Spieler (Eingabe/Bot), Besiegt, Ende.
+  arena.gd            SeArena: hängt die Systeme ein (_wire), Plätze (`seats`), Besiegt, Ende.
                       step(delta) ist ohne Fenster lauffähig (Rauchtest).
+  seat.gd             SeSeat: ein Spieler – Gerät, Kämpfer, Kamera, Puffer, Ziel; Eingabe oder Bot
   arena_view.gd       SeArenaView: nur Bild
   fighter.gd          SeFighter: Zustände, Bewegung ohne Physik, hält Waffe/Schild, Verletzungen über SeWounds;
                       Aussehen über scripts/gfx/rig.gd (Mixamo-Figur), Rückfall body.gd
@@ -70,21 +72,22 @@ scripts/
   sfx.gd              Klänge (Autoload „Sfx“)  telemetry.gd  Spieltest-Protokoll (Autoload „Telemetry“)
 scripts/gfx/          nur Aussehen: look.gd, mesh_kit.gd, rig.gd (SeRig, erbt SeBody), body.gd, gear.gd, fx.gd,
                       people.gd (Zuschauer zum Backen), quality.gd (Grafikstufen), entrance.gd (SeEntrance),
-                      gift_menu.gd (SeGiftMenu, Auswahl der Gaben), combat_display.gd (SeCombatDisplay, Ziel-, Richtungs- und Statusanzeigen)
+                      gift_menu.gd (SeGiftMenu, Auswahl der Gaben), split_view.gd (SeSplitView, zwei Bildhälften), combat_display.gd (SeCombatDisplay, Ziel-, Richtungs- und Statusanzeigen)
 assets/audio/         arena_theme.ogg und arena_pulse.ogg (LFS), je 16 Takte bei 96 BPM
 assets/textures/      Sand-, Stein-, Holzkarten (Poly Haven, CC0, LFS) · assets/sky/ Abend-HDRI (CC0)
 assets/characters/    gladiator.glb (LFS) + clips.json (Zustand → Clip, Trefferfenster, Lage der Ausrüstung)
 assets/gear/          helmet/shield/sword/club.glb (Tripo, LFS) – SeGear.model() nimmt sie statt der Code-Formen
 tools/blender/        tripo_rig.py (Tripo-Netz aufs Mixamo-Skelett), mixamo_pack.py (Figur + Clips → GLB), prop_pack.py (Requisit → Maß/Lage von SeGear)
-shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post (PBR)
+shaders/              noise.gdshaderinc (Rauschen) + prop/stone/sand/cloth/crowd/fire, post.gdshaderinc (Farbkurve) + post (ganzes Bild) / post_half (Koop-Hälfte)
 tests/                run_tests.gd (→ SeTestRunner: tests/ und addons/*/tests), Rauchtests der Arena, Abhängigkeiten
 tools/shots.gd        Prüfbilder im Selbstspiel nach tools/.out/
 tools/movement_shots.gd  Feste Posen und Anzeigen für den Bildvergleich
 tools/controls_smoke.gd  Hauptszene mit simulierten Eingaben vom Titel bis zum zweiten Kampf
 scripts/pause_menu.gd Pausenmenü (SePauseMenu): Weiter, Neu starten, Grafik, Musik, Steuerung, Beenden
 tools/run_smoke.gd    Hauptszene: alle Runden, Gabenmenü, Endbild (Prüfbilder 30–34)
+tools/coop_smoke.gd   Hauptszene zu zweit: Anmelden, Aufhelfen, Gaben, Controller abziehen (Prüfbilder 40–48)
 tools/strike_strip.gd Bildfolge je Schlag (40–45)
-tools/balance_sim.gd  Siegquote mit SeHumanBot (Reaktionszeit einstellbar), Einzelkampf oder ganzer Durchlauf
+tools/balance_sim.gd  Siegquote mit SeHumanBot (Reaktionszeit einstellbar), Einzelkampf oder ganzer Durchlauf, `--coop=1` zu zweit
 tools/bench.gd        Bildrate messen (Stufen, Effekte einzeln aus, --scan je Material)
 tools/bake_crowd.gd   Zuschauer → assets/crowd/ (Maske + Normale); bake_noise.gd → assets/textures/noise.png
 ```
@@ -103,6 +106,20 @@ Gegner und Spieler nutzen dieselben Waffenzeiten; Unterschiede stehen je Typ in 
 `calm` (Erholung), `poise` (kein Dauertaumeln), `mercy` (Schutz des Spielers), `combo`, `lunge`. `SeTokens.gap` hält nach jedem Angriff
 eine Pause der ganzen Gruppe. Kombos: `SeFighter.can_chain` öffnet ein Fenster in der Erholung, der dritte Schlag ist der Abschluss.
 Schlagclips zeigt `SeRig` nur im Ausschnitt um den Treffer (`clips.json` → `hit`), nahe am aufgenommenen Tempo.
+
+## Zu zweit an einem Gerät
+
+Ein Spieler ist ein `SeSeat`; allein gibt es einen Platz, im Koop zwei. `SeInput.party` merkt sich die Geräte aus der Anmeldung am Titel,
+`SeInput.setup(device)` legt je Gerät eigene Aktionen an. Allein gelten alle Geräte zugleich (`ANY`). Verschwindet ein Controller, pausiert der Kampf,
+der nächste eingesteckte übernimmt den Platz.
+
+`SeSplitView` zeigt zwei SubViewports mit derselben `World3D`; das Hauptbild zeichnet dann kein 3D. Jede Hälfte trägt `post_half.gdshader` direkt und
+rendert mit `SHARPNESS` etwas gröber. `SeCombatDisplay` gibt es je Platz, Gunst und Ruhm stehen einmal in der Mitte.
+
+Gegner wählen den nächsten Spieler (`steer.switchDist` gegen Flattern), `SeEnemyDirector` führt je Spieler eine `SeTokens`-Gruppe. Partner treffen sich nicht
+(`SeHitFlow.ours`). Wer fällt, bleibt liegen, bis der Partner aufhilft (`SeRescue`) oder die Runde gewonnen ist. Verloren ist erst, wenn beide liegen.
+
+Unbewaffnete suchen nur, was sich lohnt (`SeFighter.wants`: kein zweiter Schild). Liegt nichts Brauchbares nah, kämpfen auch sie mit den Fäusten.
 
 ## Vom Titel zum nächsten Kampf
 

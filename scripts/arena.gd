@@ -306,7 +306,7 @@ func _spawn_round() -> void:
 		s.lock = null
 	phase = FIGHT
 	field.trim(int(SeRun.cfg()["leftovers"]))
-	director.reset(float(run.now()["gap"]))
+	director.reset(run.gap())
 	var list := run.foes()
 	var edge := float(SeConfig.rules()["arenaRadius"]) - 0.6
 	for i in list.size():
@@ -521,7 +521,7 @@ func _drop(w: SeWeapon, at: Vector3, from: Vector3 = Vector3.INF, node: Node3D =
 
 
 func nearest_pickup(at: Vector3, who: SeFighter = null) -> int:
-	return field.nearest(at, who.can_hold if who != null else Callable())
+	return field.nearest(at, who.wants if who != null else Callable())
 
 
 func _take_pickup(f: SeFighter, i: int) -> void:

@@ -1,15 +1,18 @@
 extends SceneTree
 ## Balance messen: ein Testspieler mit menschlicher Reaktionszeit kämpft N-mal ohne Fenster.
-## godot --headless --path . -s res://tools/balance_sim.gd -- [--n=40] [--react=0.3] [--from=1] [--duel=1] [--coop=1]
-## duel=1: ein einzelner Kampf 1 gegen 3; sonst der ganze Durchlauf mit allen Runden.
+## godot --headless --path . -s res://tools/balance_sim.gd -- [--n=40] [--react=0.3] [--from=1] [--duel=1] [--coop=1] [--hp=1.3] [--power=1.2]
+## duel=1: ein einzelner Kampf 1 gegen 3; sonst der ganze Durchlauf mit allen Runden. hp/power/poise/gap: Koop-Werte aus rounds.json zum Ausprobieren überschreiben.
 
 
 func _initialize() -> void:
-	var opt := {"n": 40.0, "react": 0.3, "from": 1.0, "duel": 0.0, "coop": 0.0}
+	var opt := {"n": 40.0, "react": 0.3, "from": 1.0, "duel": 0.0, "coop": 0.0, "hp": 0.0, "power": 0.0, "poise": 0.0, "gap": 0.0}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2:
 			opt[kv[0]] = float(kv[1])
+	for key: String in ["hp", "power", "poise", "gap"]:
+		if float(opt[key]) > 0.0:
+			SeRun.cfg()["coop"][key] = float(opt[key])
 	var won := 0
 	var reached: Dictionary = {}  # Runde → wie oft dort Schluss war
 	var sum := {"time": 0.0, "taken": 0.0, "hits": 0.0, "kills": 0.0, "stun": 0.0, "falls": 0.0}

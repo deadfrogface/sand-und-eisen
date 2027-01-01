@@ -32,6 +32,11 @@ func is_last() -> bool:
 	return index >= count() - 1
 
 
+## Pause zwischen zwei Angriffen der Gruppe in dieser Runde.
+func gap() -> float:
+	return float(now()["gap"]) * (float(cfg()["coop"]["gap"]) if coop else 1.0)
+
+
 ## Gegner der laufenden Runde als [Datensatz, Waffe, Schild].
 func foes() -> Array:
 	var out: Array = []
@@ -43,6 +48,8 @@ func foes() -> Array:
 		if coop:
 			d = d.duplicate()
 			d["hp"] = float(d["hp"]) * float(cfg()["coop"]["hp"])
+			d["poise"] = float(d["poise"]) * float(cfg()["coop"]["poise"])
+			d["power"] = float(d["power"]) * float(cfg()["coop"]["power"])
 		out.append([d, String(f[1]), bool(f[2]), String(f[0])])
 	return out
 

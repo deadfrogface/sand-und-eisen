@@ -13,7 +13,7 @@ Teil von **Dead Frog Face Studios** (Ein-Personen-Studio). Gebaut wird nur mit C
 
 ## Phase: Prototyp (3–4 Wochen)
 
-Das ist ein **Kampf-Prototyp**, kein ganzes Spiel. Er beantwortet genau eine Frage: Macht der Arena-Kampf Spaß? Erst nach einem Spieltest mit 5 Leuten wird über mehr (Koop, Modi, Wagenrennen, Geschichte) entschieden. Bis dahin nichts davon bauen.
+Das ist ein **Kampf-Prototyp**, kein ganzes Spiel. Er beantwortet genau eine Frage: Macht der Arena-Kampf Spaß? Erst nach einem Spieltest mit 5 Leuten wird über mehr (Modi, Wagenrennen, Geschichte) entschieden. Bis dahin nichts davon bauen. Ausnahme: Den lokalen Splitscreen-Koop hat der Nutzer am 31.12.2026 vorgezogen (seit 0.11.0 drin).
 
 Eigenständig bleiben: Vorbild ist nur das Genre (Gladiatoren-Arena, brechende Waffen, Gunst der Menge). Keine Namen, Figuren, Orte, Begriffe oder Abläufe aus Shadow of Rome (Capcom), z. B. kein „SALVO“.
 
