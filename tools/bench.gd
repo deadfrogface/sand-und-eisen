@@ -1,6 +1,7 @@
 extends Node
 ## Leistung messen: Arena im Selbstspiel, 2 s Anlauf, 6 s Messung, ohne VSync.
 ## godot --path . --resolution 1920x1080 res://tools/bench.tscn -- --off=vfog,ssil,ssao,msaa,shadow,crowd,glow,post --scale=0.75
+## --coop misst das geteilte Bild zu zweit.
 ## --cpu misst ohne Zeichnen (nur Spiel-Logik, Animation, Skripte).
 ## Ausgabe: BENCH <Schalter> fps=<Mittel> p95=<ms>
 
@@ -53,6 +54,10 @@ func _ready() -> void:
 	else:
 		var ar := SeArena.new()
 		ar.duel = true
+		if "--coop" in OS.get_cmdline_user_args():  # geteiltes Bild, vollste Runde (5 Gegner)
+			ar.duel = false
+			ar.coop = true
+			ar.run.index = 3
 		ar.autoplay = true
 		ar.seed_value = 3
 		add_child(ar)
@@ -66,7 +71,7 @@ func _ready() -> void:
 					(w as SeWorld).set_quality(int(q.trim_prefix("--q=")))
 	if scale < 1.0:
 		vp.scaling_3d_scale = scale
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if SeQuality.current == 2 else Viewport.SCALING_3D_MODE_BILINEAR
 	if "msaa" in off:
 		vp.msaa_3d = Viewport.MSAA_DISABLED
 	var env := (a.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment

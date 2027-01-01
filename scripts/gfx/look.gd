@@ -11,6 +11,7 @@ const LINEN := Color("e4d6b4")
 const SKIN := Color("c98f63")
 const SKIN_DARK := Color("9a6440")
 const BLOOD_RED := Color("9c2b22")
+const LAUREL := Color("4a7d2c")  # Stoff des zweiten Spielers
 const INK := Color("170d0a")
 const SAND := Color("dcb47c")
 const STONE := Color("b5a58a")

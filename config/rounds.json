@@ -14,6 +14,17 @@
     { "dusk": 0.72, "gap": 0.75, "foes": [["secutor", "sword", true], ["thraex", "sword", false], ["murmillo", "club", false]] },
     { "dusk": 1.0, "gap": 0.8, "foes": [["champion", "sword", true], ["tiro", "club", false]] }
   ],
+  "coop": {
+    "_": "Zu zweit: hp/power/poise/gap = Faktoren auf die Werte der Gegner, foes = zusätzliche Gegner je Runde, hitstop = Faktor auf den Trefferstopp, help* = Aufhelfen (Abstand m, Dauer s, Leben danach, Schutzzeit s), returnLife = Leben bei Rückkehr nach der Runde.",
+    "hp": 1.3, "power": 1.25, "poise": 1.5, "gap": 0.5, "hitstop": 0.6, "helpRange": 1.8, "helpTime": 2.2, "helpLife": 0.4, "helpShield": 1.2, "returnLife": 0.5,
+    "foes": [
+      [["tiro", "sword", false]],
+      [["tiro", "club", false], ["tiro", "sword", false]],
+      [["murmillo", "sword", true]],
+      [["tiro", "club", false], ["tiro", "sword", true]],
+      [["thraex", "sword", true], ["tiro", "sword", false]]
+    ]
+  },
   "breather": 2.6,
   "leftovers": 4,
   "heal": 0.3,

@@ -42,8 +42,8 @@ func _capture() -> void:
 	arena.enemies[0].position = Vector3(-3.2, 0, -0.5)
 	target.position = Vector3.ZERO
 	arena.enemies[2].position = Vector3(3.35, 0, 0.7)
-	arena.lock = target
-	arena._keep_lock()
+	arena.seats[0].lock = target
+	arena.seats[0].keep_lock()
 	arena.time = 14.0
 	arena.crowd.favor = 48.0
 	arena.cam.dist = 5.2

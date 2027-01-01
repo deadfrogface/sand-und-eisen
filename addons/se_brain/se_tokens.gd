@@ -16,6 +16,21 @@ func add(member: Object, order: int) -> void:
 	cooldowns[member] = float(c["startCooldown"]) + order * float(c["startCooldownStep"])
 
 
+## Mitglied mit laufender Abklingzeit aus einer anderen Gruppe übernehmen.
+func join(member: Object, cooldown: float) -> void:
+	cooldowns[member] = cooldown
+
+
+## Mitglied geht (andere Gruppe oder besiegt). Rückgabe: seine restliche Abklingzeit.
+func leave(member: Object) -> float:
+	var left := float(cooldowns.get(member, 0.0))
+	cooldowns.erase(member)
+	swung.erase(member)
+	if holder == member:
+		holder = null
+	return left
+
+
 ## Token zurückgeben, neue Abklingzeit würfeln.
 func release(rng: RandomNumberGenerator) -> void:
 	var cd: Array = SeBrain.cfg()["attackCooldown"]

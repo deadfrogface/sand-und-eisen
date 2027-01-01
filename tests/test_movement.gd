@@ -66,16 +66,16 @@ func test_jump_buffer_landing_and_guard() -> void:
 	a.seed_value = 5
 	a.start(false)
 	var p := a.player
-	a.buffer.press("jump", 0.0)
-	a._drive_player(Vector3.RIGHT, false)
+	a.seats[0].buffer.press("jump", 0.0)
+	a.seats[0].drive(Vector3.RIGHT, false)
 	check_eq(p.state, SeFighter.JUMP, "Sprung aus Eingabepuffer")
 	a._drop(SeWeapon.new("club"), p.position)
-	check(not a.try_pickup(), "kein Aufheben im Sprung")
+	check(not a.seats[0].try_pickup(), "kein Aufheben im Sprung")
 	for i in 40:
 		a.time += DT
 		if i == 30:
-			a.buffer.press("heavy", a.time)
-		a._drive_player(Vector3.RIGHT, false)
+			a.seats[0].buffer.press("heavy", a.time)
+		a.seats[0].drive(Vector3.RIGHT, false)
 		p.step(DT)
 	check_eq(p.attack_kind, SeCombat.HEAVY, "Eingabe kurz vor Bodenberührung greift nach der Landung")
 	check_eq(p.state, SeFighter.WINDUP, "nur ein Angriff")
@@ -107,21 +107,21 @@ func test_target_cycle_and_reacquire() -> void:
 	a.seed_value = 93
 	a.start(false)
 	a.player.position.z = -2.0
-	a.toggle_lock()
-	check(a.lock == a.enemies[1], "Mitte am nächsten")
-	a.cycle_lock(1)
-	check(a.lock == a.enemies[2], "nach rechts")
-	a.cycle_lock(-1)
-	check(a.lock == a.enemies[1], "nach links")
-	a.lock.take_hit({"damage": 500.0, "knock": 0.0, "stagger": 0.0}, Vector3.ZERO)
-	a._keep_lock()
-	check(a.lock != null and a.lock.alive(), "ausgeschiedenes Ziel ersetzt")
-	a.lock = a.enemies[0]
-	a.cycle_lock(1)
-	check(a.lock == a.enemies[2], "kein besiegtes Ziel wählen")
-	a.toggle_lock()
-	a.cycle_lock(1)
-	check(a.lock == null, "unfixiert bleibt Kamera frei")
+	a.seats[0].toggle_lock()
+	check(a.seats[0].lock == a.enemies[1], "Mitte am nächsten")
+	a.seats[0].cycle_lock(1)
+	check(a.seats[0].lock == a.enemies[2], "nach rechts")
+	a.seats[0].cycle_lock(-1)
+	check(a.seats[0].lock == a.enemies[1], "nach links")
+	a.seats[0].lock.take_hit({"damage": 500.0, "knock": 0.0, "stagger": 0.0}, Vector3.ZERO)
+	a.seats[0].keep_lock()
+	check(a.seats[0].lock != null and a.seats[0].lock.alive(), "ausgeschiedenes Ziel ersetzt")
+	a.seats[0].lock = a.enemies[0]
+	a.seats[0].cycle_lock(1)
+	check(a.seats[0].lock == a.enemies[2], "kein besiegtes Ziel wählen")
+	a.seats[0].toggle_lock()
+	a.seats[0].cycle_lock(1)
+	check(a.seats[0].lock == null, "unfixiert bleibt Kamera frei")
 	a.free()
 
 

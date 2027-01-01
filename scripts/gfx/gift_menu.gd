@@ -12,6 +12,7 @@ var _root: Control
 var _title: Label
 var _row: HBoxContainer
 var _open_t := 0.0
+var _device := SeInput.ANY  # nur dieses Gerät darf wählen
 
 
 func _ready() -> void:
@@ -42,17 +43,28 @@ func _ready() -> void:
 	hide()
 
 
-func open(ids: Array[String], picks: int) -> void:
+## seat: wer wählt; named: Namen davor nennen (Koop).
+func open(ids: Array[String], picks: int, seat: SeSeat, named: bool) -> void:
+	_device = seat.device
 	for c in _row.get_children():
 		_row.remove_child(c)
 		c.queue_free()
 	_title.text = tr("GIFT_TITLE_TWO" if picks > 1 else "GIFT_TITLE")
+	_title.add_theme_color_override("font_color", SeSeat.COLORS[seat.index] if named else SeCombatDisplay.GOLD)
+	if named:
+		_title.text = "%s: %s" % [tr("HUD_PLAYER") % (seat.index + 1), _title.text]
 	for id in ids:
 		_row.add_child(_card(id))
 	_open_t = 0.0
 	show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	focus()
+
+
+## Der andere Spieler kann nicht mitwählen, aber pausieren.
+func _input(e: InputEvent) -> void:
+	if visible and not SeInput.owns(_device, e) and not e.is_action("pause"):
+		get_viewport().set_input_as_handled()
 
 
 func focus() -> void:

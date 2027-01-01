@@ -9,6 +9,8 @@ const BEST := "user://ruhm.cfg"
 var index := 0  # laufende Runde (0 = erste)
 var fame := 0
 var picks := 0  # noch zu wählende Gaben
+var earned := 0  # Gaben je Spieler nach dieser Runde
+var coop := false  # zu zweit: mehr und zähere Gegner, eigener Bestwert
 var offer: Array[String] = []
 var taken: Array[String] = []
 var favor_factor := 1.0
@@ -30,11 +32,25 @@ func is_last() -> bool:
 	return index >= count() - 1
 
 
+## Pause zwischen zwei Angriffen der Gruppe in dieser Runde.
+func gap() -> float:
+	return float(now()["gap"]) * (float(cfg()["coop"]["gap"]) if coop else 1.0)
+
+
 ## Gegner der laufenden Runde als [Datensatz, Waffe, Schild].
 func foes() -> Array:
 	var out: Array = []
-	for f: Array in now()["foes"]:
-		out.append([cfg()["types"][String(f[0])], String(f[1]), bool(f[2]), String(f[0])])
+	var list: Array = now()["foes"]
+	if coop:
+		list = list + (cfg()["coop"]["foes"][index] as Array)
+	for f: Array in list:
+		var d: Dictionary = cfg()["types"][String(f[0])]
+		if coop:
+			d = d.duplicate()
+			d["hp"] = float(d["hp"]) * float(cfg()["coop"]["hp"])
+			d["poise"] = float(d["poise"]) * float(cfg()["coop"]["poise"])
+			d["power"] = float(d["power"]) * float(cfg()["coop"]["power"])
+		out.append([d, String(f[1]), bool(f[2]), String(f[0])])
 	return out
 
 
@@ -43,7 +59,8 @@ func clear_round(favor: float) -> int:
 	var c := cfg()
 	var gain := int(c["roundFame"]) * (index + 1) + int(favor * float(c["favorFame"]))
 	fame += gain
-	picks = 2 if favor >= float(c["secondGiftAt"]) else 1
+	earned = 2 if favor >= float(c["secondGiftAt"]) else 1
+	picks = earned
 	return gain
 
 
@@ -80,6 +97,11 @@ func take(id: String, p: SeFighter) -> void:
 	favor_factor += float(g.get("favor", 0.0))
 
 
+## Nächster Spieler wählt: gleich viele Gaben.
+func refill() -> void:
+	picks = earned
+
+
 func next() -> void:
 	index += 1
 
@@ -88,14 +110,18 @@ func next() -> void:
 func save_best() -> bool:
 	var file := ConfigFile.new()
 	file.load(BEST)
-	if fame <= int(file.get_value("best", "fame", 0)):
+	if fame <= int(file.get_value(_table(coop), "fame", 0)):
 		return false
-	file.set_value("best", "fame", fame)
-	file.set_value("best", "round", index + 1)
+	file.set_value(_table(coop), "fame", fame)
+	file.set_value(_table(coop), "round", index + 1)
 	file.save(BEST)
 	return true
 
 
-static func best() -> int:
+static func best(p_coop: bool = false) -> int:
 	var file := ConfigFile.new()
-	return int(file.get_value("best", "fame", 0)) if file.load(BEST) == OK else 0
+	return int(file.get_value(_table(p_coop), "fame", 0)) if file.load(BEST) == OK else 0
+
+
+static func _table(p_coop: bool) -> String:
+	return "koop" if p_coop else "best"

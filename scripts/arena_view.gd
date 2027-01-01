@@ -48,7 +48,8 @@ func follow_run() -> void:
 		world.set_dusk(float(arena.run.now()["dusk"]), 3.0))
 	arena.round_won.connect(func(_i: int, _fame: int) -> void:
 		fx.petals()
-		arena.cam.kick(7.0))
+		for s in arena.seats:
+			s.cam.kick(7.0))
 	if not arena.duel:
 		world.open_gates()
 		world.set_dusk(float(arena.run.now()["dusk"]), 0.0)
@@ -82,7 +83,9 @@ func _struck(a: SeFighter, t: SeFighter, res: Dictionary, broke_a: Array[String]
 		else:
 			fx.sparks(at, -dir + Vector3(0, 0.5, 0), bool(res["parried"]))
 	if a.attack_kind == SeCombat.HEAVY or a.finisher():
-		arena.cam.kick(3.5 if a == arena.player else 2.0)
+		for s in arena.seats:
+			if s.fighter == a or s.fighter == t:
+				s.cam.kick(3.5 if s.fighter == a else 2.0)
 	if float(res["damage"]) > 0.0:
 		fx.blood(at, dir, float(res["damage"]) / 30.0)
 	for pair: Array in [[a, broke_a], [t, broke_t]]:
@@ -131,11 +134,17 @@ func pickup_node(id: String, ring_on: bool = true) -> Node3D:
 
 ## Physiksignale gehen auch bei mehreren Simulationsschritten pro Bild nicht verloren.
 func watch(f: SeFighter) -> void:
-	if f == arena.player and f.body is SeRig:
-		(f.body as SeRig).step_contact.connect(func() -> void: arena._sfx("step"))
+	if SeHitFlow.ours(f):
+		_steps(f)
+		f.rebuilt.connect(func() -> void: _steps(f))
 	f.landed.connect(func() -> void:
 		fx.dust(f.position, 0.3)
-		if f == arena.player:
+		if SeHitFlow.ours(f):
 			arena._sfx("land"))
 	f.swung.connect(func(kind: String) -> void:
 		arena._sfx("sweep" if kind == SeCombat.HEAVY else "swing"))
+
+
+func _steps(f: SeFighter) -> void:
+	if f.body is SeRig:
+		(f.body as SeRig).step_contact.connect(func() -> void: arena._sfx("step"))

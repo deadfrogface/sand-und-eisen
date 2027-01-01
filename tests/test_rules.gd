@@ -31,6 +31,11 @@ func test_controller_layout() -> void:
 	b.button_index = JOY_BUTTON_START
 	b.pressed = true
 	check(b.is_action("pause"), "Options = Pause")
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var menu := InputEventJoypadButton.new()
+		menu.button_index = pair[1]
+		menu.pressed = true
+		check(menu.is_action(pair[0]), "%s liegt auch auf dem Controller" % pair[0])
 	SeInput.note(b)
 	check(SeInput.pad, "Controller erkannt")
 	var k := InputEventKey.new()

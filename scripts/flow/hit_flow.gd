@@ -5,12 +5,12 @@ extends Node
 ## Menge, Ton, Meldungen, Protokoll, Zähler, Ablegen, Besiegt, Bild –, meldet er über Signale; die Arena verdrahtet.
 
 signal crowd_event(kind: String)  ## Ereignis für die Menge (crowd.json → gains).
-signal said(text: String)  ## Meldung für den Spieler.
+signal said(text: String, who: SeFighter)  ## Meldung für diesen Spieler.
 signal sound(id: String)
 signal logged(event: String, detail: String)
 signal counted(key: String, amount: Variant)  ## Statistik hochzählen.
 signal hitstop(seconds: float)
-signal shake(amount: float)
+signal shake(amount: float, who: SeFighter)  ## who: Spieler, dessen Bild wackelt.
 signal drop_requested(w: SeWeapon, at: Vector3, from: Vector3, node: Node3D, fly: float, arc: float)  ## Etwas fällt zu Boden.
 signal downed(t: SeFighter, detail: String, broke: bool)  ## Gegner besiegt.
 # Nur fürs Bild (SeArenaView):
@@ -21,24 +21,24 @@ signal fractured(t: SeFighter, part: String)
 signal crushed(a: SeFighter, t: SeFighter)
 signal helmet_shattered(t: SeFighter)
 
-var player: SeFighter
 var rng := RandomNumberGenerator.new()
 ## (t: SeFighter, part: String) -> Node3D: abgetrenntes Körperteil als Knoten (nur mit Bild, sonst null).
 var detach_piece: Callable
 
 
+static func ours(f: SeFighter) -> bool:
+	return f.team == "player"
+
+
 ## Alle aktiven Schläge prüfen (je Schwung einmal pro Ziel).
-func resolve(all: Array[SeFighter], enemies: Array[SeFighter]) -> void:
+func resolve(all: Array[SeFighter]) -> void:
 	var slack := float(SeWeapons.cfg()["hitSlack"])
 	for a in all:
 		if not a.alive() or a.state != SeFighter.ACTIVE:
 			continue
-		var targets: Array[SeFighter] = [player]
-		if a == player:
-			targets = enemies
 		var rc := SeCombat.reach_of(a.weapon, a.attack_kind)
-		for t in targets:
-			if not t.alive() or t in a.swing_hits or t.iframes > 0.0:
+		for t in all:
+			if t.team == a.team or not t.alive() or t in a.swing_hits or t.iframes > 0.0:
 				continue
 			if SeCombat.in_arc(a.position, a.facing, t.position, rc.x + slack, rc.y):
 				a.swing_hits.append(t)
@@ -81,17 +81,18 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 	struck.emit(a, t, res, broke_a, broke_t)
 	var feel: Dictionary = SeConfig.rules()["feel"]
 	hitstop.emit(float(feel["hitstopHeavy"]) if heavy or died else float(feel["hitstop"]))
-	if a == player or t == player:
-		shake.emit(float(feel["shakeHeavy"]) if heavy or died else float(feel["shake"]))
+	for who: SeFighter in [a, t]:
+		if ours(who):
+			shake.emit(float(feel["shakeHeavy"]) if heavy or died else float(feel["shake"]), who)
 	sound.emit("parry" if res["parried"] else ("block" if res["blocked"] else "hit"))
-	if t == player and res["parried"]:
+	if ours(t) and res["parried"]:
 		counted.emit("parries", 1)
 		crowd_event.emit("parry")
-		said.emit(tr("MSG_PARRY"))
-	if a == player and not res["blocked"]:
+		said.emit(tr("MSG_PARRY"), t)
+	if ours(a) and not res["blocked"]:
 		counted.emit("hits", 1)
 		crowd_event.emit("heavy" if heavy else "hit")
-	if t == player and float(res["damage"]) > 0.0:
+	if ours(t) and float(res["damage"]) > 0.0:
 		counted.emit("taken", float(res["damage"]))
 		crowd_event.emit("hurt")
 	for pair: Array in [[a, broke_a], [t, broke_t]]:
@@ -100,9 +101,9 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 			counted.emit("breaks", 1)
 			sound.emit("break")
 			logged.emit("break", "%s %s" % [who.name, id])
-			if who == player:
-				said.emit(tr("MSG_BROKE_OWN") % tr(String(SeWeapons.def(id)["name"])))
-			elif a == player or t == player:
+			if ours(who):
+				said.emit(tr("MSG_BROKE_OWN") % tr(String(SeWeapons.def(id)["name"])), who)
+			elif ours(a) or ours(t):
 				crowd_event.emit("break")
 	# Verletzung (Regeln in SeGore): Klinge trennt ab, Wucht bricht und zertrümmert
 	if part != "":
@@ -116,9 +117,9 @@ func hit(a: SeFighter, t: SeFighter) -> void:
 				died = fracture(a, t, part) or died
 			SeGore.CRUSH:
 				died = crush(a, t) or died
-	if a == player and used in ["limb", "head"] and not bool(res["blocked"]):
+	if ours(a) and used in ["limb", "head"] and not bool(res["blocked"]):
 		crowd_event.emit("limbKill" if died else "limbHit")
-	if died and t != player:
+	if died and not ours(t):
 		downed.emit(t, "%s %s" % [t.name, used], not broke_a.is_empty())
 	elif died:
 		logged.emit("death", "%s" % a.name)
@@ -137,14 +138,14 @@ func throw_hit(a: SeFighter, t: SeFighter, w: SeWeapon) -> void:
 	sound.emit("block" if blocked else "hit")
 	hitstop.emit(float(SeConfig.rules()["feel"]["hitstop"]))
 	logged.emit("throwhit", "%s %s %s" % [a.name, w.id, t.name])
-	if a == player and not blocked:
+	if ours(a) and not blocked:
 		counted.emit("hits", 1)
 		crowd_event.emit("throwKill" if died else "throwHit")
-	if t == player and dmg > 0.0:
+	if ours(t) and dmg > 0.0:
 		counted.emit("taken", dmg)
 		crowd_event.emit("hurt")
 	var broke := t.drop_broken()
-	if died and t != player:
+	if died and not ours(t):
 		downed.emit(t, "%s Wurf %s" % [t.name, w.id], not broke.is_empty())
 
 
@@ -168,13 +169,13 @@ func sever(a: SeFighter, t: SeFighter, part: String) -> bool:
 	counted.emit("severs", 1)
 	logged.emit("sever", "%s %s" % [t.name, part])
 	sound.emit("break")
-	if t == player:
+	if ours(t):
 		crowd_event.emit("lostLimb")
-		said.emit(tr("MSG_LOST_" + part.to_upper()))
+		said.emit(tr("MSG_LOST_" + part.to_upper()), t)
 	else:
 		crowd_event.emit("behead" if part == "head" else "sever")
-		if a == player:
-			said.emit(tr("MSG_SEVER_" + part.to_upper()))
+		if ours(a):
+			said.emit(tr("MSG_SEVER_" + part.to_upper()), a)
 	return bool(r["dead"])
 
 
@@ -186,13 +187,13 @@ func fracture(a: SeFighter, t: SeFighter, part: String) -> bool:
 	counted.emit("fractures", 1)
 	logged.emit("fracture", "%s %s" % [t.name, part])
 	sound.emit("break")
-	if t == player:
+	if ours(t):
 		crowd_event.emit("lostLimb")
-		said.emit(tr("MSG_BROKEN_OWN_" + part.left(3).to_upper()))
+		said.emit(tr("MSG_BROKEN_OWN_" + part.left(3).to_upper()), t)
 	else:
 		crowd_event.emit("fracture")
-		if a == player:
-			said.emit(tr("MSG_FRACTURE"))
+		if ours(a):
+			said.emit(tr("MSG_FRACTURE"), a)
 	return bool(r["dead"])
 
 
@@ -204,11 +205,11 @@ func crush(a: SeFighter, t: SeFighter) -> bool:
 	counted.emit("crushes", 1)
 	logged.emit("crush", t.name)
 	sound.emit("break")
-	shake.emit(float(SeConfig.rules()["feel"]["shakeCrush"]))
-	if t != player:
+	shake.emit(float(SeConfig.rules()["feel"]["shakeCrush"]), a)
+	if not ours(t):
 		crowd_event.emit("crush")
-		if a == player:
-			said.emit(tr("MSG_CRUSH"))
+		if ours(a):
+			said.emit(tr("MSG_CRUSH"), a)
 	return bool(r["dead"]) or not t.alive()
 
 
@@ -216,11 +217,11 @@ func _helmet_broke(a: SeFighter, t: SeFighter) -> void:
 	logged.emit("helmet", t.name)
 	sound.emit("break")
 	helmet_shattered.emit(t)
-	if t == player:
-		said.emit(tr("MSG_HELMET_OWN"))
-	elif a == player:
+	if ours(t):
+		said.emit(tr("MSG_HELMET_OWN"), t)
+	elif ours(a):
 		crowd_event.emit("helmetBreak")
-		said.emit(tr("MSG_HELMET"))
+		said.emit(tr("MSG_HELMET"), a)
 
 
 func _away(a: SeFighter, t: SeFighter) -> Vector3:

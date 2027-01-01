@@ -1,11 +1,12 @@
 {
   "project": "Sand und Eisen",
   "stage": "Prototyp",
-  "updated": "2026-12-31T14:00:00Z",
-  "version": "0.10.0",
-  "now": "0.10.0: Durchlauf mit fünf Runden, Gaben der Menge und Champion; Gegner holen sichtbar aus, der Spieler hat Kombos und Ausfallschritt.",
+  "updated": "2027-01-01T01:00:00Z",
+  "version": "0.11.0",
+  "now": "0.11.0: Splitscreen-Koop zu zweit fertig, wartet als PR auf den Merge durch den Nutzer.",
   "tagline": "Brutale Arena-Kämpfe mit brechenden Waffen und einem Publikum, das du für dich gewinnen musst – allein, zu zweit im Koop oder gegeneinander.",
   "next": [
+    "Koop mit zwei echten Controllern spielen: Anmeldung, Aufhelfen, Schwierigkeit beurteilen",
     "0.10.0 selbst durchspielen: Schwierigkeit je Runde und Gefühl der Kombos beurteilen",
     "Windows-Version und echte Controller im 1-gegen-3 testen, besonders am Arenarand",
     "Bildrate und Eingabeverzögerung auf der Zielhardware messen",
@@ -14,6 +15,11 @@
   ],
   "blockers": [],
   "log": [
+    {
+      "date": "2027-01-01",
+      "summary": "0.11.0: Koop zu zweit im geteilten Bild (Anmeldung je Gerät, Aufhelfen, Gaben für beide, rund 76 Bilder/s); Menüs mit Controller bestätigbar; Gegner ohne Waffe hängen nicht mehr beim Schildtausch fest und kämpfen notfalls mit den Fäusten; 86 Tests.",
+      "by": "Claude Code"
+    },
     {
       "date": "2026-12-31",
       "summary": "0.10.0: Runden (SeRun) mit Gaben, Ruhm und Bestwert; Balance (längeres Ausholen der Gegner, Atempause, Schutzzeit, Standfestigkeit), Dreier-Kombo, Ausfallschritt, Zielhilfe; 22 Clips, Schläge in natürlichem Tempo; Tore, Dämmerung, neues Blut, Blüten, Zeitlupe; 75 Tests.",

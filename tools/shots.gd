@@ -153,7 +153,7 @@ func _grab() -> void:
 		if i > 0:
 			es[i].position = Vector3(6.0 * i - 9.0, 0, -8)
 		es[i].stagger(6.0)
-	g.grab()
+	g.seats[0].grab()
 	var c := Camera3D.new()
 	c.fov = 45.0
 	add_child(c)

@@ -5,12 +5,12 @@ extends Node
 ## Kopf, Helm, Ablegen und Bild genauso laufen wie bei Schlägen. Nach außen nur Signale; die Arena verdrahtet.
 
 signal crowd_event(kind: String)
-signal said(text: String)
+signal said(text: String, who: SeFighter)
 signal sound(id: String)
 signal logged(event: String, detail: String)
 signal counted(key: String, amount: Variant)
 signal hitstop(seconds: float)
-signal shake(amount: float)
+signal shake(amount: float, who: SeFighter)  ## who: Spieler, dessen Bild wackelt.
 signal downed(t: SeFighter, detail: String, broke: bool)
 signal grabbed(a: SeFighter, t: SeFighter)
 signal released(a: SeFighter, t: SeFighter, escaped: bool)
@@ -18,7 +18,6 @@ signal finished(a: SeFighter, t: SeFighter, kind: String)
 
 var hits: SeHitFlow
 var rng := RandomNumberGenerator.new()
-var player: SeFighter
 ## () -> Array[SeFighter]: alle Kämpfer (für Würfe in andere hinein).
 var targets: Callable
 ## (Vector3) -> Vector3: Position in der Arena halten.
@@ -72,8 +71,8 @@ func try_grab(a: SeFighter, list: Array[SeFighter]) -> SeFighter:
 	sound.emit("block")
 	logged.emit("grab", "%s %s" % [a.name, t.name])
 	counted.emit("grabs", 1)
-	if a == player:
-		said.emit(tr("MSG_GRAB"))
+	if SeHitFlow.ours(a):
+		said.emit(tr("MSG_GRAB"), a)
 	return t
 
 
@@ -110,7 +109,7 @@ func finish(a: SeFighter) -> String:
 		var died := t.take_hit({"damage": float(c["strikeDamage"]), "knock": 0.0, "stagger": 0.0}, a.position)
 		hitstop.emit(float(SeConfig.rules()["feel"]["hitstop"]))
 		sound.emit("hit")
-		if a == player:
+		if SeHitFlow.ours(a):
 			counted.emit("hits", 1)
 			crowd_event.emit("hit")
 		if died:
@@ -133,14 +132,14 @@ func finish(a: SeFighter) -> String:
 	a.let_go(float(c["finisherTime"]))
 	var feel: Dictionary = SeConfig.rules()["feel"]
 	hitstop.emit(float(feel["hitstopHeavy"]))
-	shake.emit(float(feel["shakeHeavy"]))
+	shake.emit(float(feel["shakeHeavy"]), a)
 	sound.emit("break")
 	counted.emit("finishers", 1)
 	logged.emit("finisher", "%s %s %s" % [a.name, kind if kind != "" else SeGrab.NECK, t.name])
 	finished.emit(a, t, kind)
-	if a == player:
+	if SeHitFlow.ours(a):
 		crowd_event.emit("finisher")
-		said.emit(tr("MSG_FINISHER_" + (kind if kind != "" else SeGrab.NECK).to_upper()))
+		said.emit(tr("MSG_FINISHER_" + (kind if kind != "" else SeGrab.NECK).to_upper()), a)
 	_down(a, t, "Finisher")
 	return "finisher"
 
@@ -161,9 +160,9 @@ func throw_held(a: SeFighter) -> bool:
 	flying.append({"t": t, "owner": a, "vel": a.facing * speed, "left": air, "hit": []})
 	sound.emit("swing")
 	logged.emit("grabthrow", "%s %s" % [a.name, t.name])
-	if a == player:
+	if SeHitFlow.ours(a):
 		crowd_event.emit("grabThrow")
-		said.emit(tr("MSG_GRAB_THROW"))
+		said.emit(tr("MSG_GRAB_THROW"), a)
 	released.emit(a, t, false)
 	return true
 
@@ -180,24 +179,24 @@ func _fly(f: Dictionary, delta: float) -> void:
 	if targets.is_valid():
 		all = targets.call()
 	for o in all:
-		if o == t or o == owner or not o.alive() or o in f["hit"] or o.iframes > 0.0:
+		if o == t or o.team == owner.team or not o.alive() or o in f["hit"] or o.iframes > 0.0:
 			continue
 		if o.position.distance_to(t.position) <= float(c["throwRadius"]):
 			(f["hit"] as Array).append(o)
 			var died := o.take_hit({"damage": float(c["throwHitDamage"]), "knock": 3.0, "stagger": float(c["throwStagger"])}, t.position)
 			sound.emit("hit")
 			hitstop.emit(float(SeConfig.rules()["feel"]["hitstop"]))
-			if owner == player and o != player:
+			if SeHitFlow.ours(owner) and not SeHitFlow.ours(o):
 				counted.emit("hits", 1)
 				crowd_event.emit("grabThrowHit")
-			if died and o != player:
+			if died and not SeHitFlow.ours(o):
 				_down(owner, o, "Wurf")
 	if float(f["left"]) <= 0.0:
 		flying.erase(f)
 		if t.alive():
 			var died := t.take_hit({"damage": float(c["throwDamage"]), "knock": 0.0, "stagger": float(c["throwStagger"])}, owner.position)
 			sound.emit("hit")
-			if died and t != player:
+			if died and not SeHitFlow.ours(t):
 				_down(owner, t, "Wurf")
 
 
@@ -212,8 +211,8 @@ func _release(h: Dictionary, escaped: bool) -> void:
 		a.stagger(float(c["escapedStagger"]))
 		t.break_free(0.0)
 		logged.emit("grabescape", t.name)
-		if a == player:
-			said.emit(tr("MSG_GRAB_ESCAPE"))
+		if SeHitFlow.ours(a):
+			said.emit(tr("MSG_GRAB_ESCAPE"), a)
 	else:
 		a.let_go(0.0)
 		t.break_free(0.0)
@@ -236,5 +235,5 @@ func _hold_of(a: SeFighter) -> Dictionary:
 
 
 func _down(_a: SeFighter, t: SeFighter, how: String) -> void:
-	if t != player:
+	if not SeHitFlow.ours(t):
 		downed.emit(t, "%s %s" % [t.name, how], false)

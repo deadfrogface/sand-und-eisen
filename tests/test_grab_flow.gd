@@ -35,12 +35,12 @@ func test_grab_needs_weak_enemy() -> void:
 	a.player.position = Vector3.ZERO
 	a.player.facing = Vector3.FORWARD
 	e.position = Vector3(0, 0, -1.0)
-	check(not a.grab(), "gesunden Gegner nicht packen")
+	check(not a.seats[0].grab(), "gesunden Gegner nicht packen")
 	e.stagger(1.0)
-	check(a.grab(), "wankenden Gegner packen")
+	check(a.seats[0].grab(), "wankenden Gegner packen")
 	check_eq(a.player.state, SeFighter.GRAB, "Spieler hält")
 	check_eq(e.state, SeFighter.HELD, "Gegner wird gehalten")
-	check_eq(a.grab_here(), "hold", "Hinweis: zuschlagen oder werfen")
+	check_eq(a.seats[0].grab_here(), "hold", "Hinweis: zuschlagen oder werfen")
 	_free(a)
 
 
@@ -50,8 +50,8 @@ func test_finisher_by_weapon() -> void:
 		a.grabs.rng.seed = 1
 		var e := _victim(a, 0.3)
 		a.player.weapon = SeWeapon.fists() if pair[0] == "fists" else SeWeapon.new(String(pair[0]))
-		check(a.grab(), "%s: packen" % pair[0])
-		check_eq(a.grab_here(), "finish", "%s: Finisher möglich" % pair[0])
+		check(a.seats[0].grab(), "%s: packen" % pair[0])
+		check_eq(a.seats[0].grab_here(), "finish", "%s: Finisher möglich" % pair[0])
 		check_eq(a.grabs.finish(a.player), "finisher", "%s: Finisher" % pair[0])
 		check(not e.alive(), "%s: Gegner tot" % pair[0])
 		check_eq(a.kills, 1, "%s: zählt als besiegt" % pair[0])
@@ -66,7 +66,7 @@ func test_finisher_by_weapon() -> void:
 func test_strike_while_holding() -> void:
 	var a := _arena()
 	var e := _victim(a, 0.9)
-	check(a.grab(), "wankend mit viel Leben: packen")
+	check(a.seats[0].grab(), "wankend mit viel Leben: packen")
 	var hp := e.hp
 	check_eq(a.grabs.finish(a.player), "strike", "zu viel Leben: Schlag statt Finisher")
 	check(e.hp < hp and e.alive(), "Schlag trifft")
@@ -78,7 +78,7 @@ func test_strike_while_holding() -> void:
 func test_strong_enemy_breaks_free() -> void:
 	var a := _arena()
 	var e := _victim(a, 1.0)
-	check(a.grab(), "packen")
+	check(a.seats[0].grab(), "packen")
 	var escaped := false
 	for i in 600:
 		a.step(1.0 / 60.0)
@@ -97,7 +97,7 @@ func test_throw_held_into_other() -> void:
 	var o := a.enemies[1]
 	o.position = Vector3(0, 0, -3.0)
 	var hp := o.hp
-	check(a.grab(), "packen")
+	check(a.seats[0].grab(), "packen")
 	check(a.throw_item(a.player), "Gehaltenen werfen")
 	for i in 60:
 		a.step(1.0 / 60.0)

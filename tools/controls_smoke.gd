@@ -73,14 +73,14 @@ func _test() -> void:
 	key(KEY_TAB, true)
 	await wait_ticks(2)
 	key(KEY_TAB, false)
-	var lock := a.lock
+	var lock := a.seats[0].lock
 	expect(lock != null, "Ziel fixiert")
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
 	Input.parse_input_event(wheel)
 	await wait_ticks(2)
-	expect(a.lock != lock and a.lock != null, "Ziel mit Rad gewechselt")
+	expect(a.seats[0].lock != lock and a.seats[0].lock != null, "Ziel mit Rad gewechselt")
 	key(KEY_W, false)
 	pad(JOY_BUTTON_LEFT_STICK, true)
 	await wait_ticks(3)
@@ -114,13 +114,13 @@ func _test() -> void:
 	key(KEY_ESCAPE, false)
 	await wait_ticks(3)
 	expect(not paused and a.time > freeze, "Kampf geht weiter")
-	a.buffer.press("heavy", a.time)
+	a.seats[0].buffer.press("heavy", a.time)
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	var lost_focus := a.time
 	await wait_ticks(4)
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	expect(paused and a.time == lost_focus and a.pause_menu.visible, "Fensterwechsel pausiert bis zur Bestätigung")
-	expect(not a.buffer.take("heavy", a.time, 0.25), "kein gepufferter Angriff nach Fensterwechsel")
+	expect(not a.seats[0].buffer.take("heavy", a.time, 0.25), "kein gepufferter Angriff nach Fensterwechsel")
 	a.pause_menu.close()
 	for i in 7200:
 		if a.result != "":

@@ -1,6 +1,6 @@
 class_name SeEntrance
 extends Control
-## Erster Blick in die Arena. Die Kamera zeigt denselben Kämpfer wie im Spiel.
+## Erster Blick in die Arena: allein oder zu zweit (jeder meldet sich mit seinem Gerät an, SeInput.party). Die Kamera zeigt denselben Kämpfer wie im Spiel.
 ## Während die Arena warm läuft, bleiben Gegner und Kampfzeit stehen.
 
 signal entered
@@ -11,6 +11,8 @@ var _camera: Camera3D
 var _time := 0.0
 var _fade := 0.0
 var _starting := false
+var _two := false  # „Zu zweit“ gewählt
+var _first := SeInput.ANY  # Gerät des ersten Spielers, während der zweite sich anmeldet
 var _face: Font
 var _shade: GradientTexture2D
 
@@ -60,6 +62,47 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Eingabe am Titel. Rückgabe: true, wenn sie verbraucht ist.
+func handle(e: InputEvent) -> bool:
+	if _starting:
+		return true
+	var ok := e.is_action_pressed("ui_accept") or e.is_action_pressed("light") or e.is_action_pressed("pickup")
+	if _first != SeInput.ANY:
+		if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pause"):
+			_first = SeInput.ANY
+		elif ok and SeInput.device_of(e) != _first:
+			SeInput.party = [_first, SeInput.device_of(e)]
+			begin()
+		return true
+	if e is InputEventMouseMotion:
+		var at := (e as InputEventMouseMotion).position
+		for i in 2:
+			if absf(at.y - _row(i) + 8.0) < 19.0 and absf(at.x - size.x * 0.28) < 190.0:
+				_two = i == 1
+		return false
+	if e.is_action_pressed("ui_down") or e.is_action_pressed("move_back"):
+		_two = true
+	elif e.is_action_pressed("ui_up") or e.is_action_pressed("move_forward"):
+		_two = false
+	elif ok and _two:
+		_first = SeInput.device_of(e)
+	elif ok:
+		SeInput.party.clear()
+		begin()
+	else:
+		return false
+	return true
+
+
+## Wartet auf das Gerät des zweiten Spielers.
+func joining() -> bool:
+	return _first != SeInput.ANY and not _starting
+
+
+func _row(i: int) -> float:
+	return size.y * 0.48 + 212 + i * 42
+
+
 func begin() -> void:
 	if not _starting:
 		_starting = true
@@ -86,9 +129,23 @@ func _draw() -> void:
 	draw_line(h - Vector2(0,10), h + Vector2(0,10), gold, 4)
 	draw_line(h - Vector2(31,0), h, gold, 4)
 	draw_circle(h - Vector2(31,0), 5, gold, true, -1.0, true)
-	var label := tr("ENTER_PAD" if SeInput.pad else "ENTER_KEY")
-	_line_title(label, Vector2(x, y + 222), 20, 2.0, Color("fff0d3"))
-	_line_title(tr("ENTER_MENU_PAD" if SeInput.pad else "ENTER_MENU"), Vector2(x, y + 266), 16, 1.0, gold)
+	if _first != SeInput.ANY:
+		_line_title(tr("JOIN_FIRST") % tr("DEVICE_KEYS" if _first == SeInput.KEYBOARD else "DEVICE_PAD"), Vector2(x, _row(0)), 19, 1.0, SeSeat.COLORS[0])
+		var pads := Input.get_connected_joypads().size()
+		var ask := "JOIN_PAD" if _first == SeInput.KEYBOARD else "JOIN_ANY"
+		if _first == SeInput.KEYBOARD and pads == 0:
+			ask = "JOIN_PLUG"
+		_line_title(tr(ask), Vector2(x, _row(1)), 19, 1.0, Color(SeSeat.COLORS[1], 0.72 + 0.28 * sin(_time * 4.0)))
+		_line_title(tr("JOIN_BACK"), Vector2(x, y + 298), 15, 1.0, gold)
+	else:
+		for i in 2:
+			var on := _two == (i == 1)
+			_line_title(tr("ENTER_TWO" if i == 1 else "ENTER_ONE"), Vector2(x, _row(i)), 22 if on else 19, 2.0, Color("fff0d3") if on else Color("b99f7c"))
+			if on:
+				for side: float in [-1.0, 1.0]:
+					var at := Vector2(x + 172 * side, _row(i) - 7)
+					draw_colored_polygon(PackedVector2Array([at - Vector2(0, 6), at + Vector2(5, 0), at + Vector2(0, 6), at - Vector2(5, 0)]), gold)
+		_line_title(tr("ENTER_MENU_PAD" if SeInput.pad else "ENTER_MENU"), Vector2(x, y + 298), 15, 1.0, gold)
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(SeLook.INK, _fade))
 

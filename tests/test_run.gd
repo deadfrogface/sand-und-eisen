@@ -114,7 +114,7 @@ func test_lunge_reaches_target_and_stops() -> void:
 	p.position = Vector3.ZERO
 	p.facing = Vector3.FORWARD
 	e.position = Vector3(0, 0, -(p.reach().x + 1.0))
-	check(a._aim(Vector3.ZERO) == e or a._aim(Vector3.ZERO) != null, "Zielhilfe findet Gegner vorn")
+	check(a.seats[0].aim(Vector3.ZERO) == e or a.seats[0].aim(Vector3.ZERO) != null, "Zielhilfe findet Gegner vorn")
 	p.try_attack(SeCombat.LIGHT, e.position)
 	while p.state != SeFighter.RECOVER:
 		p.step(DT)
@@ -125,7 +125,7 @@ func test_lunge_reaches_target_and_stops() -> void:
 	e.position = p.position + Vector3.FORWARD * 2.0
 	a.enemies[1].position = Vector3(9, 0, 0)
 	a.enemies[2].position = Vector3(-9, 0, 0)
-	check(a._aim(Vector3.ZERO) == null, "keine Hilfe nach hinten")
+	check(a.seats[0].aim(Vector3.ZERO) == null, "keine Hilfe nach hinten")
 	_free(a)
 
 
@@ -166,7 +166,7 @@ func test_pause_between_attackers() -> void:
 
 func test_idle_player_loses() -> void:
 	var a := _arena()
-	a.bot = func(_delta: float) -> void: pass
+	a.bots.append(func(_delta: float) -> void: pass)
 	while a.result == "" and a.time < 120.0:
 		a.step(DT)
 	check_eq(a.result, "lost", "wer nichts tut, verliert (%.0f s)" % a.time)

@@ -92,3 +92,11 @@ Sitz am Kopf (Maßstab, Lage) in `assets/characters/clips.json` → `gear.helm`,
 - Blut fliegt als feine Strähnen in Schlagrichtung, Flecken liegen nur auf dem Sand (eigene Sichtebene).
 - Rote Blüten nach einer gewonnenen Runde, Zeitlupe nach dem letzten Gegner.
 - TODO(Text) Namen und Beschreibungen der Gaben, Rundenansage und Ruhm in `lang/strings.csv` sind Entwürfe.
+
+## Zu zweit 0.11.0
+
+- Spieler 1 bleibt rot, Spieler 2 trägt Lorbeergrün (`SeLook.LAUREL`) an Schurz, Schild, Helmzeichen und Partnerpfeil.
+- Jede Bildhälfte hat eigene Vignette und eigenen roten Rand. Leistung bei 1920 × 1080, Stufe „mittel“, Laptop-Grafik: allein und zu zweit
+  rund 76 Bilder/s (`bench.tscn -- --q=1 [--coop]`).
+- Anzeigen: Feststehendes einmal zeichnen (`_art`), Bewegliches nur mit Rechtecken und Linien. Vielecke und leere Rahmen sind im Mobile-Renderer teuer.
+- TODO(Text) Anmeldung, „Aufhelfen“ und die Koop-Meldungen in `lang/strings.csv` sind Entwürfe.

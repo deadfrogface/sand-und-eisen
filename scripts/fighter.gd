@@ -6,6 +6,7 @@ extends Node3D
 
 signal landed
 signal swung(kind: String)
+signal rebuilt  ## Neuer Körper (nur Bild).
 
 const JUMP := "jump"
 const IDLE := "idle"
@@ -130,6 +131,32 @@ func configure(d: Dictionary) -> void:
 
 func alive() -> bool:
 	return state != DEAD
+
+
+## Gefallen, aber mit Kopf und einer Hand: ein Partner kann aufhelfen.
+func can_rise() -> bool:
+	return state == DEAD and bool(wounds.effects()["alive"])
+
+
+## Wieder auf die Beine mit einem Anteil des Lebens. Wunden bleiben; nur wer daran starb, kommt unversehrt zurück.
+func rise(share: float, shielded: float) -> void:
+	if not bool(wounds.effects()["alive"]):
+		wounds = SeWounds.new(look)
+		if body != null:
+			_build()
+			rebuilt.emit()
+	wounds.staunch()
+	speed = base_speed * float(wounds.effects()["speed"])
+	hp = max_hp * share
+	bled_out = false
+	attack_kind = ""
+	combo = 0
+	knock = Vector3.ZERO
+	iframes = shielded
+	_dead_t = 0.0
+	rotation_degrees.x = 0.0
+	position.y = 0.0
+	_enter(IDLE, 0.0)
 
 
 ## Kann gerade eine neue Aktion beginnen.
@@ -333,6 +360,11 @@ func can_hold(id: String) -> bool:
 	if int(eff["hands"]) == 0:
 		return false
 	return not (id == "shield" and not bool(eff["left_hand"]))
+
+
+## Lohnt sich das Aufheben? Wer schon einen Schild trägt, sucht keinen zweiten (sonst tauscht er endlos hin und her).
+func wants(id: String) -> bool:
+	return can_hold(id) and not (id == "shield" and shield != null)
 
 
 ## Körperteil abtrennen (Kurzform für injure).
